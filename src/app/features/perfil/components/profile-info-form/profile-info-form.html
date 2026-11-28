@@ -1,0 +1,44 @@
+<app-card title="Dados pessoais">
+  @if (form(); as perfil) {
+    <div class="form-grid">
+      <app-form-field label="Nome completo" inputId="perfil-nome">
+        <input pInputText id="perfil-nome" type="text" [(ngModel)]="perfil.nome" autocomplete="name" />
+      </app-form-field>
+      <app-form-field label="CPF" inputId="perfil-cpf">
+        <input pInputText id="perfil-cpf" type="text" [(ngModel)]="perfil.cpf" disabled />
+      </app-form-field>
+      <app-form-field label="E-mail" inputId="perfil-email">
+        <input pInputText id="perfil-email" type="email" [(ngModel)]="perfil.email" autocomplete="email" />
+      </app-form-field>
+      <app-form-field label="Telefone" inputId="perfil-telefone">
+        <input pInputText id="perfil-telefone" type="tel" [(ngModel)]="perfil.telefone" autocomplete="tel" />
+      </app-form-field>
+      <app-form-field label="Data de nascimento" inputId="perfil-nascimento">
+        <input pInputText id="perfil-nascimento" type="date" [(ngModel)]="perfil.data_nascimento" />
+      </app-form-field>
+      <app-form-field label="Empresa vinculada" inputId="perfil-empresa">
+        <input pInputText id="perfil-empresa" type="text" [value]="companyName()" disabled />
+      </app-form-field>
+      <app-form-field label="Área jurídica" inputId="perfil-area">
+        <p-select inputId="perfil-area" [options]="areasJuridicas" [(ngModel)]="perfil.area_juridica"
+          placeholder="Selecione" appendTo="body" />
+      </app-form-field>
+      <app-form-field label="Nível de acesso" inputId="perfil-role">
+        <input pInputText id="perfil-role" type="text" [value]="perfil.role" disabled />
+      </app-form-field>
+      <app-form-field label="Status da conta" inputId="perfil-status">
+        <input pInputText id="perfil-status" type="text" [value]="perfil.status === 'ativo' ? 'Ativa' : 'Inativa'" disabled />
+      </app-form-field>
+    </div>
+
+    <div class="section-actions">
+      <app-button variant="secondary" (clicked)="cancel.emit()">Cancelar</app-button>
+      <app-button icon="pi pi-save" [loading]="saving()" (clicked)="submit()">Salvar dados</app-button>
+    </div>
+  } @else {
+    <div class="loading-wrap">
+      <app-spinner size="lg" label="Carregando perfil" />
+      <span>Carregando perfil...</span>
+    </div>
+  }
+</app-card>

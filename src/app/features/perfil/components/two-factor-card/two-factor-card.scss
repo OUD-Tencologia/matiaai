@@ -1,0 +1,122 @@
+@use 'styles/tokens' as *;
+
+.twofa-status {
+  display: flex;
+  gap: mt-space(4);
+  align-items: center;
+  justify-content: space-between;
+  padding: mt-space(5);
+  margin-bottom: mt-space(4);
+  background: mt-color(bg-subtle);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(md);
+}
+
+.twofa-status__title {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+  margin: 0 0 mt-space(2);
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+}
+
+.twofa-status__text {
+  max-width: 400px;
+  margin: 0;
+  font-size: mt-text(sm);
+  color: mt-color(text-muted);
+}
+
+.callout {
+  padding: mt-space(4);
+  font-size: mt-text(sm);
+  border-left: mt-space(1) solid;
+  border-radius: 0 mt-radius(md) mt-radius(md) 0;
+
+  p,
+  ol {
+    margin: 0;
+  }
+
+  ol {
+    padding-left: mt-space(6);
+    line-height: mt-leading(relaxed);
+  }
+}
+
+.callout__title {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+  margin-bottom: mt-space(2) !important;
+  font-weight: mt-weight(semibold);
+}
+
+.callout--info {
+  color: mt-color(info-800);
+  background: mt-color(feedback-info-bg);
+  border-color: mt-color(info-500);
+}
+
+.callout--success {
+  color: mt-color(success-800);
+  background: mt-color(feedback-success-bg);
+  border-color: mt-color(success-500);
+}
+
+// ── Modais de 2FA ──────────────────────────────────────
+.twofa-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.twofa-modal__hint {
+  margin: 0 0 mt-space(5);
+  color: mt-color(text-muted);
+}
+
+.twofa-modal__qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 232px;
+  min-height: 232px;
+  padding: mt-space(4);
+  margin-bottom: mt-space(5);
+  background: mt-color(bg-surface);
+  border-radius: mt-radius(lg);
+  box-shadow: mt-shadow(md);
+
+  img {
+    display: block;
+    width: 200px;
+    height: 200px;
+  }
+}
+
+.twofa-modal__label {
+  margin: 0;
+  font-weight: mt-weight(medium);
+}
+
+.twofa-modal__otp {
+  display: flex;
+  justify-content: center;
+  margin-top: mt-space(3);
+}
+
+.twofa-modal__warning {
+  margin-bottom: mt-space(4);
+  font-size: mt-text('3xl');
+  color: mt-color(feedback-danger);
+}
+
+@media (width <= 640px) {
+  .twofa-status {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

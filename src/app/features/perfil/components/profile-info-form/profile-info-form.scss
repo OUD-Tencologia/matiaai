@@ -1,0 +1,35 @@
+@use 'styles/tokens' as *;
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: mt-space(4);
+
+  .span2 {
+    grid-column: span 2;
+  }
+}
+
+.section-actions {
+  display: flex;
+  gap: mt-space(2);
+  justify-content: flex-end;
+  margin-top: mt-space(2);
+}
+
+.loading-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  align-items: center;
+  padding: mt-space(12) 0;
+  color: mt-color(text-muted);
+}
+
+@media (width <= 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+
+    .span2 { grid-column: span 1; }
+  }
+}

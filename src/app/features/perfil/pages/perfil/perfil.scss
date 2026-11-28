@@ -1,7 +1,7 @@
 @use 'styles/tokens' as *;
 
 // Meu perfil — cabeçalho, cards, badges, campos e modais vêm de shared/ui.
-// Aqui fica apenas o layout específico da tela.
+// Aqui fica o layout e o resumo do perfil; os formulários e o 2FA ficam em perfil/components.
 
 .perfil-page {
   font-family: mt-font(body);
@@ -131,163 +131,6 @@
   gap: mt-space(5);
 }
 
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: mt-space(4);
-
-  .span2 {
-    grid-column: span 2;
-  }
-}
-
-.section-actions {
-  display: flex;
-  gap: mt-space(2);
-  justify-content: flex-end;
-  margin-top: mt-space(2);
-}
-
-.loading-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: mt-space(2);
-  align-items: center;
-  padding: mt-space(12) 0;
-  color: mt-color(text-muted);
-}
-
-.pw-wrap {
-  position: relative;
-
-  input {
-    width: 100%;
-    padding-right: mt-space(10);
-  }
-}
-
-.pw-toggle {
-  position: absolute;
-  top: 50%;
-  right: mt-space(1);
-  transform: translateY(-50%);
-}
-
-// ── 2FA ────────────────────────────────────────────────
-.twofa-status {
-  display: flex;
-  gap: mt-space(4);
-  align-items: center;
-  justify-content: space-between;
-  padding: mt-space(5);
-  margin-bottom: mt-space(4);
-  background: mt-color(bg-subtle);
-  border: 1px solid mt-color(border-default);
-  border-radius: mt-radius(md);
-}
-
-.twofa-status__title {
-  display: flex;
-  gap: mt-space(2);
-  align-items: center;
-  margin: 0 0 mt-space(2);
-  font-weight: mt-weight(semibold);
-  color: mt-primary(800);
-}
-
-.twofa-status__text {
-  max-width: 400px;
-  margin: 0;
-  font-size: mt-text(sm);
-  color: mt-color(text-muted);
-}
-
-.callout {
-  padding: mt-space(4);
-  font-size: mt-text(sm);
-  border-left: mt-space(1) solid;
-  border-radius: 0 mt-radius(md) mt-radius(md) 0;
-
-  p,
-  ol {
-    margin: 0;
-  }
-
-  ol {
-    padding-left: mt-space(6);
-    line-height: mt-leading(relaxed);
-  }
-}
-
-.callout__title {
-  display: flex;
-  gap: mt-space(2);
-  align-items: center;
-  margin-bottom: mt-space(2) !important;
-  font-weight: mt-weight(semibold);
-}
-
-.callout--info {
-  color: mt-color(info-800);
-  background: mt-color(feedback-info-bg);
-  border-color: mt-color(info-500);
-}
-
-.callout--success {
-  color: mt-color(success-800);
-  background: mt-color(feedback-success-bg);
-  border-color: mt-color(success-500);
-}
-
-// ── Modais de 2FA ──────────────────────────────────────
-.twofa-modal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.twofa-modal__hint {
-  margin: 0 0 mt-space(5);
-  color: mt-color(text-muted);
-}
-
-.twofa-modal__qr {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 232px;
-  min-height: 232px;
-  padding: mt-space(4);
-  margin-bottom: mt-space(5);
-  background: mt-color(bg-surface);
-  border-radius: mt-radius(lg);
-  box-shadow: mt-shadow(md);
-
-  img {
-    display: block;
-    width: 200px;
-    height: 200px;
-  }
-}
-
-.twofa-modal__label {
-  margin: 0;
-  font-weight: mt-weight(medium);
-}
-
-.twofa-modal__otp {
-  display: flex;
-  justify-content: center;
-  margin-top: mt-space(3);
-}
-
-.twofa-modal__warning {
-  margin-bottom: mt-space(4);
-  font-size: mt-text('3xl');
-  color: mt-color(feedback-danger);
-}
-
 // ── RESPONSIVO ─────────────────────────────────────────
 @media (width <= 1000px) {
   .page-layout {
@@ -296,20 +139,5 @@
 
   .profile-card {
     position: static;
-  }
-}
-
-@media (width <= 640px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-
-    .span2 {
-      grid-column: span 1;
-    }
-  }
-
-  .twofa-status {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }

@@ -1,0 +1,72 @@
+<app-card title="Autenticação em duas etapas (2FA)" subtitle="Segurança extra para sua conta">
+  <div class="twofa-status">
+    <div>
+      <p class="twofa-status__title">
+        Status:
+        <app-badge [severity]="enabled() ? 'success' : 'danger'">{{ enabled() ? 'Ativado' : 'Desativado' }}</app-badge>
+      </p>
+      <p class="twofa-status__text">Proteja sua conta exigindo um código do celular a cada novo login.</p>
+    </div>
+    @if (enabled()) {
+      <app-button variant="secondary" (clicked)="openDisable()">Desativar 2FA</app-button>
+    } @else {
+      <app-button icon="pi pi-shield" (clicked)="openSetup()">Ativar 2FA</app-button>
+    }
+  </div>
+
+  @if (!enabled()) {
+    <div class="callout callout--info">
+      <p class="callout__title"><i class="pi pi-info-circle" aria-hidden="true"></i> Como ativar o 2FA?</p>
+      <ol>
+        <li>Baixe um aplicativo autenticador no seu celular (ex.: <strong>Microsoft Authenticator</strong>, <strong>Google Authenticator</strong> ou <strong>Authy</strong>).</li>
+        <li>Clique no botão <strong>"Ativar 2FA"</strong> acima.</li>
+        <li>Escaneie o QR Code que aparecerá na tela usando o aplicativo.</li>
+        <li>Digite o código de 6 dígitos gerado pelo app para confirmar a ativação.</li>
+      </ol>
+    </div>
+  } @else {
+    <div class="callout callout--success">
+      <p class="callout__title"><i class="pi pi-check-circle" aria-hidden="true"></i> Tudo certo!</p>
+      <p>No seu próximo login, basta abrir o aplicativo autenticador no celular e digitar o código gerado para acessar o sistema.</p>
+    </div>
+  }
+</app-card>
+
+<app-modal [(visible)]="showSetup" title="Configurar autenticador (2FA)" size="sm" [dirty]="setupOtpValue().length > 0">
+  <div class="twofa-modal">
+    <p class="twofa-modal__hint">Escaneie o QR Code abaixo no seu app de autenticação:</p>
+
+    <div class="twofa-modal__qr">
+      @if (qrCodeImage(); as qr) {
+        <img [src]="qr" alt="QR Code para configurar o autenticador" />
+      } @else {
+        <app-spinner size="lg" label="Gerando QR Code" />
+      }
+    </div>
+
+    <p class="twofa-modal__label" id="setup-otp-label">Digite o código de 6 dígitos</p>
+    <div class="twofa-modal__otp" role="group" aria-labelledby="setup-otp-label">
+      <p-inputOtp [(ngModel)]="setupOtpValue" [length]="6" [integerOnly]="true" />
+    </div>
+  </div>
+  <div modal-footer>
+    <app-button variant="text" (clicked)="showSetup.set(false)">Cancelar</app-button>
+    <app-button [disabled]="setupOtpValue().length < 6" [loading]="busy()" (clicked)="confirmEnable()">Validar e ativar</app-button>
+  </div>
+</app-modal>
+
+<app-modal [(visible)]="showDisable" title="Desativar segurança 2FA" size="sm">
+  <div class="twofa-modal">
+    <i class="pi pi-exclamation-triangle twofa-modal__warning" aria-hidden="true"></i>
+    <p class="twofa-modal__hint" id="disable-otp-label">Para desativar, insira o código atual do seu aplicativo.</p>
+    <div class="twofa-modal__otp" role="group" aria-labelledby="disable-otp-label">
+      <p-inputOtp [(ngModel)]="disableOtpValue" [length]="6" [integerOnly]="true" />
+    </div>
+  </div>
+  <div modal-footer>
+    <app-button variant="text" (clicked)="showDisable.set(false)">Manter ativado</app-button>
+    <app-button variant="danger" [disabled]="disableOtpValue().length < 6" [loading]="busy()" (clicked)="confirmDisable()">
+      Confirmar desativação
+    </app-button>
+  </div>
+</app-modal>
