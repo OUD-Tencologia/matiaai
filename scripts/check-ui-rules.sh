@@ -34,6 +34,14 @@ check "Nenhum <p-dialog>, <p-confirmDialog> ou overlay manual de modal em featur
 check "ConfirmationService usado só em core/confirm e app.config" \
   bash -c "grep -rn 'ConfirmationService' --include=*.ts . | grep -v -e 'core/confirm/' -e 'app.config.ts' -e '\.spec\.ts'"
 
+# US5 — dependências entre camadas (contracts/project-structure.md)
+check "Uma área (features/<x>) não importa outra área" \
+  bash -c "grep -rnE \"from '(@features/|(\\.\\./){3,})\" --include=*.ts features"
+check "core não importa features nem shared/ui" \
+  bash -c "grep -rnE \"from '(@features/|@shared/ui|[./]*features/|[./]*shared/ui)\" --include=*.ts core"
+check "shared não importa features" \
+  bash -c "grep -rnE \"from '(@features/|[./]*features/)\" --include=*.ts shared"
+
 if [[ $fail -ne 0 ]]; then
   echo
   echo "Regras de UI violadas — veja specs/002-frontend-design-system/contracts/ui-components.md"
