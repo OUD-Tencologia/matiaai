@@ -1,0 +1,70 @@
+@use 'styles/tokens' as *;
+
+:host {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.chat-welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: mt-space(8) 0;
+  overflow-y: auto;
+}
+
+.welcome-hero {
+  margin-bottom: mt-space(10);
+  text-align: center;
+}
+
+.welcome-title {
+  margin: 0 0 mt-space(3);
+  font-family: mt-font(display);
+  font-size: mt-text('4xl');
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-default);
+}
+
+.welcome-subtitle {
+  margin: 0;
+  font-size: mt-text(sm);
+  color: mt-color(text-muted);
+}
+
+.welcome-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: mt-space(5);
+  width: 100%;
+  max-width: 900px;
+
+  @media (width <= 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.welcome-card-header {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+  margin: 0 0 mt-space(4);
+  font-size: mt-text(sm);
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+
+  .pi { color: mt-primary(600); }
+}
+
+.welcome-card-items {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+}
+
+.welcome-card-item { font-size: mt-text(sm); }

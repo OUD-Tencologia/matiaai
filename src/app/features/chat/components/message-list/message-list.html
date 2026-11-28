@@ -1,0 +1,18 @@
+<div class="messages" role="log" aria-live="polite" aria-label="Mensagens da conversa">
+  @for (msg of messages(); track $index) {
+    <app-message-bubble [message]="msg" [userName]="userName()" [userAvatar]="userAvatar()" />
+  }
+</div>
+
+@if (waiting()) {
+  <div class="waiting">
+    <div class="msg-avatar" aria-hidden="true"><i class="pi pi-android"></i></div>
+    <div class="waiting-bubble">
+      <div class="waiting-text" role="status">
+        <app-spinner size="sm" [label]="waitingText()" />
+        {{ waitingText() }}
+      </div>
+      <app-skeleton class="waiting-skeleton" [lines]="3" />
+    </div>
+  </div>
+}

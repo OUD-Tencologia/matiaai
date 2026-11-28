@@ -1,0 +1,43 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+:host { display: inline-flex; }
+
+.attachment-chip {
+  display: inline-flex;
+  gap: mt-space(2);
+  align-items: center;
+  padding: mt-space(1) mt-space(3);
+  font-size: mt-text(xs);
+  font-weight: mt-weight(medium);
+  border: 1px solid transparent;
+  border-radius: mt-radius(full);
+}
+
+.attachment-chip--enviando {
+  color: mt-primary(800);
+  background: mt-primary(50);
+  border-color: mt-primary(200);
+}
+
+.attachment-chip--completo {
+  color: mt-color(feedback-success);
+  background: mt-color(feedback-success-bg);
+  border-color: color-mix(in srgb, mt-color(feedback-success) 30%, transparent);
+}
+
+.attachment-chip--erro {
+  color: mt-color(feedback-danger);
+  background: mt-color(feedback-danger-bg);
+  border-color: color-mix(in srgb, mt-color(feedback-danger) 30%, transparent);
+}
+
+.attachment-icon { font-size: mt-text(sm); }
+
+.attachment-name {
+  @include truncate;
+
+  max-width: 180px;
+}
+
+.visually-hidden { @include visually-hidden; }

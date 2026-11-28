@@ -1,0 +1,31 @@
+@if (attachments().length > 0) {
+  <div class="chat-attachments" aria-label="Documentos anexados">
+    @for (doc of attachments(); track doc.filename) {
+      <app-attachment-chip [doc]="doc" (remove)="removeAttachment.emit($event)" />
+    }
+  </div>
+}
+
+<div class="chat-input-wrap" [class.drag-active]="dragActive()">
+  <input #fileInput type="file" hidden accept=".pdf,.txt,.png,.jpg,.jpeg" (change)="onFileChange($event)" />
+
+  <input pInputText type="text" class="chat-input" aria-label="Pergunta para o Matia"
+    [placeholder]="hasDocuments() ? 'Pergunte sobre o documento...' : 'Digite sua pergunta jurídica...'"
+    [ngModel]="text()" (ngModelChange)="text.set($event)" (keyup.enter)="submit()" [disabled]="blocked()" />
+
+  <div class="chat-input-actions">
+    <app-button variant="icon" [pressed]="recording()"
+      [icon]="recording() ? 'pi pi-stop-circle' : 'pi pi-microphone'"
+      [ariaLabel]="recording() ? 'Parar gravação' : 'Gravar áudio'" (clicked)="toggleRecording.emit()" />
+
+    <app-button variant="icon" icon="pi pi-paperclip" [disabled]="uploading()"
+      [ariaLabel]="uploading() ? 'Enviando documento...' : 'Anexar documento'" (clicked)="openFilePicker()" />
+
+    <app-button icon="pi pi-send" ariaLabel="Enviar" [disabled]="!canSend()" (clicked)="submit()" />
+  </div>
+</div>
+
+<p class="chat-input-hint">
+  Suporte a texto e PDF · Máx. 50 MB por arquivo ·
+  <span class="drag-hint"><i class="pi pi-upload" aria-hidden="true"></i> Arraste um arquivo para enviar</span>
+</p>

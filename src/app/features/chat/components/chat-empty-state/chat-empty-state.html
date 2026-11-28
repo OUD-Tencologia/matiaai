@@ -1,0 +1,24 @@
+<div class="chat-welcome">
+  <div class="welcome-hero">
+    <h2 class="welcome-title">Como posso ajudar hoje?</h2>
+    <p class="welcome-subtitle">Faça uma pergunta, envie um documento ou escolha um dos atalhos abaixo</p>
+  </div>
+
+  <div class="welcome-cards">
+    <app-card class="welcome-card">
+      <h3 class="welcome-card-header">
+        <i class="pi pi-history" aria-hidden="true"></i>
+        Recentes
+      </h3>
+      <div class="welcome-card-items">
+        @for (item of recentes(); track item.id) {
+          <app-card interactive padding="sm" class="welcome-card-item" (activated)="pick.emit(item)">
+            {{ item.titulo }}
+          </app-card>
+        } @empty {
+          <app-empty-state icon="pi pi-inbox" title="Nenhuma consulta recente" />
+        }
+      </div>
+    </app-card>
+  </div>
+</div>

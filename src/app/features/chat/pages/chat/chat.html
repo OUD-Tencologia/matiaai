@@ -1,239 +1,36 @@
+<div class="chat-page" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
 
-
-<div class="chat-page" [class.sidebar-open]="sidebarAberta()" (dragover)="onDragOver($event)"
-  (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
-
-  <!-- ── DRAG OVERLAY ─────────────────────────────── -->
   @if (isDragOver()) {
-  <div class="drag-overlay">
-    <div class="drag-overlay-content">
-      <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+    <div class="drag-overlay" aria-hidden="true">
+      <i class="pi pi-upload"></i>
       <p>Solte o arquivo aqui</p>
     </div>
-  </div>
   }
 
-  <!-- ── SIDEBAR DE HISTÓRICO ─────────────────────── -->
-  <div class="chat-sidebar" [class.open]="sidebarAberta()">
-    <div class="sidebar-header">
-      <span class="sidebar-title">Histórico</span>
-      <app-button variant="icon" class="sidebar-close-btn" icon="pi pi-times" ariaLabel="Fechar histórico" (clicked)="toggleSidebar()" />
-    </div>
+  <app-conversation-list [open]="sidebarAberta()" [loading]="carregandoConversas()" [conversations]="conversas()"
+    [selectedId]="currentConversationId()" (closed)="sidebarAberta.set(false)" (selected)="abrirConversa($event)" />
 
-    <div class="sidebar-body">
-      @if (carregandoConversas) {
-      <div class="sidebar-loading">
-        @for (i of [1, 2, 3]; track i) {
-          <app-skeleton shape="rect" height="2.5rem" />
-        }
-      </div>
-      }
-
-      @if (!carregandoConversas && conversas.length === 0) {
-      <app-empty-state class="sidebar-empty" icon="pi pi-comments" title="Nenhuma conversa anterior"
-        message="Suas conversas aparecerão aqui." />
-      }
-
-      @if (!carregandoConversas && conversas.length > 0) {
-      <div class="sidebar-list">
-        @for (conversa of conversas; track conversa.id) {
-        <app-card interactive padding="sm" class="sidebar-item" [selected]="conversa.id === currentConversationId()"
-          [ariaLabel]="'Abrir conversa: ' + conversa.title" (activated)="abrirConversa(conversa)">
-          <span class="sidebar-item-title">{{ conversa.title }}</span>
-          <span class="sidebar-item-date">{{ formatarData(conversa.last_message_at || conversa.created_at) }}</span>
-        </app-card>
-        }
-      </div>
-      }
-    </div>
-  </div>
-
-  <!-- ── OVERLAY DA SIDEBAR ───────────────────────── -->
-  @if (sidebarAberta()) {
-  <div class="sidebar-overlay" (click)="toggleSidebar()" aria-hidden="true"></div>
-  }
-
-  <!-- ── TOPBAR ────────────────────────────────────── -->
   <div class="chat-topbar">
     <div class="chat-topbar-left">
-      <app-button variant="icon" class="sidebar-toggle-btn" icon="pi pi-history" ariaLabel="Histórico de conversas" (clicked)="toggleSidebar()" />
-      <h1 class="chat-title">
-        <i class="pi pi-comments" aria-hidden="true"></i>
-        Matia
-      </h1>
+      <app-button variant="icon" icon="pi pi-history" ariaLabel="Histórico de conversas" (clicked)="toggleSidebar()" />
+      <h1 class="chat-title"><i class="pi pi-comments" aria-hidden="true"></i> Matia</h1>
     </div>
-    <div class="chat-topbar-actions">
-      <app-button icon="pi pi-plus" (clicked)="novaConversa()">Nova conversa</app-button>
-    </div>
+    <app-button icon="pi pi-plus" (clicked)="novaConversa()">Nova conversa</app-button>
   </div>
 
-  <!-- ── LOADING ───────────────────────────────────── -->
-  @if (loading) {
-  <div class="chat-loading">
-    <app-spinner size="lg" label="Carregando conversa" />
-  </div>
+  @if (loading()) {
+    <div class="chat-loading">
+      <app-spinner size="lg" label="Carregando conversa" />
+    </div>
+  } @else if (!chatIniciado()) {
+    <app-chat-empty-state [recentes]="recentes()" (pick)="iniciarConsulta($event)" />
+  } @else {
+    <app-message-list [messages]="mensagens()" [waiting]="enviando()" [waitingText]="mensagemEspera()"
+      [userName]="usuario()?.nome ?? 'Você'" [userAvatar]="usuario()?.avatar_url" />
   }
 
-  <!-- ── BOAS VINDAS ───────────────────────────────── -->
-  @if (!loading && !chatIniciado) {
-  <div class="chat-welcome">
-    <div class="welcome-hero">
-      <h1 class="welcome-title"><strong>Como posso ajudar hoje?</strong></h1>
-      <p class="welcome-subtitle">Faça uma pergunta, envie um documento ou escolha um dos atalhos abaixo</p>
-    </div>
-
-    <div class="welcome-cards">
-      <div class="welcome-card">
-        <div class="welcome-card-header">
-          <i class="pi pi-history" aria-hidden="true"></i>
-          <span>Recentes</span>
-        </div>
-        <div class="welcome-card-items">
-          @for (item of recentes; track item.id) {
-          <app-card interactive padding="sm" class="welcome-card-item" (activated)="iniciarConsulta(item)">
-            {{ item.titulo }}
-          </app-card>
-          }
-          @if (recentes.length === 0) {
-          <app-empty-state icon="pi pi-inbox" title="Nenhuma consulta recente" />
-          }
-        </div>
-      </div>
-    </div>
-  </div>
-  }
-
-  <!-- ── MENSAGENS ─────────────────────────────────── -->
-  @if (!loading && chatIniciado) {
-  <div class="chat-messages" #messagesContainer>
-
-    @for (msg of mensagens; track $index) {
-    <div class="chat-message" [class.user]="msg.role === 'user'" [class.ai]="msg.role === 'assistant'">
-
-      @if (msg.role === 'assistant') {
-      <div class="msg-avatar" aria-hidden="true">
-        <i class="pi pi-android"></i>
-      </div>
-      }
-
-      <div class="msg-content-wrapper">
-        <div class="msg-bubble">
-          @if (msg.role === 'assistant') {
-          <div class="msg-markdown" [innerHTML]="msg.content | markdown"></div>
-          } @else {
-          {{ msg.content }}
-          }
-        </div>
-
-        @if (msg.role === 'assistant' && msg.pdf_url) {
-        <div class="msg-pdf-download">
-          <a [href]="msg.pdf_url" target="_blank" download class="pdf-download-btn">
-            <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-            Baixar documento
-          </a>
-        </div>
-        }
-
-        @if (msg.role === 'assistant' && msg.sources && msg.sources.length > 0) {
-        <div class="msg-sources">
-          <span class="sources-title"><i class="pi pi-book" aria-hidden="true"></i> Fontes fundamentadoras:</span>
-          <div class="sources-list">
-            @for (source of msg.sources; track $index) {
-            <a [href]="source.url_oficial" target="_blank" class="source-card"
-              pTooltip="Clique para ver a lei na íntegra" tooltipPosition="bottom">
-              <div class="source-badge" [class.mcp]="source.source_type === 'mcp'">
-                {{ source.source_type === 'mcp' ? 'Tempo Real' : 'Base RAG' }}
-              </div>
-              <span class="source-name">{{ source.titulo }} {{ source.numero_norma }}</span>
-              @if (source.trecho) {
-              <p class="source-snippet">"{{ source.trecho | slice:0:80 }}..."</p>
-              }
-            </a>
-            }
-          </div>
-        </div>
-        }
-      </div>
-
-      @if (msg.role === 'user') {
-      <app-avatar class="msg-user-avatar" size="sm" [name]="usuario()?.nome ?? 'Você'" [src]="usuario()?.avatar_url" />
-      }
-    </div>
-    }
-
-    <!-- Skeleton de espera -->
-    @if (enviando) {
-    <div class="chat-message ai">
-      <div class="msg-avatar" aria-hidden="true">
-        <i class="pi pi-android"></i>
-      </div>
-      <div class="msg-content-wrapper">
-        <div class="msg-bubble waiting-bubble">
-          <div class="waiting-text" role="status">
-            <app-spinner size="sm" [label]="mensagemEspera()" />
-            {{ mensagemEspera() }}
-          </div>
-          <app-skeleton class="waiting-skeleton" [lines]="3" />
-        </div>
-      </div>
-    </div>
-    }
-
-  </div>
-  }
-
-  <!-- ── INPUT ─────────────────────────────────────── -->
-  <div class="chat-input-area">
-
-    <!-- Chips de documentos anexados -->
-    @if (documentosAnexados().length > 0) {
-    <div class="chat-attachments">
-      @for (doc of documentosAnexados(); track doc.filename) {
-      <div class="attachment-chip" [class.completo]="doc.status === 'completo'"
-        [class.enviando]="doc.status === 'enviando'" [class.erro]="doc.status === 'erro'">
-        <span class="material-symbols-outlined attachment-icon" aria-hidden="true">
-          {{ doc.status === 'completo' ? 'check_circle' : doc.status === 'erro' ? 'error' : 'upload' }}
-        </span>
-        <span class="attachment-name">{{ doc.filename }}</span>
-        @if (doc.status === 'completo') {
-        <app-button variant="icon" size="sm" class="attachment-remove" icon="pi pi-times" [ariaLabel]="'Remover ' + doc.filename" (clicked)="removerDocumento(doc)" />
-        }
-        @if (doc.status === 'enviando') {
-        <app-spinner size="sm" [label]="'Enviando ' + doc.filename" />
-        }
-      </div>
-      }
-    </div>
-    }
-
-    <div class="chat-input-wrap" [class.drag-active]="isDragOver()">
-      <!-- Input de arquivo oculto -->
-      <input #fileInput type="file" hidden accept=".pdf,.txt,.png,.jpg,.jpeg" (change)="onArquivoSelecionado($event)" />
-
-      <input pInputText type="text" aria-label="Pergunta para o Matia"
-        [placeholder]="temDocumentosCompletos ? 'Pergunte sobre o documento...' : 'Digite sua pergunta jurídica...'"
-        class="chat-input" [(ngModel)]="pergunta" (keyup.enter)="enviarPergunta()"
-        [disabled]="enviando || uploadEmAndamento()" />
-
-      <div class="chat-input-actions">
-        <!-- Botão de áudio -->
-        <app-button variant="icon" class="input-action-btn" [class.is-recording]="audioService.isRecording()"
-          [icon]="audioService.isRecording() ? 'pi pi-stop-circle' : 'pi pi-microphone'"
-          [ariaLabel]="audioService.isRecording() ? 'Parar gravação' : 'Gravar áudio'" (clicked)="toggleRecording()" />
-
-        <!-- Botão de anexar -->
-        <app-button variant="icon" class="input-action-btn" icon="pi pi-paperclip" [disabled]="uploadEmAndamento()"
-          [ariaLabel]="uploadEmAndamento() ? 'Enviando documento...' : 'Arrastar ou anexar documento'" (clicked)="abrirSeletorArquivo()" />
-
-        <!-- Botão enviar -->
-        <app-button class="input-send-btn" icon="pi pi-send" ariaLabel="Enviar" [disabled]="!pergunta.trim() || enviando || uploadEmAndamento()" (clicked)="enviarPergunta()" />
-      </div>
-    </div>
-
-    <div class="chat-input-hint">
-      Suporte a texto e PDF &nbsp;|&nbsp; Máx. 50MB por arquivo
-      <span class="drag-hint"><span class="material-symbols-outlined drag-hint__icon" aria-hidden="true">upload_file</span> Arraste um arquivo para enviar</span>
-    </div>
-  </div>
-
+  <app-chat-composer [(text)]="pergunta" [attachments]="documentosAnexados()" [sending]="enviando()"
+    [uploading]="uploadEmAndamento()" [recording]="audioService.isRecording()" [dragActive]="isDragOver()"
+    (send)="enviarPergunta()" (toggleRecording)="toggleRecording()" (fileSelected)="processarArquivo($event)"
+    (removeAttachment)="removerDocumento($event)" />
 </div>

@@ -39,3 +39,10 @@ export interface AskQuestionDTO {
   conversation_id?: string; // Se for nulo, o backend cria uma conversa nova
   response_style?: 'objetiva' | 'equilibrada' | 'detalhada';
 }
+
+// 5. Atalho exibido na tela inicial do chat (conversas recentes)
+export interface ConsultaItem {
+  id: number;
+  titulo: string;
+  conversationId?: string;
+}

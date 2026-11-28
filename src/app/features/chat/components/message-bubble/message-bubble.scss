@@ -1,0 +1,221 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+:host {
+  display: flex;
+  gap: mt-space(3);
+  align-items: flex-start;
+}
+
+:host(.user) { flex-direction: row-reverse; }
+
+.msg-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: mt-control-height(md);
+  height: mt-control-height(md);
+  font-size: mt-text(sm);
+  color: mt-primary(600);
+  background: mt-primary(50);
+  border: 1px solid mt-primary(200);
+  border-radius: mt-radius(full);
+}
+
+.msg-user-avatar { flex-shrink: 0; }
+
+.msg-content {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  max-width: 65%;
+
+  :host(.user) & { align-items: flex-end; }
+
+  @include below-tablet { max-width: 85%; }
+}
+
+.msg-bubble {
+  padding: mt-space(3) mt-space(4);
+  font-size: mt-text(sm);
+  line-height: 1.6;
+  color: mt-color(text-default);
+  overflow-wrap: anywhere;
+  border-radius: mt-radius(lg);
+
+  :host(.ai) & {
+    background: mt-color(bg-surface);
+    border: 1px solid mt-color(border-default);
+    border-top-left-radius: mt-radius(sm);
+  }
+
+  :host(.user) & {
+    font-weight: mt-weight(medium);
+    color: mt-primary(800);
+    background: mt-color(gold-600);
+    border: 1px solid mt-color(gold-600);
+    border-top-right-radius: mt-radius(sm);
+  }
+}
+
+// O conteúdo vem de [innerHTML] (markdown), por isso precisa de ::ng-deep para receber estilo.
+.msg-markdown ::ng-deep {
+  p {
+    margin: 0 0 mt-space(2);
+
+    &:last-child { margin-bottom: 0; }
+  }
+
+  strong {
+    font-weight: 700;
+    color: mt-primary(800);
+  }
+
+  ul,
+  ol {
+    margin: mt-space(2) 0;
+    padding-left: mt-space(5);
+  }
+
+  li { margin-bottom: mt-space(1); }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: mt-space(3) 0 mt-space(2);
+    font-family: mt-font(display);
+    font-weight: mt-weight(semibold);
+    color: mt-primary(800);
+  }
+
+  h1 { font-size: mt-text(lg); }
+
+  h2,
+  h3,
+  h4 { font-size: mt-text(md); }
+
+  code {
+    padding: 2px mt-space(2);
+    font-family: mt-font(mono);
+    font-size: mt-text(sm);
+    background: mt-primary(50);
+    border-radius: mt-radius(sm);
+  }
+
+  blockquote {
+    margin: mt-space(2) 0;
+    padding: mt-space(1) mt-space(3);
+    font-style: italic;
+    color: mt-color(text-muted);
+    border-left: 3px solid mt-color(gold-600);
+  }
+}
+
+// ── DOCUMENTO GERADO ──────────────────────────────────
+.pdf-download-btn {
+  display: inline-flex;
+  gap: mt-space(2);
+  align-items: center;
+  align-self: flex-start;
+  padding: mt-space(2) mt-space(4);
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+  text-decoration: none;
+  background: mt-primary(50);
+  border: 1px solid mt-primary(200);
+  border-radius: mt-radius(md);
+  transition:
+    background-color mt-duration(fast) mt-easing(),
+    border-color mt-duration(fast) mt-easing();
+
+  .pi { color: mt-color(feedback-danger); }
+
+  &:hover {
+    background: mt-primary(100);
+    border-color: mt-primary(600);
+  }
+
+  &:focus-visible { @include focus-ring; }
+}
+
+// ── FONTES ────────────────────────────────────────────
+.msg-sources {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+}
+
+.sources-title {
+  display: flex;
+  gap: mt-space(1);
+  align-items: center;
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sources-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source-card {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(1);
+  max-width: 260px;
+  padding: mt-space(2) mt-space(3);
+  text-decoration: none;
+  background: mt-color(bg-surface);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(md);
+  transition:
+    border-color mt-duration(fast) mt-easing(),
+    box-shadow mt-duration(fast) mt-easing();
+
+  &:hover {
+    border-color: mt-primary(800);
+    box-shadow: mt-shadow(md);
+  }
+
+  &:focus-visible { @include focus-ring; }
+}
+
+.source-badge {
+  width: fit-content;
+  padding: 2px mt-space(2);
+  font-size: mt-text('2xs');
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: mt-primary(50);
+  border-radius: mt-radius(sm);
+
+  &.mcp {
+    color: mt-color(gold-900);
+    background: mt-color(gold-glow);
+  }
+}
+
+.source-name {
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-default);
+}
+
+.source-snippet {
+  font-size: mt-text(xs);
+  font-style: italic;
+  line-height: 1.4;
+  color: mt-color(text-muted);
+}

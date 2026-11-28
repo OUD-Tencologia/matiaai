@@ -1,0 +1,34 @@
+<!-- inert enquanto fechada: os itens fora da tela não recebem foco nem são lidos -->
+<aside class="chat-sidebar" [class.open]="open()" aria-label="Histórico de conversas"
+  [attr.inert]="open() ? null : ''" (keydown.escape)="closed.emit()">
+  <div class="sidebar-header">
+    <h2 class="sidebar-title">Histórico</h2>
+    <app-button variant="icon" size="sm" icon="pi pi-times" ariaLabel="Fechar histórico" (clicked)="closed.emit()" />
+  </div>
+
+  <div class="sidebar-body">
+    @if (loading()) {
+      <div class="sidebar-list" aria-busy="true">
+        @for (i of [1, 2, 3]; track i) {
+          <app-skeleton shape="rect" height="2.5rem" />
+        }
+      </div>
+    } @else {
+      <div class="sidebar-list">
+        @for (conversa of conversations(); track conversa.id) {
+          <app-card interactive padding="sm" [selected]="conversa.id === selectedId()"
+            [ariaLabel]="'Abrir conversa: ' + conversa.title" (activated)="selected.emit(conversa)">
+            <span class="sidebar-item-title">{{ conversa.title }}</span>
+            <span class="sidebar-item-date">{{ formatarData(conversa.last_message_at || conversa.created_at) }}</span>
+          </app-card>
+        } @empty {
+          <app-empty-state icon="pi pi-comments" title="Nenhuma conversa anterior" message="Suas conversas aparecerão aqui." />
+        }
+      </div>
+    }
+  </div>
+</aside>
+
+@if (open()) {
+  <div class="sidebar-overlay" (click)="closed.emit()" aria-hidden="true"></div>
+}

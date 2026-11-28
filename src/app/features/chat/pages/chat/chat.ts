@@ -1,31 +1,20 @@
-import { Component, OnInit, ViewChild, ElementRef, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { InputTextModule } from 'primeng/inputtext';
-import { TooltipModule } from 'primeng/tooltip';
+import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { ChatService } from '../../data/chat.service';
 import { DocumentService } from '../../data/document.service';
 import { ConversationService } from '../../data/conversation.service';
 import { AudioRecordingService } from '../../data/audio-recording.service';
-import { MarkdownPipe } from '@shared/pipes/markdown-pipe';
 import { NotificationService } from '@core/notification/notification.service';
+import { AuthService } from '@core/auth/auth.service';
 
-import { ChatMessage, ChatResponse } from '../../data/chat.models';
+import { ChatMessage, ChatResponse, ConsultaItem } from '../../data/chat.models';
 import { DocumentAttachment } from '../../data/document.models';
 import { Conversation } from '../../data/conversation.models';
 import { Button } from '@shared/ui/button/button';
-import { Card } from '@shared/ui/card/card';
-import { Avatar } from '@shared/ui/avatar/avatar';
-import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { Spinner } from '@shared/ui/spinner/spinner';
-import { EmptyState } from '@shared/ui/empty-state/empty-state';
-import { AuthService } from '@core/auth/auth.service';
-
-interface ConsultaItem {
-  id: number;
-  titulo: string;
-  conversationId?: string;
-}
+import { ConversationList } from '../../components/conversation-list/conversation-list';
+import { MessageList } from '../../components/message-list/message-list';
+import { ChatComposer } from '../../components/chat-composer/chat-composer';
+import { ChatEmptyState } from '../../components/chat-empty-state/chat-empty-state';
 
 const SAUDACOES = ['oi', 'olá', 'ola', 'bom dia', 'boa tarde', 'boa noite', 'hey', 'hello', 'hi', 'tudo bem', 'tudo bom'];
 
@@ -44,142 +33,143 @@ const MENSAGENS_ESPERA = [
   'Verificando a legislação vigente...',
 ];
 
+const TIPOS_PERMITIDOS = ['application/pdf', 'text/plain', 'image/png', 'image/jpeg'];
+const TAMANHO_MAXIMO = 50 * 1024 * 1024; // 50 MB
+
+/**
+ * Chat — orquestrador (spec 002, T075): guarda o estado da conversa e fala com os serviços.
+ * A apresentação fica em features/chat/components.
+ */
 @Component({
   selector: 'app-chat',
-  imports: [
-    Button,
-    Card,
-    Avatar,
-    Skeleton,
-    Spinner,
-    EmptyState,
-    CommonModule,
-    FormsModule,
-    InputTextModule,
-    TooltipModule,
-    MarkdownPipe,
-  ],
+  imports: [Button, Spinner, ConversationList, MessageList, ChatComposer, ChatEmptyState],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
 })
 export class Chat implements OnInit {
-
-  @ViewChild('messagesContainer') messagesContainer!: ElementRef;
-  @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
-
-  private chatService = inject(ChatService);
-  private documentService = inject(DocumentService);
-  private conversationService = inject(ConversationService);
+  private readonly chatService = inject(ChatService);
+  private readonly documentService = inject(DocumentService);
+  private readonly conversationService = inject(ConversationService);
   private readonly notify = inject(NotificationService);
-  public audioService = inject(AudioRecordingService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly audioService = inject(AudioRecordingService);
   /** Usuário logado (avatar nas mensagens enviadas). */
   protected readonly usuario = inject(AuthService).currentUser;
 
-  loading = true;
-  chatIniciado = false;
-  enviando = false;
-  pergunta = '';
-  mensagens: ChatMessage[] = [];
-  mensagemEspera = signal<string>(MENSAGENS_ESPERA[0]);
-  private intervaloEspera: any;
+  private readonly messageList = viewChild(MessageList);
 
-  currentConversationId = signal<string | null>(null);
-  sidebarAberta = signal<boolean>(false);
-  conversas: Conversation[] = [];
-  carregandoConversas = false;
-  documentosAnexados = signal<DocumentAttachment[]>([]);
-  uploadEmAndamento = signal<boolean>(false);
-  isDragOver = signal<boolean>(false);
+  readonly loading = signal(true);
+  readonly chatIniciado = signal(false);
+  readonly enviando = signal(false);
+  readonly pergunta = signal('');
+  readonly mensagens = signal<ChatMessage[]>([]);
+  readonly mensagemEspera = signal(MENSAGENS_ESPERA[0]);
+  private intervaloEspera: ReturnType<typeof setInterval> | null = null;
 
-  recentes: ConsultaItem[] = [];
+  readonly currentConversationId = signal<string | null>(null);
+  readonly sidebarAberta = signal(false);
+  readonly conversas = signal<Conversation[]>([]);
+  readonly carregandoConversas = signal(false);
+  readonly recentes = signal<ConsultaItem[]>([]);
+
+  readonly documentosAnexados = signal<DocumentAttachment[]>([]);
+  readonly uploadEmAndamento = signal(false);
+  readonly isDragOver = signal(false);
+  readonly temDocumentosCompletos = computed(() =>
+    this.documentosAnexados().some((d) => d.status === 'completo'),
+  );
 
   ngOnInit() {
     this.carregarDados();
 
-    // Previne o browser de abrir arquivos arrastados
-  document.addEventListener('dragover', (e) => e.preventDefault());
-  document.addEventListener('drop', (e) => e.preventDefault());
+    // Impede o navegador de abrir arquivos soltos fora da área do chat.
+    const prevenir = (e: Event) => e.preventDefault();
+    document.addEventListener('dragover', prevenir);
+    document.addEventListener('drop', prevenir);
+    this.destroyRef.onDestroy(() => {
+      document.removeEventListener('dragover', prevenir);
+      document.removeEventListener('drop', prevenir);
+      this.pararMensagensEspera();
+    });
   }
 
+  // ── CONVERSAS ──────────────────────────────────────
   carregarDados() {
-    this.loading = true;
+    this.loading.set(true);
     this.conversationService.listMyConversations(1, 5).subscribe({
       next: (res) => {
         const lista = res.data?.data || [];
-        this.conversas = lista;
-        this.recentes = lista.map((c: Conversation, i: number) => ({
-          id: i + 1,
-          titulo: c.title,
-          conversationId: c.id,
-        }));
-        this.loading = false;
+        this.conversas.set(lista);
+        this.recentes.set(
+          lista.map((c: Conversation, i: number) => ({ id: i + 1, titulo: c.title, conversationId: c.id })),
+        );
+        this.loading.set(false);
       },
       error: () => {
-        this.recentes = [];
-        this.loading = false;
-      }
+        this.recentes.set([]);
+        this.loading.set(false);
+      },
     });
   }
 
   toggleSidebar() {
-    this.sidebarAberta.update(v => !v);
-    if (this.sidebarAberta() && this.conversas.length === 0) {
+    this.sidebarAberta.update((v) => !v);
+    if (this.sidebarAberta() && this.conversas().length === 0) {
       this.carregarConversas();
     }
   }
 
   carregarConversas() {
-    this.carregandoConversas = true;
+    this.carregandoConversas.set(true);
     this.conversationService.listMyConversations().subscribe({
       next: (res) => {
-        this.conversas = res.data?.data || [];
-        this.carregandoConversas = false;
+        this.conversas.set(res.data?.data || []);
+        this.carregandoConversas.set(false);
       },
-      error: () => {
-        this.carregandoConversas = false;
-      }
+      error: () => this.carregandoConversas.set(false),
     });
   }
 
   abrirConversa(conversa: Conversation) {
-    this.carregandoConversas = true;
+    this.carregandoConversas.set(true);
     this.conversationService.getMessages(conversa.id).subscribe({
       next: (res) => {
-        this.chatIniciado = true;
+        this.chatIniciado.set(true);
         this.currentConversationId.set(conversa.id);
         this.documentosAnexados.set([]);
         const mensagens = res.data?.messages || [];
-        this.mensagens = mensagens.map((m: any) => ({
-          role: m.role as 'user' | 'assistant',
-          content: m.content,
-          createdAt: new Date(m.created_at),
-        }));
-        this.carregandoConversas = false;
+        this.mensagens.set(
+          mensagens.map((m: any) => ({
+            role: m.role as 'user' | 'assistant',
+            content: m.content,
+            createdAt: new Date(m.created_at),
+          })),
+        );
+        this.carregandoConversas.set(false);
         this.sidebarAberta.set(false);
         this.scrollParaBaixo();
       },
-      error: () => {
-        this.carregandoConversas = false;
-      }
+      error: (err: unknown) => {
+        this.carregandoConversas.set(false);
+        this.notify.httpError(err, 'Não foi possível abrir a conversa.');
+      },
     });
   }
 
   iniciarConsulta(item: ConsultaItem) {
-    if (item.conversationId) {
-      const conversa = this.conversas.find(c => c.id === item.conversationId);
-      if (conversa) {
-        this.abrirConversa(conversa);
-        return;
-      }
+    const conversa = item.conversationId && this.conversas().find((c) => c.id === item.conversationId);
+    if (conversa) {
+      this.abrirConversa(conversa);
+      return;
     }
-    this.pergunta = item.titulo;
+    this.pergunta.set(item.titulo);
     this.enviarPergunta();
   }
 
   novaConversa() {
-    this.chatIniciado = false;
-    this.mensagens = [];
-    this.pergunta = '';
+    this.chatIniciado.set(false);
+    this.mensagens.set([]);
+    this.pergunta.set('');
     this.currentConversationId.set(null);
     this.documentosAnexados.set([]);
   }
@@ -201,57 +191,32 @@ export class Chat implements OnInit {
     event.preventDefault();
     event.stopPropagation();
     this.isDragOver.set(false);
-
-    const files = event.dataTransfer?.files;
-    if (!files?.length) return;
-
-    const file = files[0];
-    this.processarArquivo(file);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.processarArquivo(file);
   }
 
-  abrirSeletorArquivo() {
-    this.fileInput.nativeElement.click();
-  }
-
-  onArquivoSelecionado(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (!input.files?.length) return;
-    const file = input.files[0];
-    input.value = '';
-    this.processarArquivo(file);
-  }
-
-  private processarArquivo(file: File) {
-    const tiposPermitidos = ['application/pdf', 'text/plain', 'image/png', 'image/jpeg'];
-    const tamanhoMaximo = 50 * 1024 * 1024; // 50MB
-
-    if (!tiposPermitidos.includes(file.type)) {
+  // ── DOCUMENTOS ─────────────────────────────────────
+  processarArquivo(file: File) {
+    if (!TIPOS_PERMITIDOS.includes(file.type)) {
       this.notify.error('Apenas arquivos PDF, TXT, PNG e JPG são suportados.', 'Formato inválido');
       return;
     }
-
-    if (file.size > tamanhoMaximo) {
+    if (file.size > TAMANHO_MAXIMO) {
       this.notify.error('O arquivo deve ter no máximo 50MB.', 'Arquivo muito grande');
       return;
     }
 
-    const attachment: DocumentAttachment = {
-      document_id: '',
-      rag_document_id: '',
-      filename: file.name,
-      status: 'enviando',
-    };
-
-    this.documentosAnexados.update(docs => [...docs, attachment]);
+    this.documentosAnexados.update((docs) => [
+      ...docs,
+      { document_id: '', rag_document_id: '', filename: file.name, status: 'enviando' },
+    ]);
     this.uploadEmAndamento.set(true);
 
-    const conversationId = this.currentConversationId() || undefined;
-
-    this.documentService.upload(file, conversationId).subscribe({
+    this.documentService.upload(file, this.currentConversationId() || undefined).subscribe({
       next: (res) => {
         const data = (res as any).data || res;
-        this.documentosAnexados.update(docs =>
-          docs.map(d =>
+        this.documentosAnexados.update((docs) =>
+          docs.map((d) =>
             d.filename === file.name && d.status === 'enviando'
               ? {
                   document_id: data.document_id,
@@ -259,46 +224,34 @@ export class Chat implements OnInit {
                   filename: data.filename,
                   status: 'completo' as const,
                 }
-              : d
-          )
+              : d,
+          ),
         );
-
-        if (!this.currentConversationId()) {
-          this.currentConversationId.set(data.conversation_id);
-        }
-
+        if (!this.currentConversationId()) this.currentConversationId.set(data.conversation_id);
         this.uploadEmAndamento.set(false);
-        this.chatIniciado = true;
-
+        this.chatIniciado.set(true);
         this.notify.success(`"${file.name}" foi indexado com sucesso!`, 'Documento enviado');
       },
       error: (err: unknown) => {
-        this.documentosAnexados.update(docs =>
-          docs.map(d =>
-            d.filename === file.name && d.status === 'enviando'
-              ? { ...d, status: 'erro' as const }
-              : d
-          )
+        this.documentosAnexados.update((docs) =>
+          docs.map((d) =>
+            d.filename === file.name && d.status === 'enviando' ? { ...d, status: 'erro' as const } : d,
+          ),
         );
         this.uploadEmAndamento.set(false);
-
         this.notify.httpError(err, `Não foi possível enviar "${file.name}". Tente novamente.`, 'Erro no upload');
-      }
+      },
     });
   }
 
   removerDocumento(doc: DocumentAttachment) {
-    this.documentosAnexados.update(docs => docs.filter(d => d.document_id !== doc.document_id));
-  }
-
-  get temDocumentosCompletos(): boolean {
-    return this.documentosAnexados().some(d => d.status === 'completo');
+    this.documentosAnexados.update((docs) => docs.filter((d) => d.document_id !== doc.document_id));
   }
 
   // ── RESPOSTAS PADRÃO ───────────────────────────────
   private ehSaudacao(texto: string): boolean {
     const normalizado = texto.toLowerCase().trim();
-    return SAUDACOES.some(s => normalizado === s || normalizado.startsWith(s + ' ') || normalizado.startsWith(s + '!'));
+    return SAUDACOES.some((s) => normalizado === s || normalizado.startsWith(s + ' ') || normalizado.startsWith(s + '!'));
   }
 
   private obterRespostaPadrao(texto: string): string {
@@ -327,86 +280,81 @@ export class Chat implements OnInit {
   }
 
   // ── ENVIAR PERGUNTA ────────────────────────────────
-  enviarPergunta() {
-    if (!this.pergunta.trim() || this.enviando || this.uploadEmAndamento()) return;
-
-    const texto = this.pergunta.trim();
-    this.chatIniciado = true;
-    this.enviando = true;
-
-    this.mensagens.push({ role: 'user', content: texto, createdAt: new Date() });
-    this.pergunta = '';
+  private adicionarMensagem(msg: ChatMessage) {
+    this.mensagens.update((lista) => [...lista, msg]);
     this.scrollParaBaixo();
+  }
 
-    // Verifica se é saudação
-    if (this.ehSaudacao(texto) && !this.temDocumentosCompletos) {
-      setTimeout(() => {
-        this.mensagens.push({
-          role: 'assistant',
-          content: this.obterRespostaPadrao(texto),
-          createdAt: new Date()
-        });
-        this.enviando = false;
-        this.scrollParaBaixo();
-      }, 600);
+  /** Encerra a espera e mostra a resposta (ou a mensagem de erro) da IA. */
+  private responder(msg: ChatMessage) {
+    this.pararMensagensEspera();
+    this.enviando.set(false);
+    this.adicionarMensagem(msg);
+  }
+
+  enviarPergunta() {
+    const texto = this.pergunta().trim();
+    if (!texto || this.enviando() || this.uploadEmAndamento()) return;
+
+    this.chatIniciado.set(true);
+    this.enviando.set(true);
+    this.pergunta.set('');
+    this.adicionarMensagem({ role: 'user', content: texto, createdAt: new Date() });
+
+    if (this.ehSaudacao(texto) && !this.temDocumentosCompletos()) {
+      setTimeout(
+        () => this.responder({ role: 'assistant', content: this.obterRespostaPadrao(texto), createdAt: new Date() }),
+        600,
+      );
       return;
     }
 
     this.iniciarMensagensEspera();
+    const conversationId = this.currentConversationId();
 
-    if (this.temDocumentosCompletos && this.currentConversationId()) {
-      this.documentService.ask(texto, this.currentConversationId()!).subscribe({
+    if (this.temDocumentosCompletos() && conversationId) {
+      this.documentService.ask(texto, conversationId).subscribe({
         next: (res) => {
           const data = (res as any).data || res;
           if (data.conversation_id) this.currentConversationId.set(data.conversation_id);
-          this.mensagens.push({ role: 'assistant', content: data.answer, pdf_url: data.pdf_url, createdAt: new Date() });
-          this.pararMensagensEspera();
-          this.enviando = false;
-          this.scrollParaBaixo();
+          this.responder({ role: 'assistant', content: data.answer, pdf_url: data.pdf_url, createdAt: new Date() });
         },
         error: (err: unknown) => {
-          this.mensagens.push({
+          this.responder({
             role: 'assistant',
             content: 'Desculpe, tive um problema ao consultar o documento. Pode tentar novamente?',
-            createdAt: new Date()
+            createdAt: new Date(),
           });
-          this.pararMensagensEspera();
-          this.enviando = false;
-          this.scrollParaBaixo();
           this.notify.httpError(err, 'Não foi possível processar sua pergunta sobre o documento.', 'Erro na consulta');
-        }
-      });
-    } else {
-      this.chatService.ask(texto, this.currentConversationId() || undefined).subscribe({
-        next: (response: ChatResponse) => {
-          if (response.conversation_id) this.currentConversationId.set(response.conversation_id);
-          this.mensagens.push({
-            role: 'assistant',
-            content: response.answer,
-            sources: response.sources,
-            interaction_id: response.interaction_id,
-            pdf_url: response.pdf_url,
-            createdAt: new Date()
-          });
-          this.pararMensagensEspera();
-          this.enviando = false;
-          this.scrollParaBaixo();
         },
-        error: (err: unknown) => {
-          this.mensagens.push({
-            role: 'assistant',
-            content: 'Desculpe, tive um problema técnico ao acessar a base jurídica. Pode repetir?',
-            createdAt: new Date()
-          });
-          this.pararMensagensEspera();
-          this.enviando = false;
-          this.scrollParaBaixo();
-          this.notify.httpError(err, 'Não foi possível acessar a base jurídica. Tente novamente.', 'Erro na consulta');
-        }
       });
+      return;
     }
+
+    this.chatService.ask(texto, conversationId || undefined).subscribe({
+      next: (response: ChatResponse) => {
+        if (response.conversation_id) this.currentConversationId.set(response.conversation_id);
+        this.responder({
+          role: 'assistant',
+          content: response.answer,
+          sources: response.sources,
+          interaction_id: response.interaction_id,
+          pdf_url: response.pdf_url,
+          createdAt: new Date(),
+        });
+      },
+      error: (err: unknown) => {
+        this.responder({
+          role: 'assistant',
+          content: 'Desculpe, tive um problema técnico ao acessar a base jurídica. Pode repetir?',
+          createdAt: new Date(),
+        });
+        this.notify.httpError(err, 'Não foi possível acessar a base jurídica. Tente novamente.', 'Erro na consulta');
+      },
+    });
   }
 
+  // ── ÁUDIO ──────────────────────────────────────────
   async toggleRecording() {
     if (this.audioService.isRecording()) {
       const audioBlob = await this.audioService.stopRecording();
@@ -417,36 +365,27 @@ export class Chat implements OnInit {
   }
 
   enviarAudio(blob: Blob) {
-    this.enviando = true;
-    this.chatIniciado = true;
+    this.enviando.set(true);
+    this.chatIniciado.set(true);
 
     const formData = new FormData();
     formData.append('file', blob, 'audio-juridico.webm');
-    if (this.currentConversationId()) {
-      formData.append('conversations_id', this.currentConversationId()!);
-    }
+    const conversationId = this.currentConversationId();
+    if (conversationId) formData.append('conversations_id', conversationId);
 
     this.chatService.sendAudio(formData).subscribe({
       next: (res) => {
-        if (res.transcription) this.mensagens.push({ role: 'user', content: res.transcription });
-        this.mensagens.push({ role: 'assistant', content: res.answer, sources: res.sources });
-        this.enviando = false;
-        this.scrollParaBaixo();
+        if (res.transcription) this.adicionarMensagem({ role: 'user', content: res.transcription });
+        this.responder({ role: 'assistant', content: res.answer, sources: res.sources });
       },
-      error: () => { this.enviando = false; }
+      error: (err: unknown) => {
+        this.enviando.set(false);
+        this.notify.httpError(err, 'Não foi possível processar o áudio. Tente novamente.', 'Erro no áudio');
+      },
     });
   }
 
   private scrollParaBaixo() {
-    setTimeout(() => {
-      if (this.messagesContainer) {
-        this.messagesContainer.nativeElement.scrollTop = this.messagesContainer.nativeElement.scrollHeight;
-      }
-    }, 50);
-  }
-
-  formatarData(data: string): string {
-    const d = new Date(data);
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+    this.messageList()?.scrollToBottom();
   }
 }

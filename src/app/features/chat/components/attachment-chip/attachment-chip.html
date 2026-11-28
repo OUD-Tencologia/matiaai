@@ -1,0 +1,15 @@
+<div class="attachment-chip" [class]="'attachment-chip--' + doc().status">
+  @if (doc().status === 'enviando') {
+    <app-spinner size="sm" [label]="'Enviando ' + doc().filename" />
+  } @else {
+    <i [class]="icon()" class="attachment-icon" aria-hidden="true"></i>
+  }
+  <span class="attachment-name" [title]="doc().filename">{{ doc().filename }}</span>
+  @if (doc().status === 'erro') {
+    <span class="visually-hidden">(falha no envio)</span>
+  }
+  @if (doc().status === 'completo') {
+    <app-button variant="icon" size="sm" icon="pi pi-times" [ariaLabel]="'Remover ' + doc().filename"
+      (clicked)="remove.emit(doc())" />
+  }
+</div>

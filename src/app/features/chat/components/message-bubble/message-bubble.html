@@ -1,0 +1,46 @@
+@if (message().role === 'assistant') {
+  <div class="msg-avatar" aria-hidden="true"><i class="pi pi-android"></i></div>
+}
+
+<div class="msg-content">
+  <div class="msg-bubble">
+    @if (message().role === 'assistant') {
+      <div class="msg-markdown" [innerHTML]="message().content | markdown"></div>
+    } @else {
+      {{ message().content }}
+    }
+  </div>
+
+  @if (message().role === 'assistant' && message().pdf_url) {
+    <a [href]="message().pdf_url" target="_blank" rel="noopener" download class="pdf-download-btn">
+      <i class="pi pi-file-pdf" aria-hidden="true"></i>
+      Baixar documento
+    </a>
+  }
+
+  @if (message().role === 'assistant' && message().sources?.length) {
+    <div class="msg-sources">
+      <span class="sources-title"><i class="pi pi-book" aria-hidden="true"></i> Fontes fundamentadoras:</span>
+      <ul class="sources-list">
+        @for (source of message().sources; track $index) {
+          <li>
+            <a [href]="source.url_oficial" target="_blank" rel="noopener" class="source-card"
+              pTooltip="Clique para ver a lei na íntegra" tooltipPosition="bottom">
+              <span class="source-badge" [class.mcp]="source.source_type === 'mcp'">
+                {{ source.source_type === 'mcp' ? 'Tempo Real' : 'Base RAG' }}
+              </span>
+              <span class="source-name">{{ source.titulo }} {{ source.numero_norma }}</span>
+              @if (source.trecho) {
+                <span class="source-snippet">"{{ source.trecho | slice: 0 : 80 }}..."</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</div>
+
+@if (message().role === 'user') {
+  <app-avatar class="msg-user-avatar" size="sm" [name]="userName()" [src]="userAvatar()" />
+}

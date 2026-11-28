@@ -1,0 +1,64 @@
+@use 'styles/tokens' as *;
+
+:host {
+  display: block;
+  flex-shrink: 0;
+  padding: mt-space(4) 0 calc(#{mt-space(4)} + env(safe-area-inset-bottom));
+  border-top: 1px solid mt-color(border-default);
+}
+
+.chat-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+  padding-bottom: mt-space(3);
+}
+
+.chat-input-wrap {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+  padding: mt-space(1) mt-space(2) mt-space(1) mt-space(4);
+  background: mt-color(bg-surface);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(lg);
+  transition:
+    border-color mt-duration(fast) mt-easing(),
+    box-shadow mt-duration(fast) mt-easing();
+
+  &:focus-within,
+  &.drag-active {
+    border-color: mt-primary(600);
+    box-shadow: mt-shadow(focus);
+  }
+}
+
+// O campo fica "sem moldura": a borda e o foco são do .chat-input-wrap.
+.chat-input.p-inputtext {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.chat-input-actions {
+  display: flex;
+  gap: mt-space(1);
+  align-items: center;
+}
+
+.chat-input-hint {
+  margin: mt-space(3) 0 0;
+  font-size: mt-text('2xs');
+  color: mt-color(text-muted);
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+.drag-hint {
+  display: inline-flex;
+  gap: mt-space(1);
+  align-items: center;
+}
