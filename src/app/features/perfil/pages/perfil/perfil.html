@@ -10,6 +10,16 @@
       <div class="profile-avatar-wrap">
         <app-avatar class="profile-avatar" size="lg" [name]="userProfile()?.nome ?? ''" [src]="userProfile()?.avatar_url" />
       </div>
+      <div class="avatar-actions">
+        <input #avatarInput type="file" hidden accept="image/jpeg,image/png,image/webp" (change)="onFotoSelecionada($event)" />
+        <app-button variant="secondary" size="sm" icon="pi pi-camera" [loading]="enviandoFoto()" (clicked)="avatarInput.click()">
+          {{ userProfile()?.avatar_url ? 'Trocar foto' : 'Adicionar foto' }}
+        </app-button>
+        @if (userProfile()?.avatar_url) {
+          <app-button variant="icon" size="sm" icon="pi pi-trash" ariaLabel="Remover foto de perfil"
+            [disabled]="enviandoFoto()" (clicked)="removerFoto()" />
+        }
+      </div>
       <div class="profile-info">
         <div class="profile-name">{{ userProfile()?.nome || 'Carregando...' }}</div>
         <div class="profile-email">{{ userProfile()?.email || '...' }}</div>

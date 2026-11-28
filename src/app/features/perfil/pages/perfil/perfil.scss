@@ -42,6 +42,14 @@
   outline: 2px solid mt-color(gold-600);
 }
 
+.avatar-actions {
+  display: flex;
+  gap: mt-space(1);
+  align-items: center;
+  justify-content: center;
+  margin-top: mt-space(3);
+}
+
 .profile-info {
   display: flex;
   flex-direction: column;

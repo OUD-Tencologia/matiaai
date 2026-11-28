@@ -1,10 +1,11 @@
 <div class="matia-sidebar">
 
   <!-- BUSCA -->
-  <div class="sidebar-search">
-    <span class="material-symbols-outlined sidebar-search-icon">search</span>
-    <input pInputText type="text" placeholder="Buscar consultas antigas..." class="sidebar-search-input"/>
-  </div>
+  <form class="sidebar-search" role="search" (ngSubmit)="buscarConsultas()">
+    <span class="material-symbols-outlined sidebar-search-icon" aria-hidden="true">search</span>
+    <input pInputText type="search" name="busca" placeholder="Buscar consultas antigas..." class="sidebar-search-input"
+      aria-label="Buscar consultas antigas" [(ngModel)]="busca" />
+  </form>
 
   <!-- MENU PRINCIPAL -->
   <div class="sidebar-section">
@@ -70,51 +71,49 @@
   <!-- RECENTES -->
   <div class="sidebar-section sidebar-scrollable">
     <span class="sidebar-section-title">
-      <span class="material-symbols-outlined">history</span> Recentes
+      <span class="material-symbols-outlined" aria-hidden="true">history</span> Recentes
     </span>
     <ul class="sidebar-menu">
-      @for (item of recentes; track item.id) {
+      @for (item of recentes(); track item.id) {
         <li>
-          <a class="sidebar-item sidebar-item-recent">
+          <a class="sidebar-item sidebar-item-recent" routerLink="/matia/chat" [queryParams]="{ c: item.id }"
+            (click)="onNavigate()">
             <div class="recent-info">
-              <span class="recent-title">{{ item.titulo }}</span>
-              <span class="recent-time">{{ item.tempo }}</span>
+              <span class="recent-title">{{ item.title }}</span>
+              <span class="recent-time">{{ tempoRelativo(item.last_message_at || item.created_at) }}</span>
             </div>
-
-            <span class="material-symbols-outlined recent-star"
-              [class.starred]="item.favorito">
-              {{ item.favorito ? 'star' : 'star_border' }}
-            </span>
-
+            @if (item.is_favorite) {
+              <span class="material-symbols-outlined recent-star starred" aria-label="Favorita">star</span>
+            }
           </a>
         </li>
+      } @empty {
+        <li class="sidebar-empty">Suas consultas aparecem aqui.</li>
       }
     </ul>
   </div>
 
   <!-- FAVORITOS -->
-  <div class="sidebar-section sidebar-scrollable">
-    <span class="sidebar-section-title">
-      <span class="material-symbols-outlined">star</span> Favoritos
-    </span>
-    <ul class="sidebar-menu">
-      @for (item of favoritos; track item.id) {
-        <li>
-          <a class="sidebar-item sidebar-item-recent">
-            <div class="recent-info">
-              <span class="recent-title">{{ item.titulo }}</span>
-              <span class="recent-time">{{ item.tempo }}</span>
-            </div>
-
-            <span class="material-symbols-outlined recent-star starred">
-              star
-            </span>
-
-          </a>
-        </li>
-      }
-    </ul>
-  </div>
+  @if (favoritos().length) {
+    <div class="sidebar-section sidebar-scrollable">
+      <span class="sidebar-section-title">
+        <span class="material-symbols-outlined" aria-hidden="true">star</span> Favoritos
+      </span>
+      <ul class="sidebar-menu">
+        @for (item of favoritos(); track item.id) {
+          <li>
+            <a class="sidebar-item sidebar-item-recent" routerLink="/matia/chat" [queryParams]="{ c: item.id }"
+              (click)="onNavigate()">
+              <div class="recent-info">
+                <span class="recent-title">{{ item.title }}</span>
+                <span class="recent-time">{{ tempoRelativo(item.last_message_at || item.created_at) }}</span>
+              </div>
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 
   <!-- RODAPÉ -->
   <div class="sidebar-footer">

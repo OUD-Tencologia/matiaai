@@ -1,0 +1,213 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { ChatService } from './chat.service';
+
+export type VoiceStatus = 'idle' | 'listening' | 'transcribing';
+
+/** Erro com mensagem pronta para mostrar ao usuário. */
+export class VoiceInputError extends Error {}
+
+/** Limite de uma pergunta falada; depois disso para sozinho. */
+const DURACAO_MAXIMA_MS = 60_000;
+
+interface Callbacks {
+  /** Texto final reconhecido (pode ser vazio se nada foi dito). */
+  onResult: (texto: string) => void;
+  onError: (mensagem: string) => void;
+}
+
+/* Tipos mínimos da Web Speech API (não fazem parte do lib.dom do TypeScript). */
+interface ReconhecimentoResultado {
+  readonly isFinal: boolean;
+  readonly 0: { readonly transcript: string };
+}
+interface Reconhecimento {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ReconhecimentoResultado> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+type ReconhecimentoCtor = new () => Reconhecimento;
+
+const MENSAGENS_ERRO: Record<string, string> = {
+  'not-allowed': 'Permita o acesso ao microfone nas configurações do navegador para perguntar por voz.',
+  'service-not-allowed': 'Permita o acesso ao microfone nas configurações do navegador para perguntar por voz.',
+  'audio-capture': 'Nenhum microfone encontrado. Verifique se ele está conectado.',
+  'no-speech': 'Não ouvi nada. Toque no microfone e fale sua pergunta.',
+};
+
+/**
+ * Pergunta por voz.
+ *
+ * 1. Usa o reconhecimento de fala do navegador (Chrome, Edge, Safari): o texto aparece ao vivo
+ *    em `interim` e não há custo de API.
+ * 2. Onde ele não existe (ex.: Firefox) ou falha por rede, grava o áudio (MediaRecorder) e
+ *    transcreve no servidor (POST /chat/transcribe).
+ *
+ * O microfone só funciona em contexto seguro (HTTPS ou localhost).
+ */
+@Injectable({ providedIn: 'root' })
+export class VoiceInputService {
+  private readonly chatService = inject(ChatService);
+
+  readonly status = signal<VoiceStatus>('idle');
+  /** Texto parcial enquanto a pessoa fala (só no reconhecimento do navegador). */
+  readonly interim = signal('');
+
+  private reconhecimento: Reconhecimento | null = null;
+  private gravador: MediaRecorder | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  /** Depois de uma falha de rede do serviço do navegador, passa a usar o servidor. */
+  private usarServidor = false;
+
+  /** Há algum jeito de capturar voz neste navegador/contexto? */
+  get disponivel(): boolean {
+    return this.contextoSeguro && (!!this.ctorReconhecimento || this.podeGravar);
+  }
+
+  get contextoSeguro(): boolean {
+    return typeof window !== 'undefined' && window.isSecureContext;
+  }
+
+  private get ctorReconhecimento(): ReconhecimentoCtor | undefined {
+    const w = window as unknown as { SpeechRecognition?: ReconhecimentoCtor; webkitSpeechRecognition?: ReconhecimentoCtor };
+    return w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  }
+
+  private get podeGravar(): boolean {
+    return !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
+  }
+
+  async start(cb: Callbacks): Promise<void> {
+    if (this.status() !== 'idle') return;
+    if (!this.contextoSeguro) {
+      cb.onError('O microfone só funciona com o sistema aberto em HTTPS. Peça ao administrador para ativar o HTTPS.');
+      return;
+    }
+    const Ctor = this.ctorReconhecimento;
+    if (Ctor && !this.usarServidor) this.iniciarReconhecimento(Ctor, cb);
+    else if (this.podeGravar) await this.iniciarGravacao(cb);
+    else cb.onError('Seu navegador não permite perguntar por voz. Use o Chrome, Edge ou Firefox atualizados.');
+  }
+
+  /** Para de ouvir; o texto chega por `onResult`. */
+  stop(): void {
+    this.limparTimer();
+    this.reconhecimento?.stop();
+    if (this.gravador?.state === 'recording') this.gravador.stop();
+  }
+
+  /** Para sem usar o que foi dito (ex.: saiu da tela). */
+  cancel(): void {
+    this.limparTimer();
+    if (this.reconhecimento) {
+      this.reconhecimento.onend = null;
+      this.reconhecimento.abort();
+      this.reconhecimento = null;
+    }
+    if (this.gravador) {
+      this.gravador.onstop = null;
+      if (this.gravador.state === 'recording') this.gravador.stop();
+      this.gravador.stream.getTracks().forEach((t) => t.stop());
+      this.gravador = null;
+    }
+    this.interim.set('');
+    this.status.set('idle');
+  }
+
+  // ── Reconhecimento do navegador ─────────────────────
+  private iniciarReconhecimento(Ctor: ReconhecimentoCtor, cb: Callbacks): void {
+    const rec = new Ctor();
+    rec.lang = 'pt-BR';
+    rec.continuous = true;
+    rec.interimResults = true;
+
+    let final = '';
+    let erro: string | null = null;
+
+    rec.onresult = (e) => {
+      let parcial = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) final += r[0].transcript;
+        else parcial += r[0].transcript;
+      }
+      this.interim.set((final + parcial).trim());
+    };
+    rec.onerror = (e) => {
+      erro = e.error;
+      // Serviço do navegador indisponível (ex.: Brave, rede bloqueada): tenta pelo servidor
+      if (e.error === 'network' && this.podeGravar) this.usarServidor = true;
+    };
+    rec.onend = () => {
+      this.limparTimer();
+      this.reconhecimento = null;
+      const texto = (final || this.interim()).trim();
+      this.interim.set('');
+      this.status.set('idle');
+      if (erro && erro !== 'aborted' && !(erro === 'no-speech' && texto)) {
+        cb.onError(
+          erro === 'network'
+            ? 'O reconhecimento de voz do navegador falhou. Toque no microfone de novo: vou transcrever pelo servidor.'
+            : MENSAGENS_ERRO[erro] ?? 'Não foi possível usar o microfone agora.',
+        );
+        return;
+      }
+      cb.onResult(texto);
+    };
+
+    this.reconhecimento = rec;
+    this.interim.set('');
+    this.status.set('listening');
+    rec.start();
+    this.timer = setTimeout(() => this.stop(), DURACAO_MAXIMA_MS);
+  }
+
+  // ── Gravação + transcrição no servidor ──────────────
+  private async iniciarGravacao(cb: Callbacks): Promise<void> {
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      const nome = (err as DOMException)?.name;
+      cb.onError(
+        nome === 'NotFoundError' ? MENSAGENS_ERRO['audio-capture'] : MENSAGENS_ERRO['not-allowed'],
+      );
+      return;
+    }
+
+    const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported?.(t));
+    const gravador = new MediaRecorder(stream, tipo ? { mimeType: tipo } : undefined);
+    const partes: Blob[] = [];
+    gravador.ondataavailable = (e) => e.data.size && partes.push(e.data);
+    gravador.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      this.gravador = null;
+      this.status.set('transcribing');
+      try {
+        const audio = new Blob(partes, { type: gravador.mimeType || 'audio/webm' });
+        cb.onResult(audio.size ? await firstValueFrom(this.chatService.transcribe(audio)) : '');
+      } catch (err) {
+        const mensagem = (err as { error?: { message?: string } })?.error?.message;
+        cb.onError(mensagem || 'Não foi possível transcrever o áudio. Tente novamente ou digite a pergunta.');
+      } finally {
+        this.status.set('idle');
+      }
+    };
+
+    this.gravador = gravador;
+    this.status.set('listening');
+    gravador.start();
+    this.timer = setTimeout(() => this.stop(), DURACAO_MAXIMA_MS);
+  }
+
+  private limparTimer(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+  }
+}

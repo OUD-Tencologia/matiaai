@@ -6,17 +6,21 @@
   </div>
 }
 
-<div class="chat-input-wrap" [class.drag-active]="dragActive()">
+<div class="chat-input-wrap" [class.drag-active]="dragActive()" [class.is-listening]="listening()">
   <input #fileInput type="file" hidden accept=".pdf,.txt,.png,.jpg,.jpeg" (change)="onFileChange($event)" />
 
-  <input pInputText type="text" class="chat-input" aria-label="Pergunta para o Matia"
-    [placeholder]="hasDocuments() ? 'Pergunte sobre o documento...' : 'Digite sua pergunta jurídica...'"
-    [ngModel]="text()" (ngModelChange)="text.set($event)" (keyup.enter)="submit()" [disabled]="blocked()" />
+  <input #textInput pInputText type="text" class="chat-input" aria-label="Pergunta para o Matia"
+    [placeholder]="placeholder()" [ngModel]="shownText()" (ngModelChange)="text.set($event)"
+    (keyup.enter)="submit()" [disabled]="sending() || uploading()" [readonly]="voiceStatus() !== 'idle'" />
 
   <div class="chat-input-actions">
-    <app-button variant="icon" [pressed]="recording()"
-      [icon]="recording() ? 'pi pi-stop-circle' : 'pi pi-microphone'"
-      [ariaLabel]="recording() ? 'Parar gravação' : 'Gravar áudio'" (clicked)="toggleRecording.emit()" />
+    @if (transcribing()) {
+      <app-spinner size="sm" label="Transcrevendo o áudio" />
+    } @else {
+      <app-button variant="icon" class="voice-btn" [class.is-listening]="listening()" [pressed]="listening()"
+        [icon]="listening() ? 'pi pi-stop-circle' : 'pi pi-microphone'" [disabled]="sending() || uploading()"
+        [ariaLabel]="listening() ? 'Parar e usar o texto falado' : 'Perguntar por voz'" (clicked)="toggleVoice.emit()" />
+    }
 
     <app-button variant="icon" icon="pi pi-paperclip" [disabled]="uploading()"
       [ariaLabel]="uploading() ? 'Enviando documento...' : 'Anexar documento'" (clicked)="openFilePicker()" />
@@ -24,6 +28,14 @@
     <app-button icon="pi pi-send" ariaLabel="Enviar" [disabled]="!canSend()" (clicked)="submit()" />
   </div>
 </div>
+
+<p class="voice-status" [class.is-active]="voiceStatus() !== 'idle'" role="status" aria-live="polite">
+  @if (listening()) {
+    <span class="voice-dot" aria-hidden="true"></span> Ouvindo… toque em parar quando terminar. O texto fica no campo para você revisar.
+  } @else if (transcribing()) {
+    Transcrevendo o áudio…
+  }
+</p>
 
 <p class="chat-input-hint">
   Suporte a texto e PDF · Máx. 50 MB por arquivo ·

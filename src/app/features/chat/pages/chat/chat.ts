@@ -1,18 +1,21 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ChatService } from '../../data/chat.service';
 import { DocumentService } from '../../data/document.service';
-import { ConversationService } from '../../data/conversation.service';
-import { AudioRecordingService } from '../../data/audio-recording.service';
+import { ConversationService } from '@core/conversations/conversation.service';
+import { Conversation, ConversationMessage } from '@core/conversations/conversation.models';
+import { ConfirmService } from '@core/confirm/confirm.service';
+import { VoiceInputService } from '../../data/voice-input.service';
 import { NotificationService } from '@core/notification/notification.service';
 import { AuthService } from '@core/auth/auth.service';
 
 import { ChatMessage, ChatResponse, ConsultaItem } from '../../data/chat.models';
 import { DocumentAttachment } from '../../data/document.models';
-import { Conversation } from '../../data/conversation.models';
 import { Button } from '@shared/ui/button/button';
 import { Spinner } from '@shared/ui/spinner/spinner';
 import { ConversationList } from '../../components/conversation-list/conversation-list';
 import { MessageList } from '../../components/message-list/message-list';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ChatComposer } from '../../components/chat-composer/chat-composer';
 import { ChatEmptyState } from '../../components/chat-empty-state/chat-empty-state';
 
@@ -33,6 +36,22 @@ const MENSAGENS_ESPERA = [
   'Verificando a legislação vigente...',
 ];
 
+/** Conversas por página no histórico e mensagens por página ao abrir uma conversa. */
+const CONVERSAS_POR_PAGINA = 20;
+const MENSAGENS_POR_PAGINA = 50;
+
+/** Converte a mensagem salva no banco para a bolha do chat (com fontes e PDF, se houver). */
+function paraMensagemDoChat(m: ConversationMessage): ChatMessage {
+  return {
+    id: m.id,
+    role: m.role === 'user' ? 'user' : 'assistant',
+    content: m.content,
+    createdAt: new Date(m.created_at),
+    sources: (m.metadata?.sources as ChatMessage['sources']) ?? undefined,
+    pdf_url: m.pdf_url ?? null,
+  };
+}
+
 const TIPOS_PERMITIDOS = ['application/pdf', 'text/plain', 'image/png', 'image/jpeg'];
 const TAMANHO_MAXIMO = 50 * 1024 * 1024; // 50 MB
 
@@ -51,12 +70,16 @@ export class Chat implements OnInit {
   private readonly documentService = inject(DocumentService);
   private readonly conversationService = inject(ConversationService);
   private readonly notify = inject(NotificationService);
+  private readonly confirmService = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly audioService = inject(AudioRecordingService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly voice = inject(VoiceInputService);
   /** Usuário logado (avatar nas mensagens enviadas). */
   protected readonly usuario = inject(AuthService).currentUser;
 
   private readonly messageList = viewChild(MessageList);
+  private readonly composer = viewChild(ChatComposer);
 
   readonly loading = signal(true);
   readonly chatIniciado = signal(false);
@@ -67,10 +90,40 @@ export class Chat implements OnInit {
   private intervaloEspera: ReturnType<typeof setInterval> | null = null;
 
   readonly currentConversationId = signal<string | null>(null);
+  /** Mensagens antigas da conversa aberta que ainda não foram carregadas. */
+  readonly mensagensAntigas = signal(0);
+  readonly carregandoAnteriores = signal(false);
+  private paginaMensagens = 1;
+
+  // Histórico (gaveta)
   readonly sidebarAberta = signal(false);
   readonly conversas = signal<Conversation[]>([]);
+  readonly totalConversas = signal(0);
   readonly carregandoConversas = signal(false);
-  readonly recentes = signal<ConsultaItem[]>([]);
+  readonly carregandoMais = signal(false);
+  readonly busca = signal('');
+  readonly soFavoritas = signal(false);
+  private paginaConversas = 1;
+
+  /** Atalhos da tela inicial: as conversas mais recentes (as mesmas do menu lateral). */
+  readonly recentes = computed<ConsultaItem[]>(() =>
+    this.conversationService
+      .recentes()
+      .slice(0, 5)
+      .map((c, i) => ({ id: i + 1, titulo: c.title, conversationId: c.id })),
+  );
+
+  constructor() {
+    // Busca/filtro do histórico: recarrega (com uma pequena espera enquanto digita)
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    effect(() => {
+      this.busca();
+      this.soFavoritas();
+      if (!untracked(() => this.sidebarAberta())) return;
+      clearTimeout(espera);
+      espera = setTimeout(() => this.carregarConversas(), 300);
+    });
+  }
 
   readonly documentosAnexados = signal<DocumentAttachment[]>([]);
   readonly uploadEmAndamento = signal(false);
@@ -90,76 +143,166 @@ export class Chat implements OnInit {
       document.removeEventListener('dragover', prevenir);
       document.removeEventListener('drop', prevenir);
       this.pararMensagensEspera();
+      this.voice.cancel();
+    });
+
+    // Atalhos vindos do menu lateral: ?c=<id> abre a conversa; ?historico=<texto> abre a busca
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = params.get('c');
+      const historico = params.get('historico');
+      if (id && id !== this.currentConversationId()) this.abrirConversaPorId(id);
+      if (historico !== null) {
+        this.busca.set(historico);
+        this.soFavoritas.set(false);
+        this.abrirHistorico();
+      }
+      if (id || historico !== null) {
+        this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+      }
     });
   }
 
   // ── CONVERSAS ──────────────────────────────────────
   carregarDados() {
-    this.loading.set(true);
-    this.conversationService.listMyConversations(1, 5).subscribe({
-      next: (res) => {
-        const lista = res.data?.data || [];
-        this.conversas.set(lista);
-        this.recentes.set(
-          lista.map((c: Conversation, i: number) => ({ id: i + 1, titulo: c.title, conversationId: c.id })),
-        );
-        this.loading.set(false);
-      },
-      error: () => {
-        this.recentes.set([]);
-        this.loading.set(false);
-      },
-    });
+    // As recentes vêm do serviço compartilhado com o menu lateral (ele já as carrega)
+    this.loading.set(false);
   }
 
   toggleSidebar() {
-    this.sidebarAberta.update((v) => !v);
-    if (this.sidebarAberta() && this.conversas().length === 0) {
-      this.carregarConversas();
-    }
+    if (this.sidebarAberta()) this.sidebarAberta.set(false);
+    else this.abrirHistorico();
   }
 
+  private abrirHistorico() {
+    this.sidebarAberta.set(true);
+    this.carregarConversas();
+  }
+
+  /** Primeira página do histórico, com a busca e o filtro atuais. */
   carregarConversas() {
     this.carregandoConversas.set(true);
-    this.conversationService.listMyConversations().subscribe({
-      next: (res) => {
-        this.conversas.set(res.data?.data || []);
-        this.carregandoConversas.set(false);
-      },
-      error: () => this.carregandoConversas.set(false),
-    });
+    this.paginaConversas = 1;
+    this.conversationService
+      .listMyConversations(1, CONVERSAS_POR_PAGINA, { q: this.busca(), favoritas: this.soFavoritas() })
+      .subscribe({
+        next: (res) => {
+          this.conversas.set(res.data?.data || []);
+          this.totalConversas.set(res.data?.total ?? 0);
+          this.carregandoConversas.set(false);
+        },
+        error: (err: unknown) => {
+          this.carregandoConversas.set(false);
+          this.notify.httpError(err, 'Não foi possível carregar o histórico.');
+        },
+      });
+  }
+
+  carregarMaisConversas() {
+    this.carregandoMais.set(true);
+    const proxima = this.paginaConversas + 1;
+    this.conversationService
+      .listMyConversations(proxima, CONVERSAS_POR_PAGINA, { q: this.busca(), favoritas: this.soFavoritas() })
+      .subscribe({
+        next: (res) => {
+          this.paginaConversas = proxima;
+          const ids = new Set(this.conversas().map((c) => c.id));
+          this.conversas.update((lista) => [...lista, ...(res.data?.data || []).filter((c) => !ids.has(c.id))]);
+          this.totalConversas.set(res.data?.total ?? this.totalConversas());
+          this.carregandoMais.set(false);
+        },
+        error: (err: unknown) => {
+          this.carregandoMais.set(false);
+          this.notify.httpError(err, 'Não foi possível carregar mais conversas.');
+        },
+      });
   }
 
   abrirConversa(conversa: Conversation) {
-    this.carregandoConversas.set(true);
-    this.conversationService.getMessages(conversa.id).subscribe({
+    this.abrirConversaPorId(conversa.id);
+  }
+
+  /** Abre a conversa com as mensagens mais recentes; as antigas vêm por "Carregar mensagens anteriores". */
+  abrirConversaPorId(id: string) {
+    this.voice.cancel();
+    this.loading.set(true);
+    this.conversationService.getMessages(id, 1, MENSAGENS_POR_PAGINA).subscribe({
       next: (res) => {
+        const dados = res.data;
         this.chatIniciado.set(true);
-        this.currentConversationId.set(conversa.id);
+        this.currentConversationId.set(id);
         this.documentosAnexados.set([]);
-        const mensagens = res.data?.messages || [];
-        this.mensagens.set(
-          mensagens.map((m: any) => ({
-            role: m.role as 'user' | 'assistant',
-            content: m.content,
-            createdAt: new Date(m.created_at),
-          })),
-        );
-        this.carregandoConversas.set(false);
+        this.mensagens.set((dados?.messages || []).map(paraMensagemDoChat));
+        this.paginaMensagens = 1;
+        this.mensagensAntigas.set(Math.max(0, (dados?.total ?? 0) - this.mensagens().length));
+        this.loading.set(false);
         this.sidebarAberta.set(false);
         this.scrollParaBaixo();
       },
       error: (err: unknown) => {
-        this.carregandoConversas.set(false);
+        this.loading.set(false);
         this.notify.httpError(err, 'Não foi possível abrir a conversa.');
       },
     });
   }
 
+  carregarMensagensAnteriores() {
+    const id = this.currentConversationId();
+    if (!id) return;
+    this.carregandoAnteriores.set(true);
+    const proxima = this.paginaMensagens + 1;
+    this.conversationService.getMessages(id, proxima, MENSAGENS_POR_PAGINA).subscribe({
+      next: (res) => {
+        this.paginaMensagens = proxima;
+        const antigas = (res.data?.messages || []).map(paraMensagemDoChat);
+        this.messageList()?.keepPositionAfterPrepend();
+        this.mensagens.update((lista) => [...antigas, ...lista]);
+        this.mensagensAntigas.update((n) => Math.max(0, n - antigas.length));
+        this.carregandoAnteriores.set(false);
+      },
+      error: (err: unknown) => {
+        this.carregandoAnteriores.set(false);
+        this.notify.httpError(err, 'Não foi possível carregar as mensagens anteriores.');
+      },
+    });
+  }
+
+  alternarFavorita(conversa: Conversation) {
+    const is_favorite = !conversa.is_favorite;
+    // Otimista: atualiza já e desfaz se a API falhar
+    const aplicar = (valor: boolean) =>
+      this.conversas.update((lista) => lista.map((c) => (c.id === conversa.id ? { ...c, is_favorite: valor } : c)));
+    aplicar(is_favorite);
+    this.conversationService.update(conversa.id, { is_favorite }).subscribe({
+      next: () => {
+        if (this.soFavoritas() && !is_favorite) {
+          this.conversas.update((lista) => lista.filter((c) => c.id !== conversa.id));
+          this.totalConversas.update((n) => n - 1);
+        }
+      },
+      error: (err: unknown) => {
+        aplicar(!is_favorite);
+        this.notify.httpError(err, 'Não foi possível atualizar o favorito.');
+      },
+    });
+  }
+
+  async excluirConversa(conversa: Conversation) {
+    const ok = await this.confirmService.confirmDelete(`a conversa "${conversa.title}"`);
+    if (!ok) return;
+    this.conversationService.remove(conversa.id).subscribe({
+      next: () => {
+        this.conversas.update((lista) => lista.filter((c) => c.id !== conversa.id));
+        this.totalConversas.update((n) => n - 1);
+        if (this.currentConversationId() === conversa.id) this.novaConversa();
+        this.notify.success('Conversa excluída.');
+      },
+      error: (err: unknown) => this.notify.httpError(err, 'Não foi possível excluir a conversa.'),
+    });
+  }
+
   iniciarConsulta(item: ConsultaItem) {
-    const conversa = item.conversationId && this.conversas().find((c) => c.id === item.conversationId);
-    if (conversa) {
-      this.abrirConversa(conversa);
+    if (item.conversationId) {
+      this.abrirConversaPorId(item.conversationId);
       return;
     }
     this.pergunta.set(item.titulo);
@@ -167,8 +310,10 @@ export class Chat implements OnInit {
   }
 
   novaConversa() {
+    this.voice.cancel();
     this.chatIniciado.set(false);
     this.mensagens.set([]);
+    this.mensagensAntigas.set(0);
     this.pergunta.set('');
     this.currentConversationId.set(null);
     this.documentosAnexados.set([]);
@@ -316,7 +461,7 @@ export class Chat implements OnInit {
       this.documentService.ask(texto, conversationId).subscribe({
         next: (res) => {
           const data = (res as any).data || res;
-          if (data.conversation_id) this.currentConversationId.set(data.conversation_id);
+          this.registrarConversa(data.conversation_id);
           this.responder({ role: 'assistant', content: data.answer, pdf_url: data.pdf_url, createdAt: new Date() });
         },
         error: (err: unknown) => {
@@ -333,7 +478,7 @@ export class Chat implements OnInit {
 
     this.chatService.ask(texto, conversationId || undefined).subscribe({
       next: (response: ChatResponse) => {
-        if (response.conversation_id) this.currentConversationId.set(response.conversation_id);
+        this.registrarConversa(response.conversation_id);
         this.responder({
           role: 'assistant',
           content: response.answer,
@@ -354,35 +499,30 @@ export class Chat implements OnInit {
     });
   }
 
-  // ── ÁUDIO ──────────────────────────────────────────
-  async toggleRecording() {
-    if (this.audioService.isRecording()) {
-      const audioBlob = await this.audioService.stopRecording();
-      this.enviarAudio(audioBlob);
-    } else {
-      await this.audioService.startRecording();
+  // ── VOZ ────────────────────────────────────────────
+  /** Liga/desliga a pergunta por voz. O texto reconhecido vai para o campo, para revisar antes de enviar. */
+  toggleVoz() {
+    if (this.voice.status() === 'listening') {
+      this.voice.stop();
+      return;
     }
+    this.voice.start({
+      onResult: (texto) => {
+        if (!texto) {
+          this.notify.info('Não consegui entender. Tente falar de novo, mais perto do microfone.', 'Pergunta por voz');
+          return;
+        }
+        this.pergunta.update((atual) => [atual.trim(), texto].filter(Boolean).join(' '));
+        this.composer()?.focus();
+      },
+      onError: (mensagem) => this.notify.warn(mensagem, 'Pergunta por voz'),
+    });
   }
 
-  enviarAudio(blob: Blob) {
-    this.enviando.set(true);
-    this.chatIniciado.set(true);
-
-    const formData = new FormData();
-    formData.append('file', blob, 'audio-juridico.webm');
-    const conversationId = this.currentConversationId();
-    if (conversationId) formData.append('conversations_id', conversationId);
-
-    this.chatService.sendAudio(formData).subscribe({
-      next: (res) => {
-        if (res.transcription) this.adicionarMensagem({ role: 'user', content: res.transcription });
-        this.responder({ role: 'assistant', content: res.answer, sources: res.sources });
-      },
-      error: (err: unknown) => {
-        this.enviando.set(false);
-        this.notify.httpError(err, 'Não foi possível processar o áudio. Tente novamente.', 'Erro no áudio');
-      },
-    });
+  /** Guarda o ID da conversa e atualiza os atalhos do menu (nova conversa ou última atividade). */
+  private registrarConversa(id?: string | null) {
+    if (id) this.currentConversationId.set(id);
+    this.conversationService.atualizarMenu();
   }
 
   private scrollParaBaixo() {

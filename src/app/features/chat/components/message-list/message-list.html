@@ -1,3 +1,11 @@
+@if (olderCount() > 0) {
+  <div class="older">
+    <app-button variant="text" size="sm" icon="pi pi-angle-up" [loading]="loadingOlder()" (clicked)="loadOlder.emit()">
+      Carregar mensagens anteriores ({{ olderCount() }})
+    </app-button>
+  </div>
+}
+
 <div class="messages" role="log" aria-live="polite" aria-label="Mensagens da conversa">
   @for (msg of messages(); track $index) {
     <app-message-bubble [message]="msg" [userName]="userName()" [userAvatar]="userAvatar()" />

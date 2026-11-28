@@ -7,8 +7,11 @@
     </div>
   }
 
-  <app-conversation-list [open]="sidebarAberta()" [loading]="carregandoConversas()" [conversations]="conversas()"
-    [selectedId]="currentConversationId()" (closed)="sidebarAberta.set(false)" (selected)="abrirConversa($event)" />
+  <app-conversation-list [open]="sidebarAberta()" [loading]="carregandoConversas()" [loadingMore]="carregandoMais()"
+    [conversations]="conversas()" [total]="totalConversas()" [selectedId]="currentConversationId()"
+    [(query)]="busca" [(onlyFavorites)]="soFavoritas" (closed)="sidebarAberta.set(false)"
+    (selected)="abrirConversa($event)" (loadMore)="carregarMaisConversas()"
+    (toggleFavorite)="alternarFavorita($event)" (removed)="excluirConversa($event)" />
 
   <div class="chat-topbar">
     <div class="chat-topbar-left">
@@ -26,11 +29,12 @@
     <app-chat-empty-state [recentes]="recentes()" (pick)="iniciarConsulta($event)" />
   } @else {
     <app-message-list [messages]="mensagens()" [waiting]="enviando()" [waitingText]="mensagemEspera()"
-      [userName]="usuario()?.nome ?? 'Você'" [userAvatar]="usuario()?.avatar_url" />
+      [userName]="usuario()?.nome ?? 'Você'" [userAvatar]="usuario()?.avatar_url"
+      [olderCount]="mensagensAntigas()" [loadingOlder]="carregandoAnteriores()" (loadOlder)="carregarMensagensAnteriores()" />
   }
 
   <app-chat-composer [(text)]="pergunta" [attachments]="documentosAnexados()" [sending]="enviando()"
-    [uploading]="uploadEmAndamento()" [recording]="audioService.isRecording()" [dragActive]="isDragOver()"
-    (send)="enviarPergunta()" (toggleRecording)="toggleRecording()" (fileSelected)="processarArquivo($event)"
+    [uploading]="uploadEmAndamento()" [voiceStatus]="voice.status()" [voiceInterim]="voice.interim()"
+    [dragActive]="isDragOver()" (send)="enviarPergunta()" (toggleVoice)="toggleVoz()" (fileSelected)="processarArquivo($event)"
     (removeAttachment)="removerDocumento($event)" />
 </div>

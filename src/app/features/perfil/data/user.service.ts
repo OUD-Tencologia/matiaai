@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs/operators';
 import { environment } from '@env/environment';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { 
   UserProfile,
   UserProfileUpdate, 
@@ -34,6 +34,19 @@ export class UserService {
 }
 
   
+  /** Envia a foto de perfil (já reduzida no navegador). Devolve a nova avatar_url. */
+  uploadAvatar(imagem: Blob): Observable<string | null> {
+    const form = new FormData();
+    form.append('file', imagem, 'avatar.jpg');
+    return this.http
+      .post<{ data: { avatar_url: string } }>(`${this.API_URL}/me/avatar`, form)
+      .pipe(map((r) => r.data.avatar_url));
+  }
+
+  removeAvatar(): Observable<null> {
+    return this.http.delete(`${this.API_URL}/me/avatar`).pipe(map(() => null));
+  }
+
   //Troca a senha do usuário
   changePassword(data: PasswordChangeRequest): Observable<ApiResponse> {
     return this.http.put<ApiResponse>(`${this.API_URL}/password`, data);

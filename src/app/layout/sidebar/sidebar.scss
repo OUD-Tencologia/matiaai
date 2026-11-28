@@ -218,3 +218,9 @@
     padding-bottom: 20px;  
   }
 }
+
+.sidebar-empty {
+  padding: mt-space(2) mt-space(3);
+  font-size: mt-text(xs);
+  color: color-mix(in srgb, mt-color(text-inverse) 60%, transparent);
+}

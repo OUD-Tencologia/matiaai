@@ -8,7 +8,8 @@
   z-index: mt-z(header);
   display: flex;
   flex-direction: column;
-  width: 300px;
+  width: 320px;
+  max-width: 100vw;
   height: 100dvh;
   background: mt-color(bg-surface);
   border-right: 1px solid mt-color(border-default);
@@ -55,6 +56,36 @@
   letter-spacing: 0.08em;
 }
 
+.sidebar-tools {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  padding: mt-space(3) mt-space(3) 0;
+}
+
+.search-wrap { position: relative; }
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: mt-space(3);
+  z-index: mt-z(base);
+  font-size: mt-text(sm);
+  color: mt-color(text-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.search-input {
+  width: 100%;
+  padding-left: mt-space(8);
+}
+
+.filter-tabs {
+  display: flex;
+  gap: mt-space(1);
+}
+
 .sidebar-body {
   flex: 1;
   padding: mt-space(3) mt-space(2);
@@ -65,7 +96,30 @@
   display: flex;
   flex-direction: column;
   gap: mt-space(2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
+
+.sidebar-item {
+  display: flex;
+  gap: mt-space(1);
+  align-items: center;
+}
+
+.sidebar-item__card {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-item__actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.is-favorite ::ng-deep button { color: mt-color(gold-600); }
+
+.load-more { margin-top: mt-space(3); }
 
 .sidebar-item-title {
   @include truncate;

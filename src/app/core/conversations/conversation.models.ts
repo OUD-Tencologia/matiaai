@@ -10,14 +10,28 @@ export interface Conversation {
   updated_at: string;
 }
 
-// 2. Mensagem salva no banco
+// 2. Mensagem salva no banco. As respostas da IA guardam fontes e o PDF no metadata;
+//    o backend devolve `pdf_url` já assinada (a URL expira, por isso é gerada a cada leitura).
 export interface ConversationMessage {
   id: string;
   conversations_id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
-  metadata: any | null;
+  metadata: {
+    model?: string;
+    origin?: string;
+    sources?: unknown[];
+    pdf_object?: string | null;
+    interaction_id?: string;
+  } | null;
+  pdf_url?: string;
   created_at: string;
+}
+
+/** Filtros da listagem de conversas (GET /conversations/me). */
+export interface ConversationFilters {
+  q?: string;
+  favoritas?: boolean;
 }
 
 // 3. Wrapper padrão do successResponse do backend

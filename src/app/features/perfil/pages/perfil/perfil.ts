@@ -5,6 +5,9 @@ import { NotificationService } from '@core/notification/notification.service';
 import { BrDatePipe } from '@shared/pipes/br-date-pipe';
 import { BrlCurrencyPipe } from '@shared/pipes/brl-currency-pipe';
 import { PageHeader } from '@shared/ui/page-header/page-header';
+import { Button } from '@shared/ui/button/button';
+import { ConfirmService } from '@core/confirm/confirm.service';
+import { prepararAvatar } from '../../data/avatar-image';
 import { Card } from '@shared/ui/card/card';
 import { Badge } from '@shared/ui/badge/badge';
 import { Avatar } from '@shared/ui/avatar/avatar';
@@ -29,6 +32,7 @@ const DIA_MS = 1000 * 60 * 60 * 24;
     BrDatePipe,
     BrlCurrencyPipe,
     PageHeader,
+    Button,
     Card,
     Badge,
     Avatar,
@@ -44,10 +48,12 @@ export class Perfil implements OnInit {
   private readonly userService = inject(UserService);
   private readonly companyService = inject(CompanyLookupService);
   private readonly notify = inject(NotificationService);
+  private readonly confirmService = inject(ConfirmService);
 
   readonly userProfile = signal<UserProfile | null>(null);
   readonly is2FAEnabled = signal(false);
   readonly salvandoPerfil = signal(false);
+  readonly enviandoFoto = signal(false);
   private readonly empresas = signal<{ id: string; name: string }[]>([]);
 
   readonly nomeEmpresa = computed(() => {
@@ -113,5 +119,58 @@ export class Perfil implements OnInit {
         this.notify.httpError(err, err.error?.message || 'Erro ao atualizar dados.', 'Erro');
       },
     });
+  }
+
+  // ── FOTO DE PERFIL ─────────────────────────────────
+  async onFotoSelecionada(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const arquivo = input.files?.[0];
+    input.value = '';
+    if (!arquivo) return;
+
+    let imagem: Blob;
+    try {
+      imagem = await prepararAvatar(arquivo);
+    } catch (err) {
+      this.notify.warn((err as Error).message, 'Foto de perfil');
+      return;
+    }
+
+    this.enviandoFoto.set(true);
+    this.userService.uploadAvatar(imagem).subscribe({
+      next: (url) => {
+        this.enviandoFoto.set(false);
+        this.aplicarFoto(url);
+        this.notify.success('Foto de perfil atualizada.');
+      },
+      error: (err: unknown) => {
+        this.enviandoFoto.set(false);
+        this.notify.httpError(err, 'Não foi possível enviar a foto.', 'Foto de perfil');
+      },
+    });
+  }
+
+  async removerFoto(): Promise<void> {
+    const ok = await this.confirmService.confirmDelete('a sua foto de perfil');
+    if (!ok) return;
+    this.enviandoFoto.set(true);
+    this.userService.removeAvatar().subscribe({
+      next: () => {
+        this.enviandoFoto.set(false);
+        this.aplicarFoto(null);
+        this.notify.success('Foto de perfil removida.');
+      },
+      error: (err: unknown) => {
+        this.enviandoFoto.set(false);
+        this.notify.httpError(err, 'Não foi possível remover a foto.', 'Foto de perfil');
+      },
+    });
+  }
+
+  /** Atualiza a foto aqui e no usuário logado (cabeçalho e chat mudam na hora). */
+  private aplicarFoto(avatar_url: string | null): void {
+    this.userProfile.update((p) => (p ? { ...p, avatar_url } : p));
+    const atual = this.authService.currentUser();
+    if (atual) this.authService.updateCurrentUser({ ...atual, avatar_url } as UserPayload);
   }
 }

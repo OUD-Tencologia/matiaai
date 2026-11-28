@@ -6,6 +6,20 @@
     <app-button variant="icon" size="sm" icon="pi pi-times" ariaLabel="Fechar histórico" (clicked)="closed.emit()" />
   </div>
 
+  <div class="sidebar-tools">
+    <div class="search-wrap">
+      <i class="pi pi-search search-icon" aria-hidden="true"></i>
+      <input pInputText type="search" class="search-input" placeholder="Buscar no histórico..."
+        aria-label="Buscar conversas pelo título" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+    </div>
+    <div class="filter-tabs" role="group" aria-label="Filtrar conversas">
+      <app-button variant="text" size="sm" [pressed]="!onlyFavorites()" (clicked)="onlyFavorites.set(false)">Todas</app-button>
+      <app-button variant="text" size="sm" icon="pi pi-star" [pressed]="onlyFavorites()" (clicked)="onlyFavorites.set(true)">
+        Favoritas
+      </app-button>
+    </div>
+  </div>
+
   <div class="sidebar-body">
     @if (loading()) {
       <div class="sidebar-list" aria-busy="true">
@@ -14,17 +28,40 @@
         }
       </div>
     } @else {
-      <div class="sidebar-list">
+      <ul class="sidebar-list">
         @for (conversa of conversations(); track conversa.id) {
-          <app-card interactive padding="sm" [selected]="conversa.id === selectedId()"
-            [ariaLabel]="'Abrir conversa: ' + conversa.title" (activated)="selected.emit(conversa)">
-            <span class="sidebar-item-title">{{ conversa.title }}</span>
-            <span class="sidebar-item-date">{{ formatarData(conversa.last_message_at || conversa.created_at) }}</span>
-          </app-card>
+          <li class="sidebar-item">
+            <app-card interactive padding="sm" class="sidebar-item__card" [selected]="conversa.id === selectedId()"
+              [ariaLabel]="'Abrir conversa: ' + conversa.title" (activated)="selected.emit(conversa)">
+              <span class="sidebar-item-title">{{ conversa.title }}</span>
+              <span class="sidebar-item-date">{{ formatarData(conversa.last_message_at || conversa.created_at) }}</span>
+            </app-card>
+            <div class="sidebar-item__actions">
+              <app-button variant="icon" size="sm" [icon]="conversa.is_favorite ? 'pi pi-star-fill' : 'pi pi-star'"
+                [class.is-favorite]="conversa.is_favorite" [pressed]="conversa.is_favorite"
+                [ariaLabel]="(conversa.is_favorite ? 'Remover dos favoritos: ' : 'Favoritar: ') + conversa.title"
+                (clicked)="toggleFavorite.emit(conversa)" />
+              <app-button variant="icon" size="sm" icon="pi pi-trash" [ariaLabel]="'Excluir conversa: ' + conversa.title"
+                (clicked)="removed.emit(conversa)" />
+            </div>
+          </li>
         } @empty {
-          <app-empty-state icon="pi pi-comments" title="Nenhuma conversa anterior" message="Suas conversas aparecerão aqui." />
+          @if (query() || onlyFavorites()) {
+            <app-empty-state icon="pi pi-search" title="Nada encontrado"
+              [message]="onlyFavorites() ? 'Nenhuma conversa favorita com esse filtro.' : 'Nenhuma conversa com esse título.'" />
+          } @else {
+            <app-empty-state icon="pi pi-comments" title="Nenhuma conversa anterior" message="Suas conversas aparecerão aqui." />
+          }
         }
-      </div>
+      </ul>
+
+      @if (conversations().length < total()) {
+        <div class="load-more">
+          <app-button variant="secondary" size="sm" fluid [loading]="loadingMore()" (clicked)="loadMore.emit()">
+            Carregar mais ({{ total() - conversations().length }})
+          </app-button>
+        </div>
+      }
     }
   </div>
 </aside>

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '@env/environment';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ChatResponse, AskQuestionDTO } from './chat.models';
 
 @Injectable({
@@ -38,9 +38,15 @@ export class ChatService {
   }
 
   /**
-   * Envia um áudio para processamento (Gemini Multimodal)
+   * Transcreve uma pergunta falada (POST /chat/transcribe). Só devolve o texto: a pergunta
+   * segue o fluxo normal quando o usuário a envia.
    */
-  sendAudio(formData: FormData): Observable<any> {
-    return this.http.post(`${this.BASE_URL}/chat/audio`, formData);
+  transcribe(audio: Blob): Observable<string> {
+    const form = new FormData();
+    const ext = audio.type.includes('mp4') ? 'mp4' : audio.type.includes('ogg') ? 'ogg' : 'webm';
+    form.append('file', audio, `pergunta.${ext}`);
+    return this.http
+      .post<{ success: boolean; data: { text: string } }>(`${this.BASE_URL}/chat/transcribe`, form)
+      .pipe(map((r) => r.data?.text ?? ''));
   }
 }

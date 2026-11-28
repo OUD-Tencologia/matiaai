@@ -27,7 +27,8 @@
     box-shadow mt-duration(fast) mt-easing();
 
   &:focus-within,
-  &.drag-active {
+  &.drag-active,
+  &.is-listening {
     border-color: mt-primary(600);
     box-shadow: mt-shadow(focus);
   }
@@ -47,6 +48,34 @@
   display: flex;
   gap: mt-space(1);
   align-items: center;
+}
+
+.voice-btn.is-listening ::ng-deep button {
+  color: mt-color(feedback-danger);
+  background: mt-color(feedback-danger-bg);
+}
+
+.voice-status {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+  margin: 0;
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+
+  &.is-active { margin-top: mt-space(2); }
+}
+
+.voice-dot {
+  width: mt-space(2);
+  height: mt-space(2);
+  background: mt-color(feedback-danger);
+  border-radius: mt-radius(full);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
 }
 
 .chat-input-hint {
