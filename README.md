@@ -1,60 +1,41 @@
-# MatiaFrontend
+# MATIA — frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.19.
+Angular 20 + PrimeNG. A arquitetura, as regras entre camadas e o passo a passo para criar uma
+nova área estão em **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
-## Development server
-
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Rodar localmente
 
 ```bash
-ng generate component component-name
+npm ci
+npm start            # http://localhost:4200 — usa environment.development.ts (API em :3002)
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+O catálogo visual dos componentes (`shared/ui`) fica em **http://localhost:4200/dev/catalog**.
+Ele só existe em desenvolvimento.
 
-```bash
-ng generate --help
-```
+## Scripts
 
-## Building
+| Comando | O que faz |
+|---------|-----------|
+| `npm start` | Servidor de desenvolvimento |
+| `npm run build` | Build de produção em `dist/matia-frontend/browser` |
+| `npm test` | Testes unitários (Karma, modo watch) |
+| `npm run test:ci` | Testes uma vez, em Chrome headless (usado no CI) |
+| `npm run lint:styles` | Stylelint: estilos só com tokens (sem hex, `rgb()`, `px` soltos...) |
+| `npm run check:ui` | Regras de uso dos componentes, dependência entre camadas e limite de 300 linhas por SCSS |
 
-To build the project run:
+Antes de abrir um PR: `npm run lint:styles && npm run check:ui && npm run test:ci && npm run build`.
 
-```bash
-ng build
-```
+## Deploy
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+O workflow `.github/workflows/deploy.yml` roda no runner da VPS a cada push na `main`:
 
-## Running unit tests
+1. `docker build --target test`: lint de estilos, `check:ui` e testes unitários (com Chromium
+   dentro da imagem). Se algo falhar, o deploy para e o container atual continua no ar.
+2. `docker compose up -d --build frontend`: o estágio de build repete lint e `check:ui`, gera o
+   build de produção e publica no nginx.
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+## Observações
 
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
-# matiaai
+- **Microfone (pergunta por voz) só funciona em HTTPS ou em `localhost`.** O navegador bloqueia o
+  acesso ao microfone em `http://` com IP. Em produção, sirva o app com HTTPS.

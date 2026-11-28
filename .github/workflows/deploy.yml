@@ -19,6 +19,13 @@ jobs:
           git reset --hard
           git pull origin main
 
+      # Lint de estilos, regras de UI/dependência e testes unitários num estágio próprio da imagem.
+      # Se falhar, o job para aqui e o container atual continua no ar.
+      - name: Verificações e testes
+        run: |
+          cd ~/matia/frontend
+          docker build --target test -t matia-frontend-test .
+
       - name: Rebuild e restart do frontend
         run: |
           cd ~/matia

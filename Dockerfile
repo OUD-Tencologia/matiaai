@@ -1,4 +1,4 @@
-FROM node:20 AS build
+FROM node:20 AS deps
 
 WORKDIR /app
 
@@ -8,7 +8,22 @@ RUN npm ci
 
 COPY . .
 
-RUN npm run build
+# Verificações + testes unitários (Chromium headless). Usado pelo deploy antes de publicar:
+#   docker build --target test .
+FROM deps AS test
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends chromium \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV CHROME_BIN=/usr/bin/chromium
+
+RUN npm run lint:styles && npm run check:ui && npm run test:ci
+
+FROM deps AS build
+
+# Estilos só com tokens e regras de UI/dependência (spec 002) antes do build de produção
+RUN npm run lint:styles && npm run check:ui && npm run build
 
 FROM nginx:alpine
 

@@ -42,6 +42,10 @@ check "core não importa features nem shared/ui" \
 check "shared não importa features" \
   bash -c "grep -rnE \"from '(@features/|[./]*features/)\" --include=*.ts shared"
 
+# Polish — SC-008: nenhum SCSS de tela/componente de área passa de 300 linhas
+check "Nenhum SCSS em features/ com mais de 300 linhas" \
+  bash -c "find features -name '*.scss' -exec wc -l {} + | awk '\$2 != \"total\" && \$1 > 300 { print \$2 \": \" \$1 \" linhas\" }'"
+
 if [[ $fail -ne 0 ]]; then
   echo
   echo "Regras de UI violadas — veja specs/002-frontend-design-system/contracts/ui-components.md"
