@@ -1,323 +1,48 @@
 @use 'styles/tokens' as *;
 
-$color-bg-dark: mt-color(brand-night);
-$color-gold: mt-color(gold-600);
-$color-navy-text: mt-primary(800);
+// 2FA — moldura e painel da marca vêm de components/auth-shell.
+// Aqui fica só o campo de código (p-inputOtp).
 
-.secure-page-single {
-  min-height: 100vh;
-  background-color: mt-color(brand-night);
+.otp-wrapper {
   display: flex;
+  flex-direction: column;
+  gap: mt-space(3);
   align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  padding: 2rem;
-
-  .geo-overlay {
-    position: absolute;
-    inset: 0;
-    opacity: 0.04;
-    background-image: radial-gradient(mt-color(gold-600) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
 }
 
-.content-container {
-  position: relative;
-  z-index: mt-z(raised);
-  width: 100%;
-  max-width: 480px;
-  text-align: center;
+.otp-label {
+  align-self: flex-start;
+  font-size: mt-text(sm);
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-default);
 }
 
-.brand-section {
-  margin-bottom: 2.5rem;
-
-  .brand-title {
-    font-family: mt-font(display);
-    font-size: mt-text('7xl');
-    color: mt-color(gold-600);
-    margin: 0;
-    letter-spacing: 0.12em;
-    font-weight: 700;
-  }
-
-  .security-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: color-mix(in srgb, mt-color(gold-600) 10%, transparent);
-    padding: 6px 18px;
-    border-radius: mt-radius(xl);
-    border: 1px solid color-mix(in srgb, mt-color(gold-600) 20%, transparent);
-    margin-top: 10px;
-
-    .status-text {
-      color: mt-color(gold-600);
-      font-size: mt-text(xs);
-      font-weight: 800;
-      letter-spacing: 0.1em;
-    }
-  }
+.otp-error {
+  font-size: mt-text(sm);
+  font-weight: mt-weight(semibold);
+  color: mt-color(feedback-danger);
 }
-
-.secure-card {
-  background: mt-color(bg-surface);
-  padding: 3.5rem 2.8rem;
-  border-radius: mt-radius(xl);
-  box-shadow: mt-shadow(lg);
-  text-align: left;
-}
-
-.card-header {
-  margin-bottom: 2.5rem;
-
-  .header-mark {
-    width: 44px;
-    height: 44px;
-    background: color-mix(in srgb, mt-color(gold-600) 10%, transparent);
-    color: mt-color(gold-600);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: mt-radius(lg);
-    font-weight: 800;
-    margin-bottom: 1.2rem;
-  }
-
-  .card-title {
-    font-size: mt-text('3xl');
-    color: mt-primary(800);
-    font-weight: 700;
-    margin: 0;
-  }
-
-  .eyebrow {
-    color: mt-color(neutral-500);
-    font-size: mt-text(md);
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════
-// CONTAINER DO OTP — ESSENCIAL PARA RESPONSIVIDADE
-// ═══════════════════════════════════════════════════════════════
 
 :host ::ng-deep .p-inputotp {
-  display: flex !important;
-  justify-content: center !important;
-  flex-wrap: wrap !important;
-  gap: 0.5rem !important;
-  width: 100% !important;
-  max-width: 100% !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+  justify-content: center;
 }
 
 :host ::ng-deep .p-inputotp-input {
-  background: mt-color(neutral-50) !important;
-  color: mt-primary(800) !important;
-  border: 2px solid mt-color(neutral-300) !important;
-  border-radius: mt-radius(lg) !important;
-  width: 3.6rem !important;
-  height: 4.8rem !important;
-  font-size: mt-text('3xl') !important;
-  font-weight: 800 !important;
-  flex-shrink: 0 !important;
-
-  &:focus {
-    border-color: mt-color(gold-600) !important;
-    box-shadow: 0 0 0 mt-space(1) color-mix(in srgb, mt-color(gold-600) 20%, transparent) !important;
-  }
+  width: mt-control-height(lg);
+  height: calc(#{mt-control-height(lg)} * 1.3);
+  font-size: mt-text('2xl');
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+  text-align: center;
 }
 
-.instruction-text {
-  margin-top: 2.5rem;
-  color: color-mix(in srgb, mt-color(text-inverse) 50%, transparent);
-  font-size: mt-text(md);
-  line-height: 1.6;
-}
-
-// ── RESPONSIVO ─────────────────────────────────────────
-
-// Large desktops (1440px+)
-@media (width >= 1440px) {
-  .content-container { max-width: 520px; }
-
-  .brand-section .brand-title { font-size: mt-text('7xl'); }
-
-  .secure-card { padding: 4rem 3.4rem; }
-
-  .card-header .card-title { font-size: mt-text('3xl'); }
-}
-
-// Notebooks / tablets landscape (1024px – 1279px)
-@media (width <= 1279px) {
-  .brand-section .brand-title { font-size: mt-text('6xl'); }
-
-  .secure-card { padding: 3rem 2.4rem; }
-
-  .card-header .card-title { font-size: mt-text('2xl'); }
-}
-
-// Tablets portrait (768px – 1023px)
-@media (width <= 1023px) {
-  .secure-page-single { padding: 1.5rem; }
-
-  .content-container { max-width: 440px; }
-
-  .brand-section {
-    margin-bottom: 2rem;
-
-    .brand-title { font-size: mt-text('6xl'); }
-  }
-
-  .secure-card {
-    padding: 2.8rem 2.2rem;
-    border-radius: mt-radius(xl);
-  }
-
-  .card-header {
-    margin-bottom: 2rem;
-
-    .card-title { font-size: mt-text('2xl'); }
-    .eyebrow    { font-size: mt-text(md); }
-  }
-
+@media (width <= 400px) {
   :host ::ng-deep .p-inputotp-input {
-    width: 3.2rem !important;
-    height: 4.2rem !important;
-    font-size: mt-text('3xl') !important;
-  }
-}
-
-// Mobile landscape / tablets pequenos (481px – 767px)
-@media (width <= 767px) {
-  .secure-page-single {
-    padding: 1.25rem;
-    align-items: flex-start;
-    padding-top: 2.5rem;
-  }
-
-  .content-container { max-width: 100%; }
-
-  .brand-section {
-    margin-bottom: 1.75rem;
-
-    .brand-title {
-      font-size: mt-text('5xl');
-      letter-spacing: 0.1em;
-    }
-
-    .security-badge { padding: 5px 14px; }
-  }
-
-  .secure-card {
-    padding: 2.4rem 1.8rem;
-    border-radius: mt-radius(xl);
-  }
-
-  .card-header {
-    margin-bottom: 1.75rem;
-
-    .header-mark {
-      width: 40px;
-      height: 40px;
-    }
-    .card-title  { font-size: mt-text('2xl'); }
-    .eyebrow     { font-size: mt-text(sm); }
-  }
-
-  :host ::ng-deep .p-inputotp {
-    gap: 0.4rem !important;
-  }
-
-  :host ::ng-deep .p-inputotp-input {
-    width: 2.8rem !important;
-    height: 3.8rem !important;
-    font-size: mt-text('2xl') !important;
-    border-radius: mt-radius(lg) !important;
-  }
-
-  .instruction-text {
-    font-size: mt-text(sm);
-    margin-top: 2rem;
-  }
-}
-
-// Mobile portrait (até 480px)
-@media (width <= 480px) {
-  .secure-page-single {
-    padding: 1rem;
-    padding-top: 2rem;
-  }
-
-  .brand-section {
-    margin-bottom: 1.5rem;
-
-    .brand-title {
-      font-size: mt-text('5xl');
-      letter-spacing: 0.08em;
-    }
-
-    .security-badge {
-      padding: 4px 12px;
-      gap: 6px;
-
-      .status-text { font-size: mt-text(xs); }
-    }
-  }
-
-  .secure-card {
-    padding: 2rem 1.4rem;
-    border-radius: mt-radius(xl);
-  }
-
-  .card-header {
-    margin-bottom: 1.5rem;
-
-    .header-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: mt-radius(md);
-      margin-bottom: 1rem;
-    }
-    .card-title   { font-size: mt-text(xl); }
-    .eyebrow      { font-size: mt-text(sm); }
-  }
-
-  :host ::ng-deep .p-inputotp {
-    gap: 0.35rem !important;
-  }
-
-  :host ::ng-deep .p-inputotp-input {
-    width: 2.4rem !important;
-    height: 3.4rem !important;
-    font-size: mt-text(xl) !important;
-    border-radius: mt-radius(md) !important;
-  }
-
-  .instruction-text {
-    font-size: mt-text(sm);
-    margin-top: 1.75rem;
-  }
-}
-
-// Mobile muito pequeno (até 360px — ex: Galaxy S8)
-@media (width <= 360px) {
-  .brand-section .brand-title { font-size: mt-text('4xl'); }
-
-  .secure-card { padding: 1.6rem 1.2rem; }
-
-  .card-header .card-title { font-size: mt-text(xl); }
-
-  :host ::ng-deep .p-inputotp {
-    gap: 0.3rem !important;
-  }
-
-  :host ::ng-deep .p-inputotp-input {
-    width: 2.1rem !important;
-    height: 3rem !important;
-    font-size: mt-text(lg) !important;
-    border-radius: mt-radius(md) !important;
-    border-width: 1.5px !important;
+    width: mt-control-height(md);
+    height: calc(#{mt-control-height(md)} * 1.3);
+    font-size: mt-text(xl);
   }
 }

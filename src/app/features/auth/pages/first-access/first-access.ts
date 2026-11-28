@@ -6,16 +6,16 @@ import { PasswordModule } from 'primeng/password';
 import { AuthService } from '@core/auth/auth.service';
 import { NotificationService } from '@core/notification/notification.service';
 import { Button } from '@shared/ui/button/button';
+import { AuthShell } from '../../components/auth-shell/auth-shell';
 import { FormField } from '@shared/ui/form-field/form-field';
-import { Card } from '@shared/ui/card/card';
 
 @Component({
   selector: 'app-first-access',
   standalone: true,
   imports: [
+    AuthShell,
     Button,
     FormField,
-    Card,
     CommonModule,
     FormsModule,
     PasswordModule,

@@ -7,10 +7,12 @@ import { NotificationService } from '@core/notification/notification.service';
 // PrimeNG
 import { InputOtpModule } from 'primeng/inputotp';
 import { Button } from '@shared/ui/button/button';
+import { AuthShell } from '../../components/auth-shell/auth-shell';
 @Component({
   selector: 'app-login-two-factor',
   standalone: true,
   imports: [
+    AuthShell,
     Button,
     CommonModule, 
     FormsModule, 

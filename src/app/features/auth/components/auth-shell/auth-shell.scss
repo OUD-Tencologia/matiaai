@@ -1,0 +1,253 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+:host {
+  display: block;
+}
+
+.auth-shell {
+  display: flex;
+  min-height: 100dvh;
+  font-family: mt-font(body);
+}
+
+// ── PAINEL DA MARCA ────────────────────────────────────
+.brand-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 45%;
+  padding: 0 mt-space(6);
+  overflow: hidden;
+  background: mt-gradient('purple');
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    content: '';
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 50%, color-mix(in srgb, mt-color(brand-purple-mid) 80%, transparent) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 60% at 80% 80%, color-mix(in srgb, mt-primary(800) 60%, transparent) 0%, transparent 60%);
+  }
+}
+
+.geo-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    color: mt-color(gold-600);
+    opacity: 0.08;
+  }
+}
+
+.brand-block {
+  position: relative;
+  z-index: mt-z(raised);
+  text-align: center;
+  animation: fade-up 0.9s ease both;
+}
+
+.robot-icon {
+  width: 140px;
+  height: auto;
+  margin-bottom: mt-space(8);
+  color: mt-color(gold-600);
+  filter: drop-shadow(0 0 30px color-mix(in srgb, mt-color(gold-600) 40%, transparent));
+  animation: float 4s ease-in-out infinite;
+
+  .robot-pupil { fill: mt-color(brand-purple-dark); }
+}
+
+.brand-title {
+  margin: 0;
+  font-family: mt-font(display);
+  font-size: mt-text('8xl');
+  font-weight: mt-weight(semibold);
+  line-height: 1;
+  letter-spacing: 0.12em;
+  background: mt-gradient('gold');
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-underline {
+  width: 300px;
+  margin: mt-space(2) auto mt-space(5);
+
+  svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .swash-start { stop-color: mt-color(gold-600); }
+  .swash-end { stop-color: mt-color(gold-500); }
+}
+
+.brand-tagline {
+  margin: 0;
+  font-size: mt-text(xl);
+  font-weight: 300;
+  line-height: 1.7;
+  color: mt-color(text-inverse);
+  letter-spacing: 0.04em;
+}
+
+// ── PAINEL DO FORMULÁRIO ───────────────────────────────
+.form-panel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  background: mt-color(bg-app);
+}
+
+.form-card {
+  width: 100%;
+  max-width: 460px;
+  padding: mt-space(12) mt-space(10);
+  animation: fade-up 0.9s 0.2s ease both;
+}
+
+.form-header {
+  margin-bottom: mt-space(8);
+}
+
+.form-title {
+  margin: 0 0 mt-space(2);
+  font-family: mt-font(body);
+  font-size: mt-text('3xl');
+  font-weight: 700;
+  color: mt-primary(800);
+}
+
+.form-subtitle {
+  margin: 0;
+  font-size: mt-text(md);
+  line-height: 1.6;
+  color: mt-color(text-muted);
+}
+
+// ── CONTEÚDO PROJETADO (classes comuns às telas de auth) ──
+:host ::ng-deep {
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: mt-space(4);
+
+    // o gap já separa os campos; evita somar com a margem padrão do app-form-field
+    app-form-field { margin-bottom: 0; }
+  }
+
+  .auth-text {
+    margin: 0;
+    font-size: mt-text(md);
+    line-height: 1.6;
+    color: mt-color(text-default);
+  }
+
+  .auth-text--muted {
+    font-size: mt-text(sm);
+    color: mt-color(text-muted);
+  }
+
+  .auth-link {
+    align-self: center;
+    font-size: mt-text(sm);
+    font-weight: mt-weight(medium);
+    color: mt-primary(600);
+    text-decoration: none;
+    border-radius: mt-radius(sm);
+
+    &:hover { text-decoration: underline; }
+    &:focus-visible { @include focus-ring; }
+  }
+}
+
+// ── ANIMAÇÕES ──────────────────────────────────────────
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@include reduced-motion {
+  .brand-block,
+  .robot-icon,
+  .form-card { animation: none; }
+}
+
+// ── RESPONSIVO ─────────────────────────────────────────
+@media (width <= 1279px) {
+  .brand-panel { width: 42%; }
+  .brand-title { font-size: mt-text('7xl'); }
+  .brand-underline { width: 260px; }
+}
+
+@media (width <= 1023px) {
+  .brand-panel { width: 40%; }
+
+  .robot-icon {
+    width: 110px;
+    margin-bottom: mt-space(5);
+  }
+
+  .brand-underline { width: 230px; }
+  .brand-tagline { font-size: mt-text(lg); }
+  .form-card { padding: mt-space(10) mt-space(8); }
+}
+
+@media (width <= 767px) {
+  .auth-shell { flex-direction: column; }
+
+  .brand-panel {
+    flex-shrink: 0;
+    width: 100%;
+    padding: mt-space(10) mt-space(6) mt-space(8);
+  }
+
+  .form-panel {
+    align-items: flex-start;
+    overflow-y: visible;
+  }
+
+  .form-card {
+    max-width: 100%;
+    padding: mt-space(8) mt-space(6) calc(#{mt-space(10)} + env(safe-area-inset-bottom));
+  }
+
+  .robot-icon {
+    width: 90px;
+    margin-bottom: mt-space(4);
+  }
+
+  .brand-title { font-size: mt-text('6xl'); }
+  .brand-underline { width: 200px; }
+  .brand-tagline { font-size: mt-text(md); }
+  .form-title { font-size: mt-text('2xl'); }
+  .form-header { margin-bottom: mt-space(6); }
+}
+
+@media (width <= 360px) {
+  .brand-title { font-size: mt-text('5xl'); }
+  .robot-icon { width: 72px; }
+  .form-card { padding: mt-space(6) mt-space(4) calc(#{mt-space(6)} + env(safe-area-inset-bottom)); }
+}

@@ -1,0 +1,115 @@
+<div class="auth-shell">
+  <!-- Painel da marca (comum a login, 2FA, primeiro acesso, esqueci e redefinir senha) -->
+  <aside class="brand-panel">
+    <div class="geo-lines">
+      <svg aria-hidden="true" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <line x1="0" y1="200" x2="600" y2="600" stroke="currentColor" stroke-width="0.8" />
+        <line x1="0" y1="400" x2="600" y2="200" stroke="currentColor" stroke-width="0.5" />
+        <line x1="150" y1="0" x2="450" y2="800" stroke="currentColor" stroke-width="0.6" />
+        <circle cx="300" cy="400" r="180" fill="none" stroke="currentColor" stroke-width="0.6" />
+        <circle cx="300" cy="400" r="280" fill="none" stroke="currentColor" stroke-width="0.4" />
+        <polygon points="300,120 520,560 80,560" fill="none" stroke="currentColor" stroke-width="0.5" />
+      </svg>
+    </div>
+
+    <div class="brand-block">
+
+      <!-- Ícone robô com balança (fiel ao Figma) -->
+      <svg class="robot-icon" aria-hidden="true" viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Antena central -->
+        <line x1="80" y1="28" x2="80" y2="10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        <circle cx="80" cy="8" r="4" fill="currentColor" />
+
+        <!-- Headphone esquerdo -->
+        <path d="M44 55 Q44 30 80 30 Q116 30 116 55" stroke="currentColor" stroke-width="2.5" fill="none"
+          stroke-linecap="round" />
+        <rect x="36" y="52" width="12" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="2.5" />
+        <!-- Headphone direito -->
+        <rect x="112" y="52" width="12" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="2.5" />
+
+        <!-- Cabeça -->
+        <rect x="50" y="28" width="60" height="50" rx="14" fill="none" stroke="currentColor" stroke-width="2.5" />
+
+        <!-- Olhos -->
+        <circle cx="68" cy="48" r="6" fill="currentColor" />
+        <circle cx="92" cy="48" r="6" fill="currentColor" />
+        <circle cx="70" cy="46" r="2" class="robot-pupil" />
+        <circle cx="94" cy="46" r="2" class="robot-pupil" />
+
+        <!-- Sorriso -->
+        <path d="M68 62 Q80 71 92 62" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" />
+
+        <!-- Pescoço -->
+        <line x1="80" y1="78" x2="80" y2="94" stroke="currentColor" stroke-width="2.5" />
+
+        <!-- Corpo (tronco) -->
+        <line x1="80" y1="94" x2="80" y2="130" stroke="currentColor" stroke-width="2.5" />
+        <line x1="52" y1="104" x2="108" y2="104" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+
+        <!-- Braços -->
+        <line x1="52" y1="104" x2="38" y2="126" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <line x1="108" y1="104" x2="122" y2="126" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+
+        <!-- BALANÇA esquerda -->
+        <!-- haste horizontal esquerda -->
+        <line x1="18" y1="126" x2="58" y2="126" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        <!-- ponto central pivot esquerdo (mão) -->
+        <circle cx="38" cy="126" r="2" fill="currentColor" />
+        <!-- fios prato esquerdo -->
+        <line x1="22" y1="126" x2="18" y2="140" stroke="currentColor" stroke-width="1.5" />
+        <line x1="54" y1="126" x2="58" y2="140" stroke="currentColor" stroke-width="1.5" />
+        <!-- prato esquerdo -->
+        <path d="M14 140 Q38 148 62 140" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" />
+
+        <!-- BALANÇA direita -->
+        <line x1="102" y1="126" x2="142" y2="126" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        <circle cx="122" cy="126" r="2" fill="currentColor" />
+        <line x1="106" y1="126" x2="102" y2="140" stroke="currentColor" stroke-width="1.5" />
+        <line x1="138" y1="126" x2="142" y2="140" stroke="currentColor" stroke-width="1.5" />
+        <path d="M98 140 Q122 148 146 140" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" />
+
+        <!-- Pernas -->
+        <line x1="68" y1="130" x2="62" y2="158" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <line x1="92" y1="130" x2="98" y2="158" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+
+        <!-- Pés -->
+        <line x1="52" y1="158" x2="72" y2="158" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+        <line x1="88" y1="158" x2="108" y2="158" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+      </svg>
+
+      <p class="brand-title">MATIA</p>
+
+      <!-- Underline curvado (swash caligráfico) -->
+      <div class="brand-underline">
+        <svg viewBox="0 0 300 24" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 18 Q80 4 150 12 Q220 20 280 8" stroke="url(#goldGrad)" stroke-width="2" fill="none"
+            stroke-linecap="round" />
+          <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="300" y2="0">
+              <stop offset="0%" stop-color="transparent" />
+              <stop offset="20%" class="swash-start" />
+              <stop offset="80%" class="swash-end" />
+              <stop offset="100%" stop-color="transparent" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <p class="brand-tagline">Sua fonte confiável de leis e decretos<br>no Mato Grosso</p>
+    </div>
+  </aside>
+
+  <main class="form-panel">
+    <div class="form-card">
+      @if (title()) {
+        <header class="form-header">
+          <h1 class="form-title">{{ title() }}</h1>
+          @if (subtitle()) {
+            <p class="form-subtitle">{{ subtitle() }}</p>
+          }
+        </header>
+      }
+      <ng-content />
+    </div>
+  </main>
+</div>

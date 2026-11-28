@@ -8,11 +8,13 @@ import { NotificationService } from '@core/notification/notification.service';
 import { PasswordModule } from 'primeng/password';
 import { AuthService } from '@core/auth/auth.service';
 import { Button } from '@shared/ui/button/button';
+import { AuthShell } from '../../components/auth-shell/auth-shell';
 import { FormField } from '@shared/ui/form-field/form-field';
 
 @Component({
   selector: 'app-reset-password',
   imports: [
+    AuthShell,
     Button,
     FormField,
     RouterModule,

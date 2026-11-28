@@ -1,12 +1,5 @@
-<div class="auth-container">
-  <app-card class="auth-card" padding="lg">
-    
-    <div class="text-center mb-4">
-      <h2>Bem-vindo ao Matia Legal AI!</h2>
-      <p class="subtitle">Para sua segurança, defina uma nova senha neste primeiro acesso.</p>
-    </div>
-
-    <form (ngSubmit)="onSubmit()" #firstAccessForm="ngForm" class="p-fluid">
+<app-auth-shell title="Bem-vindo(a) ao MATIA" subtitle="Para sua segurança, defina uma nova senha neste primeiro acesso.">
+  <form (ngSubmit)="onSubmit()" #firstAccessForm="ngForm" class="auth-form">
       
       <app-form-field label="Senha atual" required inputId="senhaAtual" [control]="senhaAtualCtrl.control">
         <p-password inputId="senhaAtual" name="senhaAtual" [(ngModel)]="senhaAtual" #senhaAtualCtrl="ngModel"
@@ -32,14 +25,9 @@
         }
       </app-form-field>
 
-      <!-- Botão Submit -->
-      <div class="mt-5">
-        <!-- 🌟 Adicionado o [loading]="isLoading" e mantido o seu controle de [disabled] excelente -->
-        <app-button type="submit" size="lg" fluid [disabled]="firstAccessForm.invalid || (novaSenha !== confirmarSenha)" [loading]="isLoading">
+      <app-button type="submit" size="lg" fluid [disabled]="firstAccessForm.invalid || (novaSenha !== confirmarSenha)" [loading]="isLoading">
           Salvar e acessar o sistema
         </app-button>
-      </div>
 
     </form>
-  </app-card>
-</div>
+</app-auth-shell>

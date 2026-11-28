@@ -1,52 +1,26 @@
-<div class="secure-page-single">
-  <div class="geo-overlay"></div>
+<app-auth-shell title="Token de segurança" subtitle="Segunda etapa de autenticação">
+  <div class="auth-form">
+    <p class="auth-text auth-text--muted">
+      O acesso à sua conta requer autenticação de dois fatores. Abra o seu aplicativo autenticador para ver o código.
+    </p>
 
-  <div class="content-container">
-    <div class="brand-section">
-      <h1 class="brand-title">MATIA</h1>
-      <div class="security-badge">
-        <span class="lock-icon">🔒</span>
-        <span class="status-text">SISTEMA BLINDADO</span>
-      </div>
+    <div class="otp-wrapper" role="group" aria-labelledby="otp-label">
+      <span class="otp-label" id="otp-label">Código de 6 dígitos</span>
+      <p-inputOtp
+        [(ngModel)]="otpValue"
+        [length]="6"
+        [integerOnly]="true"
+        [autofocus]="true"
+        (onChange)="onOtpChange($event)" />
+
+      @if (errorMessage()) {
+        <small class="otp-error" role="alert">{{ errorMessage() }}</small>
+      }
     </div>
 
-    <div class="secure-card">
-      <div class="card-header">
-        <div class="header-mark">MT</div>
-        <h2 class="card-title">Token de Segurança</h2>
-        <span class="eyebrow">Segunda etapa de autenticação</span>
-      </div>
-
-      <div class="otp-wrapper">
-        <p class="field-label">Código de 6 dígitos</p>
-        
-        <div class="flex justify-content-center">
-          <p-inputOtp 
-            [(ngModel)]="otpValue" 
-            [length]="6" 
-            [integerOnly]="true"
-            (onChange)="onOtpChange($event)">
-          </p-inputOtp>
-        </div>
-
-        @if (errorMessage()) {
-        <div class="error-container">
-          <span class="error-message">{{ errorMessage() }}</span>
-        </div>
-        }
-      </div>
-
-      <div class="action-group">
-        <app-button size="lg" fluid [loading]="isLoading()" [disabled]="otpValue.length < 6" (clicked)="verifyOtp()">
-          Confirmar e acessar
-        </app-button>
-
-        <app-button variant="text" fluid (clicked)="backToLogin()">Retornar ao início</app-button>
-      </div>
-    </div>
-
-    <div class="instruction-text">
-      <p>O acesso à sua conta requer autenticação de dois fatores. Abra o seu aplicativo autenticador para visualizar o código.</p>
-    </div>
+    <app-button size="lg" fluid [loading]="isLoading()" [disabled]="otpValue.length < 6" (clicked)="verifyOtp()">
+      Confirmar e acessar
+    </app-button>
+    <app-button variant="text" fluid (clicked)="backToLogin()">Retornar ao início</app-button>
   </div>
-</div>
+</app-auth-shell>

@@ -9,11 +9,13 @@ import { AuthService } from '@core/auth/auth.service';
 import { LoginRequest, AuthResponse } from '@core/auth/auth.models';
 import { Button } from '@shared/ui/button/button';
 import { FormField } from '@shared/ui/form-field/form-field';
+import { AuthShell } from '../../components/auth-shell/auth-shell';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [
+    AuthShell,
     Button,
     FormField,
     RouterModule,
