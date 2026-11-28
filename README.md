@@ -28,12 +28,11 @@ Antes de abrir um PR: `npm run lint:styles && npm run check:ui && npm run test:c
 
 ## Deploy
 
-O workflow `.github/workflows/deploy.yml` roda no runner da VPS a cada push na `main`:
-
-1. `docker build --target test`: lint de estilos, `check:ui` e testes unitários (com Chromium
-   dentro da imagem). Se algo falhar, o deploy para e o container atual continua no ar.
-2. `docker compose up -d --build frontend`: o estágio de build repete lint e `check:ui`, gera o
-   build de produção e publica no nginx.
+Automático: push na `main` → o runner self-hosted da VPS executa
+[`infra/vps/deploy.sh`](https://github.com/OUD-Tencologia/MATIA-API/tree/main/infra/vps) (no repo
+MATIA-API). O script roda o estágio `test` do Dockerfile (lint de estilos, `check:ui` e testes
+com Chromium), faz o build, confere o site pelo nginx e, se a versão nova não responder, volta
+a anterior sozinho. Para disparar à mão: aba **Actions → Deploy na VPS → Run workflow**.
 
 ## Observações
 
