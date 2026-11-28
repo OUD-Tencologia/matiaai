@@ -1,0 +1,26 @@
+<app-modal [(visible)]="visible" title="Adicionar modelo" size="md" [dirty]="dirty()">
+  <div class="form-grid">
+    <app-form-field class="span2" label="Nome de exibição" required inputId="llm-novo-nome">
+      <input pInputText id="llm-novo-nome" type="text" [(ngModel)]="form.nome" placeholder="Ex: Claude principal" />
+    </app-form-field>
+    <app-form-field label="Provedor" required inputId="llm-novo-provider">
+      <p-select inputId="llm-novo-provider" [options]="providerOptions" optionLabel="label" optionValue="value"
+        [(ngModel)]="form.provider" appendTo="body" />
+    </app-form-field>
+    <app-form-field label="Modelo" required inputId="llm-novo-modelo" hint="Identificador do modelo no provedor.">
+      <input pInputText id="llm-novo-modelo" type="text" [(ngModel)]="form.ia_model" placeholder="Ex: claude-sonnet-5-5" />
+    </app-form-field>
+    <app-form-field class="span2" label="Chave de API" required inputId="llm-novo-chave" hint="Armazenada de forma criptografada.">
+      <input pInputText id="llm-novo-chave" type="password" [(ngModel)]="form.api_key" autocomplete="off" />
+    </app-form-field>
+    <div class="toggle-row span2">
+      <label for="llm-novo-padrao">Definir como modelo padrão</label>
+      <p-toggleswitch inputId="llm-novo-padrao" [(ngModel)]="form.padrao" />
+    </div>
+  </div>
+
+  <div modal-footer>
+    <app-button variant="secondary" (clicked)="visible.set(false)">Cancelar</app-button>
+    <app-button icon="pi pi-plus" [loading]="saving()" (clicked)="submit()">Adicionar modelo</app-button>
+  </div>
+</app-modal>

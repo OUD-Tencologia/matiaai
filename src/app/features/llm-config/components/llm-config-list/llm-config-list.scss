@@ -1,0 +1,108 @@
+@use 'styles/tokens' as *;
+
+:host { display: block; }
+
+.models-list {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(3);
+}
+
+.section-label {
+  margin: 0;
+  font-family: mt-font(body);
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+// ── CARD DE MODELO ─────────────────────────────────────
+.model-card-top {
+  display: flex;
+  gap: mt-space(3);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: mt-space(4);
+}
+
+.model-identity {
+  display: flex;
+  gap: mt-space(3);
+  align-items: center;
+}
+
+.model-logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: mt-control-height(md);
+  height: mt-control-height(md);
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(md);
+
+  &.logo-openai {
+    color: mt-color(text-inverse);
+    background: mt-color(provider-openai);
+  }
+
+  &.logo-anthropic {
+    color: mt-color(text-inverse);
+    background: mt-color(provider-anthropic);
+  }
+
+  &.logo-google {
+    color: mt-color(provider-google);
+    background: mt-color(bg-surface);
+  }
+
+  &.logo-default {
+    color: mt-color(text-inverse);
+    background: mt-color(provider-other);
+  }
+}
+
+.model-name {
+  font-weight: mt-weight(semibold);
+}
+
+.model-provider {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+  text-transform: capitalize;
+}
+
+.model-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(1);
+  justify-content: flex-end;
+}
+
+.model-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: mt-space(3);
+  padding-top: mt-space(3);
+  margin: 0;
+  border-top: 1px solid mt-color(border-default);
+}
+
+.model-stat {
+  dt {
+    font-size: mt-text('2xs');
+    color: mt-color(text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  dd {
+    margin: mt-space(1) 0 0;
+    font-size: mt-text(sm);
+    font-weight: mt-weight(semibold);
+  }
+}

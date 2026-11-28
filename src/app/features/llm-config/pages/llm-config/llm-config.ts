@@ -1,188 +1,110 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { SliderModule } from 'primeng/slider';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { LlmConfigService } from '../../data/llm-config.service';
-import { LlmConfigModel, LlmProvider } from '../../data/llm-config.models';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NotificationService } from '@core/notification/notification.service';
 import { Button } from '@shared/ui/button/button';
-import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Card } from '@shared/ui/card/card';
-import { Badge } from '@shared/ui/badge/badge';
-import { EmptyState } from '@shared/ui/empty-state/empty-state';
-import { FormField } from '@shared/ui/form-field/form-field';
-import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { PageHeader } from '@shared/ui/page-header/page-header';
+import { LlmConfigService } from '../../data/llm-config.service';
+import { LlmConfigModel } from '../../data/llm-config.models';
+import { LlmConfigUpdate } from '../../data/llm-options';
+import { LlmConfigList } from '../../components/llm-config-list/llm-config-list';
+import { ConnectionStatus, LlmConfigPanel } from '../../components/llm-config-panel/llm-config-panel';
+import { LlmConfigFormModal } from '../../components/llm-config-form-modal/llm-config-form-modal';
 
-type ConnectionStatus = 'idle' | 'testing' | 'ok' | 'error';
-
+/**
+ * Configuração de LLMs — orquestrador (spec 002, T079): carrega os modelos, salva a configuração
+ * e mantém o status da conexão. Lista, painel e modal de cadastro ficam em llm-config/components.
+ */
 @Component({
   selector: 'app-llm-config',
-  imports: [
-    Button,
-    PageHeader,
-    Card,
-    Badge,
-    EmptyState,
-    FormField,
-    Skeleton,
-    FormsModule,
-    InputTextModule,
-    InputNumberModule,
-    SliderModule,
-    ToggleSwitchModule,
-  ],
+  imports: [Button, Card, PageHeader, LlmConfigList, LlmConfigPanel, LlmConfigFormModal],
   templateUrl: './llm-config.html',
   styleUrl: './llm-config.scss',
 })
 export class LlmConfig implements OnInit {
-  isLoading = true;
-  modelos: LlmConfigModel[] = []; 
-  
-  selectedId: string | null = null;
-  selectedModelo: LlmConfigModel | null = null; 
-
-  showApiKey = false;
-  connectionStatus: ConnectionStatus = 'idle';
-  connectionMsg = 'Conexão não testada';
-  isSaving = false;
-
-  costCards = [
-    { icon: 'pi pi-wallet', tone: 'gold', label: 'Custo total (mês)', value: 'R$ 0,00' },
-    { icon: 'pi pi-bolt', tone: 'green', label: 'Tokens consumidos', value: '0' },
-    { icon: 'pi pi-link', tone: 'blue', label: 'Modelos ativos', value: '0 / 0' },
-  ];
-
-  /** Ícone do status de conexão exibido no painel. */
-  get connectionIcon(): string {
-    const icons: Record<ConnectionStatus, string> = {
-      idle: 'pi pi-circle',
-      testing: 'pi pi-spin pi-spinner',
-      ok: 'pi pi-check-circle',
-      error: 'pi pi-times-circle',
-    };
-    return icons[this.connectionStatus];
-  }
-
-  // Injeção de Dependência
-  llmService = inject(LlmConfigService);
+  private readonly llmService = inject(LlmConfigService);
   private readonly notify = inject(NotificationService);
+
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  readonly modelos = signal<LlmConfigModel[]>([]);
+  readonly selectedId = signal<string | null>(null);
+  readonly selectedModelo = computed(() => this.modelos().find((m) => m.id === this.selectedId()) ?? null);
+  readonly modalAberto = signal(false);
+
+  readonly connectionStatus = signal<ConnectionStatus>('idle');
+  readonly connectionMsg = signal('Conexão não testada');
+
+  readonly costCards = computed(() => {
+    const lista = this.modelos();
+    return [
+      // Custos e tokens ainda não vêm da API (placeholder até existir o endpoint de uso).
+      { icon: 'pi pi-wallet', tone: 'gold', label: 'Custo total (mês)', value: 'R$ 0,00' },
+      { icon: 'pi pi-bolt', tone: 'green', label: 'Tokens consumidos', value: '0' },
+      { icon: 'pi pi-link', tone: 'blue', label: 'Modelos ativos', value: `${lista.filter((m) => m.ativo).length} / ${lista.length}` },
+    ];
+  });
 
   ngOnInit(): void {
     this.carregarModelos();
   }
 
-  carregarModelos() {
-    this.isLoading = true;
+  carregarModelos(selecionar?: string): void {
+    this.loading.set(true);
     this.llmService.listarModelos().subscribe({
       next: (res) => {
-        this.modelos = res.data.map(m => this.aplicarEstilosVisuais(m));
-        
-        const ativos = this.modelos.filter(m => m.ativo).length;
-        this.costCards[2].value = `${ativos} / ${this.modelos.length}`;
-        
-        const modeloPadrao = this.modelos.find(m => m.padrao) || this.modelos[0];
-        if (modeloPadrao) {
-          this.selecionarModelo(modeloPadrao);
-        }
-        
-        this.isLoading = false;
+        const lista = res.data ?? [];
+        this.modelos.set(lista);
+        const alvo = lista.find((m) => m.id === selecionar) ?? lista.find((m) => m.padrao) ?? lista[0];
+        if (alvo) this.selecionarModelo(alvo);
+        this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao buscar modelos LLM', err);
+      error: (err: unknown) => {
         this.notify.httpError(err, 'Falha ao carregar as IAs do servidor.', 'Erro');
-        this.isLoading = false;
-      }
-    });
-  }
-
-  private aplicarEstilosVisuais(modelo: LlmConfigModel): LlmConfigModel {
-    const estilos: Record<LlmProvider, { logoClass: string, logoText: string }> = {
-      'openai': { logoClass: 'logo-openai', logoText: 'GPT' },
-      'anthropic': { logoClass: 'logo-anthropic', logoText: 'Cl' },
-      'gemini': { logoClass: 'logo-google', logoText: 'G' }
-    };
-
-    const estilo = estilos[modelo.provider] || { logoClass: 'logo-default', logoText: 'IA' };
-    
-    return {
-      ...modelo,
-      logoClass: estilo.logoClass,
-      logoText: estilo.logoText,
-      custoPorToken: '—', 
-      usoMes: '—',
-      custoAcumulado: '—'
-    };
-  }
-
-  // ✅ Adicionado de volta para o slider de temperatura funcionar
-  get tempLabel(): string {
-    const v = this.selectedModelo?.temperatura ?? 0;
-    if (v <= 0.3) return 'Conservador';
-    if (v <= 0.7) return 'Balanceado';
-    if (v <= 1.2) return 'Criativo';
-    return 'Muito Criativo';
-  }
-
-  selecionarModelo(m: LlmConfigModel) {
-    this.selectedId = m.id;
-    this.selectedModelo = { ...m }; 
-    this.connectionStatus = m.api_key ? 'ok' : 'idle';
-    this.connectionMsg = m.api_key ? 'Conexão verificada com sucesso' : 'Conexão não testada';
-    this.showApiKey = false;
-  }
-
-  salvarChave() {
-    if (!this.selectedModelo || !this.selectedId) return;
-
-    this.isSaving = true;
-    
-    // ✅ Agora enviamos o objeto completo (this.selectedModelo) 
-    // para salvar também tokens, temperatura, padrão e ativo.
-    this.llmService.atualizarModelo(this.selectedId, this.selectedModelo).subscribe({
-      next: () => {
-        this.connectionStatus = 'ok';
-        this.connectionMsg = 'Configurações salvas com sucesso';
-        this.isSaving = false;
-        
-        this.notify.success(`Configurações do ${this.selectedModelo?.nome} salvas com sucesso.`, 'Sucesso!');
-        
-        // Atualiza a lista lateral com os novos dados
-        const index = this.modelos.findIndex(m => m.id === this.selectedId);
-        if (index !== -1) {
-          this.modelos[index] = { ...this.modelos[index], ...this.selectedModelo };
-        }
+        this.loading.set(false);
       },
-      error: (err) => {
-        console.error('Erro ao salvar', err);
-        this.connectionStatus = 'error';
-        this.connectionMsg = 'Erro ao salvar configurações';
-        this.isSaving = false;
-
-        this.notify.httpError(err, 'Ocorreu um erro ao tentar salvar no servidor.', 'Falha');
-      }
     });
   }
 
-  testarConexao() {
-    if (!this.selectedModelo?.api_key) {
+  selecionarModelo(m: LlmConfigModel): void {
+    this.selectedId.set(m.id);
+    this.connectionStatus.set('idle');
+    this.connectionMsg.set('Conexão não testada');
+  }
+
+  salvar(dados: LlmConfigUpdate): void {
+    const id = this.selectedId();
+    if (!id) return;
+
+    this.saving.set(true);
+    this.llmService.atualizarModelo(id, dados).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.connectionStatus.set('ok');
+        this.connectionMsg.set('Configurações salvas com sucesso');
+        this.notify.success(`Configurações do ${dados.nome} salvas com sucesso.`, 'Sucesso');
+        // Marcar um modelo como padrão desmarca os outros no servidor: recarrega a lista.
+        if (dados.padrao) this.carregarModelos(id);
+        else this.modelos.update((lista) => lista.map((m) => (m.id === id ? { ...m, ...dados } : m)));
+      },
+      error: (err: unknown) => {
+        this.saving.set(false);
+        this.connectionStatus.set('error');
+        this.connectionMsg.set('Erro ao salvar configurações');
+        this.notify.httpError(err, 'Ocorreu um erro ao tentar salvar no servidor.', 'Falha');
+      },
+    });
+  }
+
+  /** Ainda não há endpoint de teste: salva a configuração (com a chave nova) e reflete o resultado. */
+  testarConexao(dados: LlmConfigUpdate): void {
+    if (!dados.api_key) {
+      this.connectionStatus.set('error');
+      this.connectionMsg.set('Insira a chave de API para testar');
       this.notify.warn('Por favor, insira uma chave antes de testar.', 'Atenção');
-      this.connectionStatus = 'error';
-      this.connectionMsg = 'Insira uma chave válida';
       return;
     }
-
-    this.connectionStatus = 'testing';
-    this.connectionMsg = 'Salvando e testando conexão...';
-    
-    this.notify.info('Validando conexão com o provedor...', 'Testando');
-    
-    this.salvarChave(); 
-  }
-
-  // ✅ Adicionado de volta para o botão superior direito não quebrar
-  novoModelo() {
-    this.notify.info('Modal de criação de modelo será aberto aqui.', 'Em breve');
+    this.connectionStatus.set('testing');
+    this.connectionMsg.set('Salvando e testando conexão...');
+    this.salvar(dados);
   }
 }

@@ -1,0 +1,48 @@
+<section class="models-list" aria-labelledby="modelos-titulo">
+  <h2 class="section-label" id="modelos-titulo">Modelos configurados</h2>
+
+  @if (loading()) {
+    @for (i of [1, 2]; track i) {
+      <app-card><app-skeleton [lines]="3" /></app-card>
+    }
+  } @else {
+    @for (m of models(); track m.id) {
+      <app-card interactive [selected]="m.id === selectedId()" [ariaLabel]="'Configurar ' + m.nome" (activated)="selected.emit(m)">
+        <div class="model-card-top">
+          <div class="model-identity">
+            <span class="model-logo" [class]="logo(m).cls" aria-hidden="true">{{ logo(m).text }}</span>
+            <div>
+              <div class="model-name">{{ m.nome }}</div>
+              <div class="model-provider">{{ m.provider }}</div>
+            </div>
+          </div>
+          <div class="model-badges">
+            @if (m.padrao) {
+              <app-badge size="sm" severity="warn"><i class="pi pi-star-fill" aria-hidden="true"></i> Padrão</app-badge>
+            }
+            <app-badge size="sm" [severity]="m.ativo ? 'success' : 'neutral'">{{ m.ativo ? 'Ativo' : 'Inativo' }}</app-badge>
+          </div>
+        </div>
+        <dl class="model-stats">
+          <div class="model-stat">
+            <dt>Custo/1K tokens</dt>
+            <dd>—</dd>
+          </div>
+          <div class="model-stat">
+            <dt>Uso este mês</dt>
+            <dd>—</dd>
+          </div>
+          <div class="model-stat">
+            <dt>Custo acumulado</dt>
+            <dd>—</dd>
+          </div>
+        </dl>
+      </app-card>
+    } @empty {
+      <app-card>
+        <app-empty-state icon="pi pi-microchip-ai" title="Nenhum modelo configurado"
+          message="Adicione um modelo de IA para começar a usar o MATIA." />
+      </app-card>
+    }
+  }
+</section>

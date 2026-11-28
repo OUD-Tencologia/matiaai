@@ -1,0 +1,69 @@
+<app-card class="config-panel" [title]="form() ? form()!.nome : 'Configurações'"
+  [subtitle]="form() ? form()!.provider + ' — configurações do modelo' : 'Selecione um modelo'">
+
+  @if (form(); as modelo) {
+    <div class="connection-status" [class]="'connection-status--' + status()" role="status">
+      <i [class]="statusIcon()" aria-hidden="true"></i> {{ statusMessage() }}
+    </div>
+
+    <app-form-field label="Chave de API" inputId="llm-api-key" hint="Criptografada e nunca exibida. Deixe vazio para manter a atual.">
+      <div class="api-key-wrap">
+        <input pInputText id="llm-api-key" [type]="showApiKey() ? 'text' : 'password'" class="api-key-input"
+          [(ngModel)]="novaChave" placeholder="Nova chave (opcional)" autocomplete="off" />
+        <app-button variant="icon" size="sm" class="api-key-toggle" [icon]="showApiKey() ? 'pi pi-eye-slash' : 'pi pi-eye'"
+          [ariaLabel]="showApiKey() ? 'Ocultar chave' : 'Mostrar chave'" (clicked)="showApiKey.set(!showApiKey())" />
+      </div>
+    </app-form-field>
+
+    <div class="panel-divider"></div>
+
+    <div class="toggle-row">
+      <label for="llm-padrao">
+        <span class="toggle-text">Definir como modelo padrão</span>
+        <span class="toggle-sub">Usado em todas as consultas jurídicas</span>
+      </label>
+      <p-toggleswitch inputId="llm-padrao" [(ngModel)]="modelo.padrao" />
+    </div>
+
+    <div class="toggle-row">
+      <label for="llm-ativo">
+        <span class="toggle-text">Modelo ativo</span>
+        <span class="toggle-sub">Disponível para seleção pelos usuários</span>
+      </label>
+      <p-toggleswitch inputId="llm-ativo" [(ngModel)]="modelo.ativo" />
+    </div>
+
+    <div class="panel-divider"></div>
+
+    <app-form-field label="Limite de custo mensal" inputId="llm-limite">
+      <p-inputnumber inputId="llm-limite" [(ngModel)]="modelo.limite_custo" mode="currency" currency="BRL"
+        locale="pt-BR" [min]="0" placeholder="Ex: R$ 250,00" [fluid]="true" />
+    </app-form-field>
+
+    <div class="slider-field">
+      <div class="slider-head">
+        <span class="slider-label" id="llm-tokens-label">Máx. tokens por consulta</span>
+        <span class="slider-value">{{ modelo.max_tokens.toLocaleString('pt-BR') }} tokens</span>
+      </div>
+      <p-slider [(ngModel)]="modelo.max_tokens" [min]="512" [max]="32768" [step]="512" ariaLabelledBy="llm-tokens-label" />
+      <div class="slider-scale" aria-hidden="true"><span>512</span><span>32.768</span></div>
+    </div>
+
+    <div class="slider-field">
+      <div class="slider-head">
+        <span class="slider-label" id="llm-temp-label">Temperatura</span>
+        <span class="slider-value">{{ modelo.temperatura.toFixed(1) }} — {{ tempLabel(modelo.temperatura) }}</span>
+      </div>
+      <p-slider [(ngModel)]="modelo.temperatura" [min]="0" [max]="2" [step]="0.1" ariaLabelledBy="llm-temp-label" />
+      <div class="slider-scale" aria-hidden="true"><span>0 Preciso</span><span>2 Criativo</span></div>
+    </div>
+
+    <div class="panel-actions">
+      <app-button variant="secondary" icon="pi pi-bolt" fluid (clicked)="test.emit(payload())">Testar conexão</app-button>
+      <app-button icon="pi pi-save" fluid [loading]="saving()" (clicked)="save.emit(payload())">Salvar configurações</app-button>
+    </div>
+  } @else {
+    <app-empty-state icon="pi pi-sliders-h" title="Nenhum modelo selecionado"
+      message="Selecione um modelo na lista para configurar." />
+  }
+</app-card>
