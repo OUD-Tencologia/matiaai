@@ -1,0 +1,42 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+.app-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-weight: mt-weight(semibold);
+  color: mt-primary(900);
+  background: mt-color(gold-500);
+  border-radius: mt-radius(full);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.app-avatar--sm {
+  width: mt-control-height(sm);
+  height: mt-control-height(sm);
+  font-size: mt-text(xs);
+}
+
+.app-avatar--md {
+  width: mt-control-height(md);
+  height: mt-control-height(md);
+  font-size: mt-text(sm);
+}
+
+.app-avatar--lg {
+  width: mt-space(12);
+  height: mt-space(12);
+  font-size: mt-text(lg);
+}
+
+.visually-hidden {
+  @include visually-hidden;
+}

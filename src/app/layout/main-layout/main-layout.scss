@@ -1,16 +1,16 @@
-@use 'variables' as *;
+@use 'styles/tokens' as *;
 
 .main-wrapper {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   overflow: hidden;
-  background: $gradient-navy;
+  background: mt-gradient('navy');
 }
 
 .main-header {
   flex-shrink: 0;
-  z-index: 10;
+  z-index: mt-z(local);
 }
 
 .main-body {
@@ -25,7 +25,7 @@
 
   /* MÁGICA DA RESPONSIVIDADE AQUI: 
      Esconde o sidebar fixo em telas menores que 992px (tablets e celulares) */
-  @media screen and (max-width: 992px) {
+  @media screen and (width <= 992px) {
     display: none;
   }
 }
@@ -41,10 +41,10 @@
   flex: 1;
   overflow: auto;
   padding: 28px;
-  background-color: $cream;
+  background-color: mt-color(bg-app);
 
   /* Ajuste bônus: diminui o padding no mobile para o chat ter mais espaço */
-  @media screen and (max-width: 992px) {
+  @media screen and (width <= 992px) {
     padding: 16px;
     display: flex;       
     flex-direction: column;  
@@ -59,7 +59,7 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: $gold-border;
-    border-radius: 4px;
+    background: mt-color(border-gold);
+    border-radius: mt-radius(sm);
   }
 }

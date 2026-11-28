@@ -2,16 +2,23 @@ import { Component, OnInit, inject } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { NotificationService } from '@core/notification/notification.service';
 
 // Importações do PrimeNG
 import { PasswordModule } from 'primeng/password';
-import { ButtonModule } from 'primeng/button';
-import { MessageService } from 'primeng/api';
-import { AuthService } from '../../../../core/services/auth.service';
+import { AuthService } from '@core/auth/auth.service';
+import { Button } from '@shared/ui/button/button';
+import { FormField } from '@shared/ui/form-field/form-field';
 
 @Component({
   selector: 'app-reset-password',
-  imports: [RouterModule, PasswordModule, ButtonModule, RouterModule, ReactiveFormsModule],
+  imports: [
+    Button,
+    FormField,
+    RouterModule,
+    PasswordModule,
+    ReactiveFormsModule,
+  ],
   templateUrl: './reset-password.html',
   styleUrls: ['./reset-password.scss'],
 
@@ -21,7 +28,7 @@ export class ResetPassword implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private authService = inject(AuthService);
-  private messageService = inject(MessageService);
+  private readonly notify = inject(NotificationService);
 
   resetForm!: FormGroup;
   token: string | null = null;
@@ -33,11 +40,7 @@ export class ResetPassword implements OnInit {
 /*
     // Se o usuário acessar a rota sem token, joga de volta pro login
     if (!this.token) {
-      this.messageService.add({ 
-        severity: 'error', 
-        summary: 'Erro', 
-        detail: 'Link inválido ou ausente. Solicite uma nova recuperação.' 
-      });
+      this.notify.error('Link inválido ou ausente. Solicite uma nova recuperação.', 'Erro');
       this.router.navigate(['/login']);
       return;
     }
@@ -54,13 +57,19 @@ export class ResetPassword implements OnInit {
     }, { validators: this.passwordMatchValidator });
   }
 
-  // 3. Validador customizado: garante que as duas senhas são idênticas
+  // 3. Validador customizado: garante que as duas senhas são idênticas.
+  // O erro `mismatch` fica no campo de confirmação, onde o app-form-field o exibe.
   private passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
     const password = group.get('newPassword')?.value;
-    const confirm = group.get('confirmPassword')?.value;
-    
-    // Se não baterem, retorna um erro 'passwordMismatch' no formulário
-    return password === confirm ? null : { passwordMismatch: true };
+    const confirm = group.get('confirmPassword');
+    if (!confirm) return null;
+    const { mismatch, ...others } = confirm.errors ?? {};
+    if (confirm.value && password !== confirm.value) {
+      confirm.setErrors({ ...others, mismatch: true });
+      return { passwordMismatch: true };
+    }
+    if (mismatch) confirm.setErrors(Object.keys(others).length ? others : null);
+    return null;
   }
 
   // 4. Envia para o Backend
@@ -76,22 +85,14 @@ export class ResetPassword implements OnInit {
 
     this.authService.resetPassword({ token: this.token, newPassword }).subscribe({
       next: (response) => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Sucesso!',
-          detail: response.message || 'Senha alterada com sucesso. Você já pode fazer login.'
-        });
+        this.notify.success(response.message || 'Senha alterada com sucesso. Você já pode fazer login.', 'Sucesso!');
         
         // Joga o usuário para o login após sucesso
         this.router.navigate(['/login']);
       },
       error: (err) => {
         this.isLoading = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Falha na recuperação',
-          detail: err.error?.message || 'O link pode ter expirado. Tente novamente.'
-        });
+        this.notify.httpError(err, err.error?.message || 'O link pode ter expirado. Tente novamente.', 'Falha na recuperação');
       }
     });
   }

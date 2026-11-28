@@ -1,9 +1,7 @@
 <p-toolbar styleClass="matia-toolbar">
 
   <div class="p-toolbar-group-start">
-    <p-button [text]="true" styleClass="mobile-menu-btn" (click)="toggleMenu.emit()">
-      <span class="material-symbols-outlined">menu</span>
-    </p-button>
+    <app-button variant="icon" class="on-dark mobile-menu-btn" icon="pi pi-bars" ariaLabel="Abrir menu" (clicked)="toggleMenu.emit()" />
 
     <div class="brand-group">
       <div class="logo-circle">
@@ -15,33 +13,28 @@
 
   <div class="p-toolbar-group-center">
     <div class="search-wrap">
-      <i class="pi pi-search search-icon"></i>
-      <input pInputText type="text" placeholder="Buscar leis, decretos..." class="search-input" />
+      <i class="pi pi-search search-icon" aria-hidden="true"></i>
+      <input pInputText type="search" placeholder="Buscar leis, decretos..." aria-label="Buscar leis e decretos" class="search-input" />
     </div>
   </div>
 
   <div class="p-toolbar-group-end flex align-items-center gap-3">
     
     @if (!user()) {
-      <div class="user-info flex flex-column gap-2" style="align-items: flex-end;">
-        <p-skeleton width="8rem" height="1.2rem"></p-skeleton>
-        <p-skeleton width="5rem" height="0.8rem"></p-skeleton>
+      <div class="user-info user-info--loading">
+        <app-skeleton width="8rem" />
+        <app-skeleton width="5rem" />
       </div>
-      <p-skeleton shape="circle" size="3rem" styleClass="user-avatar"></p-skeleton>
-      
-      <p-skeleton width="2.5rem" height="2.5rem" borderRadius="8px"></p-skeleton>
-    } 
-    @else {
+      <app-skeleton shape="circle" width="2.5rem" height="2.5rem" />
+    } @else {
       <div class="user-info">
         <span class="user-name">{{ user()?.nome }}</span>
         <span class="user-role">{{ user()?.role }}</span>
       </div>
       
-      <p-avatar icon="pi pi-user" shape="circle" size="large" styleClass="user-avatar" />
+      <app-avatar class="user-avatar" [name]="user()?.nome ?? ''" [src]="user()?.avatar_url" />
 
-      <p-button [text]="true" styleClass="logout-btn" title="Sair do sistema" (click)="logout()" >
-        <span class="material-symbols-outlined">logout</span>
-      </p-button>
+      <app-button variant="icon" class="on-dark logout-btn" icon="pi pi-sign-out" ariaLabel="Sair do sistema" (clicked)="logout()" />
     }
 
   </div>

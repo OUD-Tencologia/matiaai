@@ -1,13 +1,13 @@
-@use 'variables' as *;
+@use 'styles/tokens' as *;
 
 .matia-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 14px 32px;
-  background: linear-gradient(90deg, $navy-deep 0%, $navy-mid 100%);
-  border-top: 1px solid rgba(201, 162, 39, 0.2);
-  font-family: $font-body;
+  background: linear-gradient(90deg, mt-primary(800) 0%, mt-primary(500) 100%);
+  border-top: 1px solid color-mix(in srgb, mt-color(gold-700) 20%, transparent);
+  font-family: mt-font(body);
 
   .footer-left {
     display: flex;
@@ -16,27 +16,26 @@
   }
 
   .footer-brand {
-    font-family: $font-display;
-    font-size: 1rem;
+    font-family: mt-font(display);
+    font-size: mt-text(md);
     font-weight: 600;
     letter-spacing: 0.18em;
-    background: $gradient-gold;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    background: mt-gradient('gold');
     background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 
   .footer-divider {
-    color: rgba(201, 162, 39, 0.6);
-    font-size: 0.8rem;
+    color: color-mix(in srgb, mt-color(gold-700) 60%, transparent);
+    font-size: mt-text(xs);
   }
 
   .footer-tagline {
-    font-size: 0.7rem;
+    font-size: mt-text(xs);
     font-weight: 300;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: rgba(245, 240, 232, 0.75);
+    color: color-mix(in srgb, mt-color(text-inverse) 75%, transparent);
   }
 
   .footer-right {
@@ -45,17 +44,17 @@
   }
 
   .footer-version {
-    font-size: 0.65rem;
+    font-size: mt-text('2xs');
     font-weight: 500;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: rgba(201, 162, 39, 0.9);
-    border: 1px solid rgba(201, 162, 39, 0.5);
+    color: color-mix(in srgb, mt-color(gold-700) 90%, transparent);
+    border: 1px solid color-mix(in srgb, mt-color(gold-700) 50%, transparent);
     padding: 3px 10px;
-    border-radius: 20px;
+    border-radius: mt-radius(xl);
   }
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     flex-direction: column;
     gap: 8px;
     text-align: center;

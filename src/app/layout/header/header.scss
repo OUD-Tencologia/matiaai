@@ -1,12 +1,12 @@
-@use 'variables' as *;
+@use 'styles/tokens' as *;
 
 :host ::ng-deep .matia-toolbar.p-toolbar {
-  background: linear-gradient(90deg, $navy-deep 0%, $navy-mid 100%) !important;
+  background: linear-gradient(90deg, mt-primary(800) 0%, mt-primary(500) 100%) !important;
   border: none !important;
-  border-bottom: 1px solid $gold-border !important;
+  border-bottom: 1px solid mt-color(border-gold) !important;
   border-radius: 0 !important;
   padding: 8px 24px !important;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.3) !important;
+  box-shadow: mt-shadow(md) !important;
 }
 
 /* AJUSTE NO p-toolbar-group-start
@@ -26,14 +26,14 @@
 .logo-circle {
   width: 42px;
   height: 42px;
-  border-radius: 50%;
-  border: 2px solid $gold;
+  border-radius: mt-radius(full);
+  border: 2px solid mt-color(gold-600);
   overflow: hidden;
-  background: #fff;
+  background: mt-color(bg-surface);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 12px rgba(201, 162, 39, 0.25);
+  box-shadow: 0 0 mt-space(3) color-mix(in srgb, mt-color(gold-700) 25%, transparent);
 }
 
 .logo-img {
@@ -43,14 +43,13 @@
 }
 
 .brand-name {
-  font-family: $font-display;
-  font-size: 1.6rem;
+  font-family: mt-font(display);
+  font-size: mt-text('2xl');
   font-weight: 600;
   letter-spacing: 0.18em;
-  background: $gradient-gold;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  background: mt-gradient('gold');
   background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .search-wrap {
@@ -62,38 +61,38 @@
     left: 14px;
     top: 50%;
     transform: translateY(-50%);
-    color: rgba(201, 162, 39, 0.5);
-    font-size: 0.85rem;
+    color: color-mix(in srgb, mt-color(gold-700) 50%, transparent);
+    font-size: mt-text(sm);
     pointer-events: none;
     transition: color 0.3s;
-    z-index: 1;
+    z-index: mt-z(base);
   }
 
   &:focus-within .search-icon {
-    color: $gold;
+    color: mt-color(gold-600);
   }
 }
 
 .search-input.p-inputtext {
   width: 100% !important;
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid $gold-border !important;
-  border-radius: 20px !important;
+  background: color-mix(in srgb, mt-color(text-inverse) 6%, transparent) !important;
+  border: 1px solid mt-color(border-gold) !important;
+  border-radius: mt-radius(xl) !important;
   padding: 9px 16px 9px 40px !important;
-  font-family: $font-body !important;
-  font-size: 0.85rem !important;
+  font-family: mt-font(body) !important;
+  font-size: mt-text(sm) !important;
   font-weight: 300 !important;
-  color: $cream !important;
+  color: mt-color(bg-app) !important;
   transition: border-color 0.3s, background 0.3s, box-shadow 0.3s !important;
 
   &::placeholder {
-    color: $text-faint !important;
+    color: mt-color(text-inverse-faint) !important;
   }
 
   &:focus {
-    border-color: $gold !important;
-    background: rgba(201, 162, 39, 0.06) !important;
-    box-shadow: 0 0 0 3px $gold-glow !important;
+    border-color: mt-color(gold-600) !important;
+    background: color-mix(in srgb, mt-color(gold-700) 6%, transparent) !important;
+    box-shadow: 0 0 0 mt-space(1) mt-color(gold-glow) !important;
   }
 }
 
@@ -108,51 +107,40 @@
   flex-direction: column;
   align-items: flex-end;
 
-  @media (max-width: 768px) {
+  @media (width <= 768px) {
     display: none;
   }
 }
 
 .user-name {
-  font-family: $font-body;
-  font-size: 0.85rem;
+  font-family: mt-font(body);
+  font-size: mt-text(sm);
   font-weight: 500;
-  color: $cream;
+  color: mt-color(bg-app);
   line-height: 1.2;
 }
 
 .user-role {
-  font-size: 0.68rem;
+  font-size: mt-text('2xs');
   font-weight: 300;
   letter-spacing: 0.1em;
-  color: $text-muted;
-}
-
-:host ::ng-deep .user-avatar.p-avatar {
-  background-color: #fff !important;
-  color: $navy-deep !important;
-  border: 2px solid $gold !important;
-  box-shadow: 0 0 10px rgba(201, 162, 39, 0.2) !important;
-  cursor: pointer;
-  transition: box-shadow 0.3s;
-
-  &:hover {
-    box-shadow: 0 0 18px rgba(201, 162, 39, 0.4) !important;
-  }
+  color: mt-color(text-inverse-muted);
 }
 
 :host ::ng-deep .logout-btn.p-button {
-  color: $text-muted !important;
+  color: mt-color(text-inverse-muted) !important;
   transition: color 0.3s !important;
 
   &:hover {
-    color: #f87171 !important;
+    color: mt-color(danger-400) !important;
     background: transparent !important;
   }
 }
 
 /* ========================================================================= */
+
 /* REGRAS DO BOTÃO HAMBÚRGUER                      */
+
 /* ========================================================================= */
 
 /* Esconde o botão de menu por padrão (em telas grandes como o Desktop) */
@@ -161,11 +149,13 @@
 }
 
 /* ========================================================================= */
+
 /* MEDIA QUERIES GERAIS                            */
+
 /* ========================================================================= */
 
 /* Tablet em diante */
-@media (max-width: 992px) {
+@media (width <= 992px) {
   /* Mostra o botão hambúrguer */
   :host ::ng-deep .mobile-menu-btn {
     display: inline-flex !important;
@@ -179,14 +169,14 @@
 }
 
 /* Telas de tablet menores */
-@media (max-width: 768px) {
+@media (width <= 768px) {
   .search-wrap {
     width: 180px;
   }
 }
 
 /* Celulares */
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .search-wrap {
     display: none;
   }
@@ -198,20 +188,41 @@
   }
   
   .brand-name {
-    font-size: 1.2rem;
+    font-size: mt-text(xl);
   }
 }
 
 /* Ícone do menu hambúrguer */
 :host ::ng-deep .mobile-menu-btn .material-symbols-outlined {
+  // stylelint-disable-next-line font-family-no-missing-generic-family-keyword
   font-family: 'Material Symbols Outlined' !important;
-  font-size: 26px;
-  color: $cream;
+  font-size: mt-text('2xl');
+  color: mt-color(bg-app);
   transition: color 0.3s ease;
 }
 
 /* Hover igual padrão dourado do sistema */
 :host ::ng-deep .mobile-menu-btn:hover .material-symbols-outlined {
-  color: $gold;
+  color: mt-color(gold-600);
 }
 
+
+// Avatar do usuário (app-avatar) com o anel dourado da identidade
+.user-avatar {
+  display: inline-flex;
+  border: 2px solid mt-color(gold-600);
+  border-radius: mt-radius(full);
+  box-shadow: 0 0 mt-space(3) color-mix(in srgb, mt-color(gold-700) 20%, transparent);
+  transition: box-shadow mt-duration(normal) mt-easing();
+
+  &:hover {
+    box-shadow: 0 0 mt-space(5) color-mix(in srgb, mt-color(gold-700) 40%, transparent);
+  }
+}
+
+.user-info--loading {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  align-items: flex-end;
+}

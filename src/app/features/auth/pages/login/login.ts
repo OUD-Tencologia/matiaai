@@ -1,36 +1,35 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterModule } from '@angular/router'; // Import simplificado
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { ToastModule } from 'primeng/toast';
 import { PasswordModule } from 'primeng/password';
-import { MessageService } from 'primeng/api';
 import { InputTextModule } from 'primeng/inputtext';
-import { RippleModule } from 'primeng/ripple';
+import { NotificationService } from '@core/notification/notification.service';
 
-import { AuthService } from '../../../../core/services/auth.service';
-import { LoginRequest, AuthResponse } from '../../../../shared/models/auth.models';
+import { AuthService } from '@core/auth/auth.service';
+import { LoginRequest, AuthResponse } from '@core/auth/auth.models';
+import { Button } from '@shared/ui/button/button';
+import { FormField } from '@shared/ui/form-field/form-field';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [
-    ButtonModule,
+    Button,
+    FormField,
     RouterModule,
     InputTextModule,
-    RippleModule,
     ReactiveFormsModule,
     PasswordModule,
-    ToastModule
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
-export class Login {
+export class Login implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
-  private messageService = inject(MessageService);
+  private readonly notify = inject(NotificationService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   showPassword = false;
   isLoading = signal<boolean>(false);
@@ -41,8 +40,22 @@ export class Login {
     profile_password: ['', [Validators.required, Validators.minLength(6)]]
   });
 
+  ngOnInit(): void {
+    // Motivo do logout (definido pelo AuthService antes do reload)
+    const motivo = this.route.snapshot.queryParamMap.get('motivo');
+    if (motivo === 'expired') {
+      this.notify.sessionExpired();
+    } else if (motivo === 'user') {
+      this.notify.info('Você saiu com segurança.', 'Sessão encerrada');
+    }
+    if (motivo) {
+      this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    }
+  }
+
   onSubmit(): void {
-    if (this.loginForm.invalid) return;
+    // Envio único: só pelo (ngSubmit) do formulário; ignora reenvio durante a requisição.
+    if (this.loginForm.invalid || this.isLoading()) return;
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
@@ -55,12 +68,7 @@ export class Login {
 
         // Cenário 1: O usuário TEM 2FA ativado
         if ('requires_2fa' in response) {
-          this.messageService.add({
-            severity: 'info',
-            summary: '2FA Necessário',
-            detail: 'Por favor, insira o código do seu autenticador.',
-            life: 3000
-          });
+          this.notify.info('Por favor, insira o código do seu autenticador.', '2FA Necessário');
 
           // Usando UrlTree para navegação programática
           const tree = this.router.createUrlTree(['/login-two-factor']);
@@ -69,12 +77,7 @@ export class Login {
 
         // Cenário 2: O usuário NÃO TEM 2FA ativado (Entrada Direta)
         else if ('token' in response) {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Bem-vindo!',
-            detail: 'Login realizado com sucesso.',
-            life: 3000
-          });
+          this.notify.success('Login realizado com sucesso.', 'Bem-vindo!');
 
           // Criamos a árvore e navegamos substituindo a URL atual no histórico
           const tree = this.router.createUrlTree(['/matia/chat']);
@@ -86,7 +89,6 @@ export class Login {
         this.errorMessage.set(
           error.error?.message || 'Erro ao tentar fazer login. Verifique suas credenciais.'
         );
-        console.error('Erro no login:', error);
       }
     });
   }

@@ -1,0 +1,80 @@
+@if (loading()) {
+  <table class="app-table app-table--loading" aria-busy="true">
+    @if (caption()) {
+      <caption class="visually-hidden">{{ caption() }}</caption>
+    }
+    <thead>
+      <tr>
+        @for (col of columns(); track col.field) {
+          <th [style.width]="col.width" [style.text-align]="col.align ?? 'left'">{{ col.header }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of skeletonRows(); track $index) {
+        <tr>
+          @for (col of columns(); track col.field) {
+            <td><app-skeleton /></td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <p-table
+    [value]="rows()"
+    [dataKey]="trackBy()"
+    [paginator]="showPaginator()"
+    [rows]="pageSize()"
+    styleClass="app-table"
+    [tableStyle]="{ width: '100%' }"
+  >
+    <ng-template #header>
+      <tr>
+        @for (col of columns(); track col.field) {
+          <th
+            [style.width]="col.width"
+            [style.text-align]="col.align ?? 'left'"
+            [pSortableColumn]="col.field"
+            [pSortableColumnDisabled]="!col.sortable"
+          >
+            {{ col.header }}
+            @if (col.sortable) {
+              <p-sortIcon [field]="col.field" />
+            }
+          </th>
+        }
+      </tr>
+    </ng-template>
+    <ng-template #body let-row>
+      <tr
+        [class.app-table__row--selectable]="selectable()"
+        [class.app-table__row--selected]="isSelected(row)"
+        [attr.tabindex]="selectable() ? 0 : null"
+        [attr.aria-selected]="selectable() ? isSelected(row) : null"
+        (click)="activate(row)"
+        (keydown.enter)="activate(row, $event)"
+        (keydown.space)="activate(row, $event)"
+      >
+        @for (col of columns(); track col.field) {
+          <td [style.text-align]="col.align ?? 'left'">
+            @if (cellMap().get(col.field); as cell) {
+              <ng-container [ngTemplateOutlet]="cell.template" [ngTemplateOutletContext]="{ $implicit: row }" />
+            } @else {
+              {{ value(row, col.field) }}
+            }
+          </td>
+        }
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td [attr.colspan]="columns().length" class="app-table__empty">
+          <app-empty-state [icon]="emptyIcon()" [title]="emptyTitle()" [message]="emptyMessage()">
+            <div empty-action><ng-content select="[table-empty-action]" /></div>
+          </app-empty-state>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+}

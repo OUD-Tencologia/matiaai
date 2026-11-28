@@ -1,54 +1,54 @@
-@use 'variables' as *;
+@use 'styles/tokens' as *;
 
 .matia-sidebar {
   width: 260px;
   height: 100%;
-  background: linear-gradient(180deg, $navy-deep 0%, #0d1a30 100%);
-  border-right: 1px solid rgba(0,41,107,0.3); // borda azul sólida em vez de gold-border — transição mais suave com o cream
+  background: linear-gradient(180deg, mt-primary(800) 0%, mt-primary(950) 100%);
+  border-right: 1px solid color-mix(in srgb, mt-primary(800) 30%, transparent); // borda azul sólida em vez de gold-border — transição mais suave com o cream
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  font-family: $font-body;
+  font-family: mt-font(body);
 }
 
 // ── BUSCA ──────────────────────────────────────────────
 .sidebar-search {
   position: relative;
   padding: 14px 12px;
-  border-bottom: 1px solid $gold-border;
+  border-bottom: 1px solid mt-color(border-gold);
 
   .sidebar-search-icon {
     position: absolute;
     left: 24px;
     top: 50%;
     transform: translateY(-50%);
-    color: $text-muted;
-    font-size: 0.78rem;
+    color: mt-color(text-inverse-muted);
+    font-size: mt-text(xs);
     pointer-events: none;
-    z-index: 1;
+    z-index: mt-z(base);
   }
 }
 
 .sidebar-search-input.p-inputtext {
   width: 100% !important;
-  background: rgba(255,255,255,0.05) !important;
-  border: 1px solid $gold-border !important;
-  border-radius: 16px !important;
+  background: color-mix(in srgb, mt-color(text-inverse) 5%, transparent) !important;
+  border: 1px solid mt-color(border-gold) !important;
+  border-radius: mt-radius(xl) !important;
   padding: 8px 12px 8px 34px !important;
-  font-family: $font-body !important;
-  font-size: 0.78rem !important;
+  font-family: mt-font(body) !important;
+  font-size: mt-text(xs) !important;
   font-weight: 300 !important;
-  color: $cream !important;
+  color: mt-color(bg-app) !important;
 
   &::placeholder {
-    color: $text-muted !important;
-    font-size: 0.75rem !important;
+    color: mt-color(text-inverse-muted) !important;
+    font-size: mt-text(xs) !important;
   }
 
   &:focus {
-    border-color: $gold !important;
-    background: rgba(201,162,39,0.05) !important;
-    box-shadow: 0 0 0 2px $gold-glow !important;
+    border-color: mt-color(gold-600) !important;
+    background: color-mix(in srgb, mt-color(gold-700) 5%, transparent) !important;
+    box-shadow: 0 0 0 mt-space(1) mt-color(gold-glow) !important;
   }
 }
 
@@ -64,9 +64,10 @@
 
   &::-webkit-scrollbar { width: 3px; }
   &::-webkit-scrollbar-track { background: transparent; }
+
   &::-webkit-scrollbar-thumb {
-    background: $gold-border;
-    border-radius: 3px;
+    background: mt-color(border-gold);
+    border-radius: mt-radius(sm);
   }
 }
 
@@ -74,15 +75,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.63rem;
+  font-size: mt-text('2xs');
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(201,162,39,0.8);
+  color: color-mix(in srgb, mt-color(gold-700) 80%, transparent);
   padding: 0 8px;
   margin-bottom: 6px;
 
-  .pi { font-size: 0.7rem; }
+  .pi { font-size: mt-text(xs); }
 }
 
 // ── MENU ───────────────────────────────────────────────
@@ -97,34 +98,34 @@
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  border-radius: 8px;
+  border-radius: mt-radius(md);
   cursor: pointer;
   text-decoration: none;
-  color: $cream;
-  font-size: 0.85rem;
+  color: mt-color(bg-app);
+  font-size: mt-text(sm);
   font-weight: 400;
   transition: background 0.2s, color 0.2s;
   margin-bottom: 2px;
 
   .pi {
-    font-size: 0.95rem;
+    font-size: mt-text(md);
     width: 18px;
     text-align: center;
     flex-shrink: 0;
   }
 
   &:hover {
-    background: rgba(201,162,39,0.08);
-    color: $cream;
+    background: color-mix(in srgb, mt-color(gold-700) 8%, transparent);
+    color: mt-color(bg-app);
   }
 
   &.active {
-    background: rgba(201,162,39,0.12);
-    color: $gold;
-    border-left: 2px solid $gold;
+    background: color-mix(in srgb, mt-color(gold-700) 12%, transparent);
+    color: mt-color(gold-600);
+    border-left: 2px solid mt-color(gold-600);
     padding-left: 8px;
 
-    .pi { color: $gold; }
+    .pi { color: mt-color(gold-600); }
   }
 }
 
@@ -140,9 +141,9 @@
 
   .recent-title {
     display: block;
-    font-size: 0.78rem;
+    font-size: mt-text(xs);
     font-weight: 400;
-    color: $cream;
+    color: mt-color(bg-app);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -151,29 +152,29 @@
 
   .recent-time {
     display: block;
-    font-size: 0.65rem;
-    color: rgba(245,240,232,0.4);
+    font-size: mt-text('2xs');
+    color: color-mix(in srgb, mt-color(text-inverse) 40%, transparent);
     margin-top: 2px;
   }
 
   .recent-star {
-    font-size: 0.75rem !important;
-    color: rgba(201,162,39,0.3) !important;
+    font-size: mt-text(xs) !important;
+    color: color-mix(in srgb, mt-color(gold-700) 30%, transparent) !important;
     flex-shrink: 0;
     margin-top: 2px;
     transition: color 0.2s;
 
-    &.starred { color: $gold !important; }
+    &.starred { color: mt-color(gold-600) !important; }
   }
 
-  &:hover .recent-title { color: $gold-light; }
+  &:hover .recent-title { color: mt-color(gold-500); }
 }
 
 // ── RODAPÉ ─────────────────────────────────────────────
 .sidebar-footer {
   margin-top: auto;
   padding: 12px;
-  border-top: 1px solid $gold-border;
+  border-top: 1px solid mt-color(border-gold);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -181,22 +182,24 @@
 
 .sidebar-item-logout {
   &:hover {
-    background: rgba(248,113,113,0.08) !important;
-    color: #f87171 !important;
+    background: color-mix(in srgb, mt-color(danger-400) 8%, transparent) !important;
+    color: mt-color(danger-400) !important;
 
-    .pi { color: #f87171 !important; }
+    .pi { color: mt-color(danger-400) !important; }
   }
 }
+
 .material-symbols-outlined {
+  // stylelint-disable-next-line font-family-no-missing-generic-family-keyword
   font-family: 'Material Symbols Outlined' !important;
-  font-size: 18px;
+  font-size: mt-text(lg);
   width: 18px;
   text-align: center;
   vertical-align: middle;
 }
 
 // ── RESPONSIVIDADE MOBILE ──────────────────────────────
-@media (max-width: 768px) {
+@media (width <= 768px) {
   .matia-sidebar {
     height: 100dvh;     
     max-height: 100dvh;
@@ -210,8 +213,8 @@
   .sidebar-footer {
     position: sticky;     
     bottom: 0;
-    background: linear-gradient(180deg, $navy-deep 0%, #0d1a30 100%);
-    z-index: 10;
+    background: linear-gradient(180deg, mt-primary(800) 0%, mt-primary(950) 100%);
+    z-index: mt-z(local);
     padding-bottom: 20px;  
   }
 }

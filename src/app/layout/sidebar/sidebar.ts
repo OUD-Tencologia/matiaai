@@ -2,7 +2,7 @@ import { Component, inject, Output, EventEmitter } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { SkeletonModule } from 'primeng/skeleton';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService } from '@core/auth/auth.service';
 
 interface ConsultaRecente {
   id: number;

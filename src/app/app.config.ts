@@ -3,10 +3,11 @@ import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { providePrimeNG } from 'primeng/config';
 import { MessageService,ConfirmationService } from 'primeng/api';
-import Aura from '@primeuix/themes/aura';
+import { errorInterceptor } from '@core/http/error.interceptor';
+import { MatiaPreset } from '@core/theme/matia-preset';
 import { routes } from './app.routes';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { authInterceptor } from './core/interceptors//auth.interceptor';
+import { authInterceptor } from '@core/auth/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -16,12 +17,12 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(
-      withInterceptors([authInterceptor])
+      withInterceptors([authInterceptor, errorInterceptor])
     ),
     provideAnimationsAsync(),
         providePrimeNG({
             theme: {
-                preset: Aura,
+                preset: MatiaPreset,
                 options: {
                     darkModeSelector: false,
                 },

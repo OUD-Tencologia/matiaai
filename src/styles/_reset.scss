@@ -1,0 +1,23 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden; // a rolagem acontece dentro dos contêineres do layout
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+img,
+svg {
+  max-width: 100%;
+}

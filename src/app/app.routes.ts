@@ -1,87 +1,40 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth-guard';
-import { adminGuard } from './core/guards/admin-guard';
-import { guestGuard } from './core/guards/guest-guard';
-import { roleGuard } from './core/guards/role-guard';
+import { authGuard } from '@core/auth/guards/auth.guard';
+import { environment } from '@env/environment';
 
+/**
+ * Rotas raiz: apenas redirects e `loadChildren` por área funcional.
+ * As URLs são as mesmas de antes da reorganização (spec 002, FR-020).
+ */
 export const routes: Routes = [
-  // Rota inicial → redireciona para login
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 
-  // Login (Fase 1: Senha)
-  {
-    path: 'login',
-    canActivate: [guestGuard],
-    loadComponent: () => import('./features/auth/pages/login/login').then(m => m.Login)
-  },
-  // Login 2FA (Fase 2: Código do Celular)
-  {
-    path: 'login-two-factor',
-    canActivate: [guestGuard],
-    loadComponent: () => import('./features/auth/pages/login-two-factor/login-two-factor').then(m => m.LoginTwoFactor)
-  },
-  {
-    path: 'reset-password',
-    canActivate: [guestGuard],
-    loadComponent: () => import('./features/auth/pages/reset-password/reset-password').then(m => m.ResetPassword)
-  },
-  {
-    path: 'forgot-password',
-    canActivate: [guestGuard],
-    loadComponent: () => import('./features/auth/pages/forgot-password/forgot-password').then(m => m.ForgotPassword)
-  },
-  {
-    path: 'first-access',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/auth/pages/first-access/first-access').then(m => m.FirstAccess)
-  },
-
-  // Sistema (com layout) - Área Protegida
+  // Sistema (com layout) — área protegida
   {
     path: 'matia',
     canActivate: [authGuard],
     canActivateChild: [authGuard],
-    loadComponent: () => import('./layout/main-layout/main-layout').then(m => m.MainLayout),
+    loadComponent: () => import('@layout/main-layout/main-layout').then((m) => m.MainLayout),
     children: [
-      // Rota padrão → chat
       { path: '', redirectTo: 'chat', pathMatch: 'full' },
-
-      {
-        path: 'chat',
-        loadComponent: () => import('./features/chat/pages/chat/chat').then(m => m.Chat)
-      },
-      {
-        path: 'dashboard',
-        canActivate: [roleGuard],
-        data: { roles: ['SUPER-ADMIN', 'ADMIN'] },
-        loadComponent: () => import('./features/dashboard/pages/dashboard/dashboard').then(m => m.Dashboard)
-      },
-      {
-        path: 'admin',
-        canActivate: [adminGuard],
-        loadComponent: () => import('./features/admin/empresas/pages/empresas/empresas').then(m => m.EmpresasComponent)
-      },
-      {
-        path: 'consulta-juridica',
-        loadComponent: () => import('./features/consulta-juridica/pages/consulta-juridica/consulta-juridica').then(m => m.ConsultaJuridica)
-      },
-      {
-        path: 'usuarios',
-        canActivate: [roleGuard],
-        data: { roles: ['SUPER-ADMIN', 'ADMIN'] },
-        loadComponent: () => import('./features/usuarios/pages/usuarios/usuarios').then(m => m.Usuarios)
-      },
-      {
-        path: 'llm-config',
-        loadComponent: () => import('./features/llm-config/pages/llm-config/llm-config').then(m => m.LlmConfig)
-      },
-      {
-        path: 'perfil',
-        loadComponent: () => import('./features/perfil/pages/perfil/perfil').then(m => m.Perfil)
-      },
-    ]
+      { path: 'chat', loadChildren: () => import('@features/chat/chat.routes').then((m) => m.CHAT_ROUTES) },
+      { path: 'dashboard', loadChildren: () => import('@features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES) },
+      { path: 'admin', loadChildren: () => import('@features/empresas/empresas.routes').then((m) => m.EMPRESAS_ROUTES) },
+      { path: 'consulta-juridica', loadChildren: () => import('@features/consulta-juridica/consulta-juridica.routes').then((m) => m.CONSULTA_JURIDICA_ROUTES) },
+      { path: 'usuarios', loadChildren: () => import('@features/usuarios/usuarios.routes').then((m) => m.USUARIOS_ROUTES) },
+      { path: 'llm-config', loadChildren: () => import('@features/llm-config/llm-config.routes').then((m) => m.LLM_CONFIG_ROUTES) },
+      { path: 'perfil', loadChildren: () => import('@features/perfil/perfil.routes').then((m) => m.PERFIL_ROUTES) },
+    ],
   },
 
-  // Rota inexistente → redireciona para login
-  { path: '**', redirectTo: 'login' }
+  // Catálogo do design system — somente em desenvolvimento
+  ...(environment.production
+    ? []
+    : [{ path: 'dev/catalog', loadComponent: () => import('./dev/catalog/catalog').then((m) => m.Catalog) }]),
+
+  // Autenticação: /login, /login-two-factor, /reset-password, /forgot-password, /first-access
+  { path: '', loadChildren: () => import('@features/auth/auth.routes').then((m) => m.AUTH_ROUTES) },
+
+  // Rota inexistente → login
+  { path: '**', redirectTo: 'login' },
 ];

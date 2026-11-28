@@ -37,21 +37,11 @@
       </div>
 
       <div class="action-group">
-        <p-button 
-          label="CONFIRMAR E ACESSAR" 
-          [fluid]="true" 
-          styleClass="btn-secure" 
-          [loading]="isLoading()"
-          [disabled]="otpValue.length < 6"
-          (onClick)="verifyOtp()">
-        </p-button>
+        <app-button size="lg" fluid [loading]="isLoading()" [disabled]="otpValue.length < 6" (clicked)="verifyOtp()">
+          Confirmar e acessar
+        </app-button>
 
-        <p-button 
-          label="Retornar ao início" 
-          [fluid]="true" 
-          styleClass="p-button-text btn-text-secure" 
-          (onClick)="backToLogin()">
-        </p-button>
+        <app-button variant="text" fluid (clicked)="backToLogin()">Retornar ao início</app-button>
       </div>
     </div>
 

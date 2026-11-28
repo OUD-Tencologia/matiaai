@@ -1,46 +1,32 @@
 <div class="consulta-page">
 
-  <!-- TOPBAR -->
-  <div class="page-topbar">
-    <div>
-      <h1 class="page-title">⚖️ Consulta Jurídica</h1>
-      <p class="page-sub">Busque leis, decretos e normas vigentes de Mato Grosso e esfera federal</p>
-    </div>
-  </div>
+  <app-page-header title="Consulta jurídica" subtitle="Busque leis, decretos e normas vigentes de Mato Grosso e esfera federal" />
 
   <!-- HERO DE BUSCA -->
   <div class="search-hero">
-    <div class="search-hero-title">🔍 Busca de Legislação</div>
+    <h2 class="search-hero-title"><i class="pi pi-search" aria-hidden="true"></i> Busca de legislação</h2>
     <div class="search-hero-sub">Pesquise por número da lei, tema jurídico, palavras-chave ou ementa</div>
 
     <div class="search-main-wrap">
       <div class="search-input-wrap">
-        <i class="pi pi-search search-icon"></i>
+        <i class="pi pi-search search-icon" aria-hidden="true"></i>
         <input
           pInputText
-          type="text"
+          type="search"
+          aria-label="Buscar legislação"
           class="search-input"
           placeholder="Ex: Lei 14.129/2021, LGPD, contrato de trabalho..."
           [(ngModel)]="searchTerm"
           (keyup.enter)="buscar()"/>
       </div>
-      <p-button
-        label="Buscar"
-        icon="pi pi-search"
-        styleClass="btn-buscar"
-        (onClick)="buscar()"/>
+      <app-button icon="pi pi-search" (clicked)="buscar()">Buscar</app-button>
     </div>
 
     <!-- FILTROS -->
-    <div class="filters-row">
-      <span class="filter-label">Área:</span>
+    <div class="filters-row" role="group" aria-labelledby="filtro-area-label">
+      <span class="filter-label" id="filtro-area-label">Área:</span>
       @for (f of filtros; track f.value) {
-        <button
-          class="filter-chip"
-          [class.active]="filtroAtivo === f.value"
-          (click)="filtroAtivo = f.value; buscar()">
-          {{ f.label }}
-        </button>
+        <app-button variant="text" size="sm" [pressed]="filtroAtivo === f.value" (clicked)="filtroAtivo = f.value; buscar()">{{ f.label }}</app-button>
       }
     </div>
   </div>
@@ -57,62 +43,60 @@
           <span class="results-count">
             Exibindo <strong>{{ resultados.length }}</strong> resultados para "<strong>{{ termoBuscado }}</strong>"
           </span>
-          <button class="clear-btn" (click)="limparBusca()">✕ Limpar</button>
+          <app-button variant="text" size="sm" icon="pi pi-times" (clicked)="limparBusca()">Limpar</app-button>
         </div>
       }
 
       <!-- LOADING -->
       @if (loading) {
-        <div class="skeleton-list">
+        <div class="skeleton-list" aria-busy="true">
           @for (s of [1,2,3]; track s) {
-            <div class="result-card skeleton-card">
-              <div class="skeleton" style="height:20px;width:60%;margin-bottom:10px"></div>
-              <div class="skeleton" style="height:14px;width:40%;margin-bottom:14px"></div>
-              <div class="skeleton" style="height:14px;width:100%;margin-bottom:6px"></div>
-              <div class="skeleton" style="height:14px;width:80%"></div>
-            </div>
+            <app-card>
+              <app-skeleton width="60%" height="1.25rem" />
+              <app-skeleton class="skeleton-gap" width="40%" />
+              <app-skeleton [lines]="2" />
+            </app-card>
           }
         </div>
       }
 
       <!-- ESTADO INICIAL -->
       @if (!loading && !buscaRealizada) {
-        <div class="empty-state">
-          <div class="empty-icon">⚖️</div>
-          <h3 class="empty-title">Inicie uma consulta</h3>
-          <p class="empty-sub">Digite o número da lei, tema jurídico ou<br>palavras-chave para encontrar a legislação.</p>
-        </div>
+        <app-card>
+          <app-empty-state icon="pi pi-book" title="Inicie uma consulta"
+            message="Digite o número da lei, tema jurídico ou palavras-chave para encontrar a legislação." />
+        </app-card>
       }
 
       <!-- RESULTADOS -->
       @if (!loading && buscaRealizada) {
         @for (r of resultados; track r.id) {
-          <div class="result-card">
+          <app-card class="result-card">
             <div class="result-top">
               <div class="result-title" [innerHTML]="destacar(r.titulo)"></div>
               <div class="result-badges">
-                <span class="badge" [class]="'badge-' + r.area">{{ r.areaNome }}</span>
-                <span class="badge" [class]="r.status === 'vigente' ? 'badge-vigente' : 'badge-revogada'">
-                  {{ r.status === 'vigente' ? '● Vigente' : '○ Revogada' }}
-                </span>
+                <app-badge size="sm" [severity]="areaSeverity(r.area)">{{ r.areaNome }}</app-badge>
+                <app-badge size="sm" [severity]="r.status === 'vigente' ? 'success' : 'neutral'">
+                  {{ r.status === 'vigente' ? 'Vigente' : 'Revogada' }}
+                </app-badge>
               </div>
             </div>
             <div class="result-meta">
-              <span class="meta-item">📋 {{ r.numero }}</span>
-              <span class="meta-item">📅 {{ r.data }}</span>
-              <span class="meta-item">🏛 {{ r.orgao }}</span>
+              <span class="meta-item"><i class="pi pi-file" aria-hidden="true"></i> {{ r.numero }}</span>
+              <span class="meta-item"><i class="pi pi-calendar" aria-hidden="true"></i> {{ r.data }}</span>
+              <span class="meta-item"><i class="pi pi-building-columns" aria-hidden="true"></i> {{ r.orgao }}</span>
             </div>
             <div class="result-resumo" [class.collapsed]="!r.expandido">
               {{ r.resumo }}
             </div>
             <div class="result-actions">
-              <a class="action-btn" [href]="r.link" target="_blank">🔗 Ver fonte oficial</a>
-              <a class="action-btn pdf" href="#">📄 Baixar PDF</a>
-              <button class="expand-btn" (click)="r.expandido = !r.expandido">
-                {{ r.expandido ? 'Ver menos ▴' : 'Ver mais ▾' }}
-              </button>
+              <a class="action-btn" [href]="r.link" target="_blank" rel="noopener"><i class="pi pi-external-link" aria-hidden="true"></i> Ver fonte oficial</a>
+              <a class="action-btn pdf" href="#"><i class="pi pi-file-pdf" aria-hidden="true"></i> Baixar PDF</a>
+              <app-button variant="text" size="sm" [icon]="r.expandido ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" iconPos="right" (clicked)="r.expandido = !r.expandido">
+                {{ r.expandido ? 'Ver menos' : 'Ver mais' }}
+              </app-button>
             </div>
-          </div>
+          </app-card>
         }
       }
     </div>
@@ -121,34 +105,34 @@
     <div class="sidebar-col">
 
       <!-- HISTÓRICO -->
-      <div class="side-card">
-        <div class="side-card-header">🕐 Histórico de Consultas</div>
-        <div class="side-card-body">
+      <app-card title="Histórico de consultas">
+        <div class="history-list">
           @for (h of historico; track h.id) {
-            <div class="history-item" (click)="preencherBusca(h.termo)">
-              <span class="history-icon">📋</span>
-              <div>
-                <div class="history-title">{{ h.titulo }}</div>
-                <div class="history-time">{{ h.tempo }}</div>
-              </div>
-            </div>
+            <app-card interactive padding="sm" class="history-item" [ariaLabel]="'Buscar novamente: ' + h.titulo"
+              (activated)="preencherBusca(h.termo)">
+              <span class="history-title">{{ h.titulo }}</span>
+              <span class="history-time">{{ h.tempo }}</span>
+            </app-card>
+          } @empty {
+            <app-empty-state icon="pi pi-history" title="Nenhuma consulta ainda" />
           }
         </div>
-      </div>
+      </app-card>
 
       <!-- FONTES OFICIAIS -->
-      <div class="side-card">
-        <div class="side-card-header">🔗 Fontes Oficiais</div>
-        <div class="side-card-body">
+      <app-card title="Fontes oficiais">
+        <ul class="source-list">
           @for (f of fontes; track f.nome) {
-            <a class="source-item" [href]="f.url" target="_blank">
-              <div class="source-dot" [style.background]="f.cor"></div>
-              <span class="source-name">{{ f.nome }}</span>
-              <span class="source-link">↗</span>
-            </a>
+            <li>
+              <a class="source-item" [href]="f.url" target="_blank" rel="noopener">
+                <span class="source-dot" [style.background]="f.cor" aria-hidden="true"></span>
+                <span class="source-name">{{ f.nome }}</span>
+                <i class="pi pi-external-link source-link" aria-hidden="true"></i>
+              </a>
+            </li>
           }
-        </div>
-      </div>
+        </ul>
+      </app-card>
 
     </div>
   </div>

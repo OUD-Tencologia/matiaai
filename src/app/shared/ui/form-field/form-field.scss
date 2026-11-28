@@ -1,0 +1,38 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(1);
+  margin-bottom: mt-space(4);
+}
+
+.app-field__label {
+  font-size: mt-text(sm);
+  font-weight: mt-weight(medium);
+  color: mt-color(text-default);
+}
+
+.app-field__required {
+  margin-left: mt-space(1);
+  color: mt-color(feedback-danger);
+}
+
+.app-field__control ::ng-deep :is(input, textarea, select, .p-inputtext, .p-password, .p-select) {
+  width: 100%;
+}
+
+.app-field__hint {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.app-field__error {
+  font-size: mt-text(xs);
+  color: mt-color(feedback-danger);
+}
+
+.visually-hidden {
+  @include visually-hidden;
+}

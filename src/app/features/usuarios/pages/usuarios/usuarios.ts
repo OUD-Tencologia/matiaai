@@ -1,30 +1,48 @@
 import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { ButtonModule } from 'primeng/button';
-import { ToastModule } from 'primeng/toast';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputMaskModule } from 'primeng/inputmask';
-import { SkeletonModule } from 'primeng/skeleton';
-import { MessageService, ConfirmationService } from 'primeng/api';
-import { CompanyService } from '../../../../core/services/company-service';
-import { ProfileService } from '../../../../core/services/profile-service';
-import { ProfileData, CreateProfilePayload } from '../../../../shared/models/profile.model';
+import { SelectModule } from 'primeng/select';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { CompanyLookupService as CompanyService } from '../../data/company-lookup.service';
+import { ProfileService } from '../../data/profile.service';
+import { ProfileData, CreateProfilePayload } from '../../data/profile.models';
+import { NotificationService } from '@core/notification/notification.service';
+import { Button } from '@shared/ui/button/button';
+import { Modal } from '@shared/ui/modal/modal';
+import { ConfirmService } from '@core/confirm/confirm.service';
+import { PageHeader } from '@shared/ui/page-header/page-header';
+import { Card } from '@shared/ui/card/card';
+import { Badge } from '@shared/ui/badge/badge';
+import { Avatar } from '@shared/ui/avatar/avatar';
+import { EmptyState } from '@shared/ui/empty-state/empty-state';
+import { FormField } from '@shared/ui/form-field/form-field';
+import { DataTable, DataTableColumn } from '@shared/ui/data-table/data-table';
+import { CellDirective } from '@shared/ui/data-table/cell.directive';
 
-
+interface Opcao { label: string; value: string }
 
 @Component({
   selector: 'app-usuarios',
-  imports: [CommonModule,
+  imports: [
+    Button,
+    Modal,
+    PageHeader,
+    Card,
+    Badge,
+    Avatar,
+    EmptyState,
+    FormField,
+    DataTable,
+    CellDirective,
+    CommonModule,
     FormsModule,
-    ButtonModule,
     InputTextModule,
     InputMaskModule,
-    ToastModule,
-    ConfirmDialogModule,
-    SkeletonModule],
-    providers: [MessageService, ConfirmationService],
+    SelectModule,
+    ToggleSwitchModule,
+  ],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.scss',
 })
@@ -32,8 +50,8 @@ export class Usuarios {
   //Injetamos as dependências do service e messageService
   private _profileService = inject(ProfileService);
   private _companyService = inject(CompanyService);
-  private messageService = inject(MessageService);
-  private confirmationService = inject(ConfirmationService);
+  private readonly notify = inject(NotificationService);
+  private readonly confirmService = inject(ConfirmService);
 
 
   // Gerenciamento de Estado (Signals)
@@ -47,6 +65,31 @@ export class Usuarios {
   // Computed Properties
   selectedId = computed(() => this.selectedUser()?.id || null);
 
+  readonly colunas: DataTableColumn[] = [
+    { field: 'nome', header: 'Usuário' },
+    { field: 'role', header: 'Perfil' },
+    { field: 'empresa_id', header: 'Empresa' },
+    { field: 'area_juridica', header: 'Área jurídica' },
+    { field: 'status', header: 'Status' },
+    { field: 'acoes', header: 'Ações', align: 'right', width: '6rem' },
+  ];
+
+  readonly roleOptions: Opcao[] = [
+    { label: 'Administrador (ADMIN)', value: 'ADMIN' },
+    { label: 'Usuário (USER)', value: 'USER' },
+  ];
+  /** Super-Admin só aparece (desabilitado) quando o usuário editado já é Super-Admin. */
+  readonly roleOptionsSuperAdmin: Opcao[] = [
+    { label: 'Super Administrador (SUPER-ADMIN)', value: 'SUPER-ADMIN' },
+    ...this.roleOptions,
+  ];
+  readonly filtroPerfilOptions: Opcao[] = [{ label: 'Todos os perfis', value: '' }, ...this.roleOptions];
+  readonly filtroStatusOptions: Opcao[] = [
+    { label: 'Todos os status', value: '' },
+    { label: 'Ativo', value: 'ativo' },
+    { label: 'Inativo', value: 'inativo' },
+  ];
+
   // Filtros de Tela
   searchTerm = '';
   perfilFilter = '';
@@ -54,6 +97,12 @@ export class Usuarios {
 
   // Modelo de Criação
   novoProfile: CreateProfilePayload = this.gerarPerfilVazio();
+  private snapshotForm = '';
+
+  /** Formulário do modal alterado desde a abertura (protege contra descarte acidental). */
+  formAlterado(): boolean {
+    return this.modalAberto() && JSON.stringify(this.novoProfile) !== this.snapshotForm;
+  }
 
   ngOnInit() {
     this.carregarPerfis();
@@ -74,8 +123,8 @@ export class Usuarios {
         this.aplicarFiltros();
         this.loading.set(false);
       },
-      error: () => {
-        this.mostrarMensagem('error', 'Erro', 'Falha ao buscar usuários do servidor.');
+      error: (err: unknown) => {
+        this.notify.httpError(err, 'Falha ao buscar usuários do servidor.', 'Erro');
         this.loading.set(false);
       }
     });
@@ -148,7 +197,7 @@ export class Usuarios {
       },
       error: (err) => {
         console.error('Erro detalhado do Backend:', err);
-        this.mostrarMensagem('error', 'Erro no Cadastro', 'Verifique os dados ou se o e-mail/CPF já existe.');
+        this.notify.httpError(err, 'Verifique os dados ou se o e-mail/CPF já existe.', 'Erro no Cadastro');
       }
     });
   }
@@ -182,32 +231,25 @@ export class Usuarios {
         this.mostrarMensagem('success', 'Atualizado', 'Dados do usuário salvos com sucesso!');
         this.carregarPerfis();
       },
-      error: () => this.mostrarMensagem('error', 'Erro', 'Falha ao atualizar o usuário.')
+      error: (err: unknown) => this.notify.httpError(err, 'Falha ao atualizar o usuário.', 'Erro')
     });
   }
 
-  excluir(id: string) {
+  async excluir(usuario: ProfileData) {
+    const id = usuario?.id;
     if (!id) return;
+    const nome = usuario.nome;
+    const ok = await this.confirmService.confirmDelete(nome ? `o usuário ${nome}` : 'este usuário');
+    if (!ok) return;
 
-    this.confirmationService.confirm({
-      header: 'Confirmar Exclusão',
-      message: `Tem certeza que deseja remover o usuário <strong>${this.selectedUser()?.nome || 'este usuário'}</strong>? O acesso dele ao sistema será revogado imediatamente.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Sim, Remover',
-      rejectLabel: 'Cancelar',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-text p-button-secondary',
-      accept: () => {
-        this._profileService.deleteProfile(id).subscribe({
-          next: () => {
-            this.mostrarMensagem('success', 'Excluído', 'Usuário removido com sucesso.');
-            this.perfis.update(lista => lista.filter(u => u.id !== id));
-            this.aplicarFiltros();
-            this.selectedUser.set(null); // Limpa o painel lateral
-          },
-          error: () => this.mostrarMensagem('error', 'Erro', 'Não foi possível remover o usuário.')
-        });
-      }
+    this._profileService.deleteProfile(id).subscribe({
+      next: () => {
+        this.mostrarMensagem('success', 'Excluído', 'Usuário removido com sucesso.');
+        this.perfis.update(lista => lista.filter(u => u.id !== id));
+        this.aplicarFiltros();
+        if (this.selectedId() === id) this.selectedUser.set(null); // Limpa o painel lateral
+      },
+      error: (err: unknown) => this.notify.httpError(err, 'Não foi possível remover o usuário.', 'Erro')
     });
   }
 
@@ -264,6 +306,7 @@ export class Usuarios {
 
   abrirModal() {
     this.novoProfile = this.gerarPerfilVazio();
+    this.snapshotForm = JSON.stringify(this.novoProfile);
     this.modalAberto.set(true);
   }
 
@@ -271,18 +314,6 @@ export class Usuarios {
     this.modalAberto.set(false);
   }
 
-  fecharModalFora(event: MouseEvent) {
-    if ((event.target as HTMLElement).classList.contains('modal-overlay')) {
-      this.fecharModal();
-    }
-  }
-
-  iniciais(nome?: string): string {
-    if (!nome) return 'US';
-    const partes = nome.trim().split(' ');
-    if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
-    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
-  }
 
   private gerarPerfilVazio(): CreateProfilePayload {
     return {
@@ -299,7 +330,7 @@ export class Usuarios {
     };
   }
 
-  private mostrarMensagem(severidade: string, sumario: string, detalhe: string) {
-    this.messageService.add({ severity: severidade, summary: sumario, detail: detalhe });
+  private mostrarMensagem(severidade: 'success' | 'info' | 'warn' | 'error', sumario: string, detalhe: string) {
+    this.notify[severidade](detalhe, sumario);
   }
 }

@@ -1,24 +1,24 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PasswordModule } from 'primeng/password';
-import { ToastModule } from 'primeng/toast';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { AuthService } from '../../../../core/services/auth.service';
+import { AuthService } from '@core/auth/auth.service';
+import { NotificationService } from '@core/notification/notification.service';
+import { Button } from '@shared/ui/button/button';
+import { FormField } from '@shared/ui/form-field/form-field';
+import { Card } from '@shared/ui/card/card';
 
 @Component({
   selector: 'app-first-access',
   standalone: true,
   imports: [
+    Button,
+    FormField,
+    Card,
     CommonModule,
     FormsModule,
     PasswordModule,
-    ButtonModule,
-    CardModule,
-    ToastModule
   ],
   templateUrl: './first-access.html',
   styleUrls: ['./first-access.scss']
@@ -33,22 +33,22 @@ export class FirstAccess {
   // 🌟 Injetando os serviços
   private authService = inject(AuthService);
   private router = inject(Router);
-  private messageService = inject(MessageService);
+  private readonly notify = inject(NotificationService);
 
   onSubmit() {
     // 1. Validações do Front-end
     if (!this.senhaAtual || !this.novaSenha || !this.confirmarSenha) {
-      this.messageService.add({ severity: 'warn', summary: 'Atenção', detail: 'Preencha todos os campos.' });
+      this.notify.warn('Preencha todos os campos.', 'Atenção');
       return;
     }
 
     if (this.novaSenha !== this.confirmarSenha) {
-      this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'A nova senha e a confirmação não coincidem.' });
+      this.notify.error('A nova senha e a confirmação não coincidem.', 'Erro');
       return;
     }
 
     if (this.novaSenha.length < 6) {
-      this.messageService.add({ severity: 'warn', summary: 'Atenção', detail: 'A senha deve ter no mínimo 6 caracteres.' });
+      this.notify.warn('A senha deve ter no mínimo 6 caracteres.', 'Atenção');
       return;
     }
 
@@ -64,7 +64,7 @@ export class FirstAccess {
         this.isLoading = false;
 
         // Mostra o aviso de sucesso (usando a mensagem que veio do Fastify)
-        this.messageService.add({ severity: 'success', summary: 'Sucesso!', detail: response.message });
+        this.notify.success(response.message, 'Sucesso!');
 
         // 3. 🌟 O PULO DO GATO: Atualizar o estado do Front-end
         // Atualizamos o Signal para que o Guard libere o acesso ao resto do sistema
@@ -81,7 +81,7 @@ export class FirstAccess {
         
         // Pega a mensagem de erro formatada que mandamos do backend
         const errorMessage = err.error?.message || 'Ocorreu um erro ao tentar alterar a senha.';
-        this.messageService.add({ severity: 'error', summary: 'Erro', detail: errorMessage });
+        this.notify.httpError(err, errorMessage, 'Erro');
       }
     });
   }

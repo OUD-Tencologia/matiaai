@@ -1,255 +1,165 @@
 <div class="usuarios-page">
 
-  <div class="page-topbar">
-    <div>
-      <h1 class="page-title">👥 Gestão de Perfis</h1>
-      <p class="page-sub">Gerencie acessos e permissões do sistema MATIA</p>
-    </div>
-    <p-button label="Novo Usuário" icon="pi pi-plus" styleClass="btn-primary" (onClick)="abrirModal()" />
-  </div>
+  <app-page-header title="Gestão de perfis" subtitle="Gerencie acessos e permissões do sistema MATIA">
+    <app-button page-actions icon="pi pi-plus" (clicked)="abrirModal()">Novo usuário</app-button>
+  </app-page-header>
 
   <div class="filters-bar">
     <div class="search-wrap">
-      <i class="pi pi-search search-icon"></i>
-      <input pInputText type="text" placeholder="Buscar por nome ou e-mail..." class="search-input"
-        [(ngModel)]="searchTerm" (input)="aplicarFiltros()" />
+      <i class="pi pi-search search-icon" aria-hidden="true"></i>
+      <input pInputText type="search" placeholder="Buscar por nome ou e-mail..." aria-label="Buscar por nome ou e-mail"
+        class="search-input" [(ngModel)]="searchTerm" (input)="aplicarFiltros()" />
     </div>
-    <select class="filter-select" [(ngModel)]="perfilFilter" (change)="aplicarFiltros()">
-      <option value="">Todos os perfis</option>
-      <option value="ADMIN">Administrador (ADMIN)</option>
-      <option value="USER">Usuário (USER)</option>
-    </select>
-    <select class="filter-select" [(ngModel)]="statusFilter" (change)="aplicarFiltros()">
-      <option value="">Todos os status</option>
-      <option value="ativo">Ativo</option>
-      <option value="inativo">Inativo</option>
-    </select>
+    <p-select class="filter-select" [options]="filtroPerfilOptions" optionLabel="label" optionValue="value"
+      [(ngModel)]="perfilFilter" (onChange)="aplicarFiltros()" ariaLabel="Filtrar por perfil" />
+    <p-select class="filter-select" [options]="filtroStatusOptions" optionLabel="label" optionValue="value"
+      [(ngModel)]="statusFilter" (onChange)="aplicarFiltros()" ariaLabel="Filtrar por status" />
   </div>
 
   <div class="main-layout">
 
-    <div class="table-card">
-      <div class="table-header">
-        <div class="table-title">
-          <span class="dot"></span>
-          Usuários Cadastrados
-        </div>
-        <span class="table-count">{{ filteredUsers().length }} usuário{{ filteredUsers().length !== 1 ? 's' : ''
-          }}</span>
-      </div>
-      <table class="users-table">
-        <thead>
-          <tr>
-            <th>Usuário</th>
-            <th>Perfil</th>
-            <th>Empresa</th>
-            <th>Área Jurídica</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (u of filteredUsers(); track u.id) {
-          <tr [class.selected]="u.id === selectedId()" (click)="selecionarUsuario(u)">
-            <td>
-              <div class="user-cell">
-                <div class="avatar">{{ iniciais(u.nome) }}</div>
-                <div>
-                  <div class="user-name">{{ u.nome }}</div>
-                  <div class="user-email">{{ u.email }}</div>
-                </div>
-              </div>
-            </td>
-            <td><span class="badge" [class.admin]="u.role === 'ADMIN'" [class.user]="u.role === 'USER'">{{ u.role
-                }}</span></td>
-            <td class="td-muted">
-              {{ getNomeEmpresa(u.empresa_id) }}
-            </td>
-            <td class="td-muted">{{ u.area_juridica || 'Não informada' }}</td>
-            <td><span class="status-dot" [class]="u.status">{{ u.status === 'ativo' ? 'Ativo' : 'Inativo' }}</span></td>
-            <td>
-              <div class="actions-cell">
-                <button class="icon-btn" (click)="selecionarUsuario(u); $event.stopPropagation()">
-                  <i class="pi pi-pencil"></i>
-                </button>
-                <button class="icon-btn danger" (click)="excluir(u.id); $event.stopPropagation()">
-                  <i class="pi pi-trash"></i>
-                </button>
-              </div>
-            </td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+    <app-card class="table-card" title="Usuários cadastrados" padding="none">
+      <app-badge card-header-actions severity="info" size="sm">
+        {{ filteredUsers().length }} usuário{{ filteredUsers().length !== 1 ? 's' : '' }}
+      </app-badge>
 
-    <div class="detail-panel">
-      <div class="panel-header">
-        <span class="panel-title">Detalhes do Usuário</span>
-      </div>
+      <app-data-table [rows]="filteredUsers()" [columns]="colunas" [loading]="loading()" caption="Usuários cadastrados"
+        selectable [selectedKey]="selectedId()" (rowClick)="selecionarUsuario($event)"
+        emptyIcon="pi pi-users" emptyTitle="Nenhum usuário encontrado" emptyMessage="Ajuste os filtros ou cadastre um novo usuário.">
 
-      @if (!selectedUser()) {
-      <div class="empty-panel">
-        <div class="empty-icon">👤</div>
-        <p>Selecione um usuário<br>para ver os detalhes<br>e editar informações</p>
-      </div>
-      }
+        <ng-template appCell="nome" let-u>
+          <div class="user-cell">
+            <app-avatar size="sm" [name]="u.nome" [src]="u.avatar_url" />
+            <div class="user-cell__text">
+              <div class="user-name">{{ u.nome }}</div>
+              <div class="user-email">{{ u.email }}</div>
+            </div>
+          </div>
+        </ng-template>
 
-      @if (selectedUser()) {
-      <div class="panel-body">
-        <div class="panel-avatar">{{ iniciais(selectedUser()!.nome) }}</div>
-        <div class="panel-name">{{ selectedUser()!.nome }}</div>
-        <div class="panel-email">{{ selectedUser()!.email }}</div>
-        <div class="panel-status">
-          <span class="status-dot" [class]="selectedUser()!.status">
-            {{ selectedUser()!.status === 'ativo' ? 'Ativo' : 'Inativo' }}
-          </span>
-        </div>
+        <ng-template appCell="role" let-u>
+          <app-badge size="sm" [severity]="u.role === 'USER' ? 'neutral' : 'info'">{{ u.role }}</app-badge>
+        </ng-template>
 
-        <div class="panel-divider"></div>
+        <ng-template appCell="empresa_id" let-u>
+          <span class="td-muted">{{ getNomeEmpresa(u.empresa_id) }}</span>
+        </ng-template>
 
-        <div class="field-group">
-          <label class="field-label">Nome Completo</label>
-          <input pInputText type="text" class="field-input" [(ngModel)]="selectedUser()!.nome" />
-        </div>
-        <div class="field-group">
-          <label class="field-label">E-mail</label>
-          <input pInputText type="email" class="field-input" [(ngModel)]="selectedUser()!.email" />
-        </div>
+        <ng-template appCell="area_juridica" let-u>
+          <span class="td-muted">{{ u.area_juridica || 'Não informada' }}</span>
+        </ng-template>
 
-        <div class="field-group">
-          <label class="field-label">CPF</label>
-          <p-inputMask mask="999.999.999-99" [(ngModel)]="selectedUser()!.cpf" styleClass="field-input"></p-inputMask>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Telefone</label>
-          <p-inputMask mask="(99) 99999-9999" [(ngModel)]="selectedUser()!.telefone"
-            styleClass="field-input"></p-inputMask>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Data de Nascimento</label>
-          <p-inputMask mask="99/99/9999" [(ngModel)]="selectedUser()!.data_nascimento" placeholder="DD/MM/AAAA"
-            styleClass="field-input"></p-inputMask>
-        </div>
+        <ng-template appCell="status" let-u>
+          <app-badge size="sm" [severity]="u.status === 'ativo' ? 'success' : 'neutral'">
+            {{ u.status === 'ativo' ? 'Ativo' : 'Inativo' }}
+          </app-badge>
+        </ng-template>
 
-        <div class="field-group">
-          <label class="field-label">Perfil de Acesso</label>
-          <select class="field-select" [(ngModel)]="selectedUser()!.role"
-            [disabled]="selectedUser()?.role === 'SUPER-ADMIN'"
-            [style.cursor]="selectedUser()?.role === 'SUPER-ADMIN' ? 'not-allowed' : 'pointer'"
-            [style.opacity]="selectedUser()?.role === 'SUPER-ADMIN' ? '0.7' : '1'">
+        <ng-template appCell="acoes" let-u>
+          <div class="actions-cell">
+            <app-button variant="icon" size="sm" icon="pi pi-pencil" [ariaLabel]="'Editar ' + u.nome"
+              (clicked)="selecionarUsuario(u); $event.stopPropagation()" />
+            <app-button variant="icon" size="sm" icon="pi pi-trash" [ariaLabel]="'Excluir ' + u.nome"
+              (clicked)="excluir(u); $event.stopPropagation()" />
+          </div>
+        </ng-template>
 
-            <!-- Opção oculta que só aparece se for Super-Admin -->
-            @if (selectedUser()?.role === 'SUPER-ADMIN') {
-            <option value="SUPER_ADMIN">Super Administrador (SUPER_ADMIN)</option>
-            }
+        <app-button table-empty-action variant="secondary" icon="pi pi-plus" (clicked)="abrirModal()">Novo usuário</app-button>
+      </app-data-table>
+    </app-card>
 
-            <option value="ADMIN">Administrador (ADMIN)</option>
-            <option value="USER">Usuário (USER)</option>
-          </select>
+    <app-card class="detail-panel" title="Detalhes do usuário">
+      @if (selectedUser(); as user) {
+        <div class="panel-body">
+          <div class="panel-identity">
+            <app-avatar size="lg" [name]="user.nome" [src]="user.avatar_url" />
+            <div class="panel-name">{{ user.nome }}</div>
+            <div class="panel-email">{{ user.email }}</div>
+            <app-badge size="sm" [severity]="user.status === 'ativo' ? 'success' : 'neutral'">
+              {{ user.status === 'ativo' ? 'Ativo' : 'Inativo' }}
+            </app-badge>
+          </div>
 
-          @if (selectedUser()?.role === 'SUPER-ADMIN') {
-          <small style="color: #64748b; margin-top: 4px; display: block;">
-            Contas de nível Super-Admin não podem ter o perfil alterado.
-          </small>
-          }
-        </div>
-        <div class="field-group">
-          <label class="field-label">Área Jurídica</label>
-          <input pInputText type="text" class="field-input" [(ngModel)]="selectedUser()!.area_juridica"
-            placeholder="Ex: Tributário" />
-        </div>
-        <div class="field-group">
-          <label class="field-label">URL do Avatar</label>
-          <input pInputText type="text" class="field-input" [(ngModel)]="selectedUser()!.avatar_url"
-            placeholder="https://..." />
-        </div>
+          <div class="panel-divider"></div>
 
-        <div class="panel-divider"></div>
+          <app-form-field label="Nome completo" inputId="edit-nome">
+            <input pInputText id="edit-nome" type="text" [(ngModel)]="user.nome" autocomplete="off" />
+          </app-form-field>
+          <app-form-field label="E-mail" inputId="edit-email">
+            <input pInputText id="edit-email" type="email" [(ngModel)]="user.email" autocomplete="off" />
+          </app-form-field>
+          <app-form-field label="CPF" inputId="edit-cpf">
+            <p-inputmask inputId="edit-cpf" mask="999.999.999-99" [(ngModel)]="user.cpf" />
+          </app-form-field>
+          <app-form-field label="Telefone" inputId="edit-telefone">
+            <p-inputmask inputId="edit-telefone" mask="(99) 99999-9999" [(ngModel)]="user.telefone" />
+          </app-form-field>
+          <app-form-field label="Data de nascimento" inputId="edit-nascimento">
+            <p-inputmask inputId="edit-nascimento" mask="99/99/9999" placeholder="DD/MM/AAAA" [(ngModel)]="user.data_nascimento" />
+          </app-form-field>
+          <app-form-field label="Perfil de acesso" inputId="edit-role"
+            [hint]="user.role === 'SUPER-ADMIN' ? 'Contas de nível Super-Admin não podem ter o perfil alterado.' : undefined">
+            <p-select inputId="edit-role" [options]="user.role === 'SUPER-ADMIN' ? roleOptionsSuperAdmin : roleOptions"
+              optionLabel="label" optionValue="value" [(ngModel)]="user.role" [disabled]="user.role === 'SUPER-ADMIN'" />
+          </app-form-field>
+          <app-form-field label="Área jurídica" inputId="edit-area">
+            <input pInputText id="edit-area" type="text" [(ngModel)]="user.area_juridica" placeholder="Ex: Tributário" />
+          </app-form-field>
+          <app-form-field label="URL do avatar" inputId="edit-avatar">
+            <input pInputText id="edit-avatar" type="url" [(ngModel)]="user.avatar_url" placeholder="https://..." />
+          </app-form-field>
 
-        <div class="toggle-row">
-          <span class="toggle-label">Usuário Ativo</span>
-          <div class="toggle" [class.on]="selectedUser()!.status === 'ativo'" (click)="alternarStatus()">
+          <div class="panel-divider"></div>
+
+          <div class="toggle-row">
+            <label class="toggle-label" for="edit-ativo">Usuário ativo</label>
+            <p-toggleswitch inputId="edit-ativo" [ngModel]="user.status === 'ativo'" (ngModelChange)="alternarStatus()" />
+          </div>
+
+          <div class="panel-actions">
+            <app-button icon="pi pi-save" fluid (clicked)="salvarEdicao()">Salvar alterações</app-button>
+            <app-button variant="danger" icon="pi pi-trash" fluid (clicked)="excluir(user)">Remover usuário</app-button>
           </div>
         </div>
-
-        <div class="panel-actions">
-          <p-button label="💾 Salvar Alterações" styleClass="btn-primary" [fluid]="true" (onClick)="salvarEdicao()" />
-          <p-button label="🗑 Remover Usuário" styleClass="btn-danger" [fluid]="true" [outlined]="true"
-            (onClick)="excluir(selectedUser()!.id)" />
-        </div>
-
-      </div>
+      } @else {
+        <app-empty-state icon="pi pi-user" title="Nenhum usuário selecionado"
+          message="Selecione um usuário na lista para ver os detalhes e editar as informações." />
       }
-    </div>
+    </app-card>
 
   </div>
 
-  @if (modalAberto()) {
-  <div class="modal-overlay" (click)="fecharModalFora($event)">
-    <div class="modal">
-      <div class="modal-header">
-        <span class="modal-title">Novo Usuário</span>
-        <button class="modal-close" (click)="fecharModal()">✕</button>
-      </div>
+  <app-modal [visible]="modalAberto()" (closed)="fecharModal()" title="Novo usuário" size="md" [dirty]="formAlterado()">
 
-      <div class="modal-body">
-        <div class="field-group">
-          <label class="field-label required">Nome Completo</label>
-          <input pInputText type="text" class="field-input" [(ngModel)]="novoProfile.nome"
-            placeholder="Ex: Maria Silva" />
-        </div>
-        <div class="field-group">
-          <label class="field-label required">E-mail</label>
-          <input pInputText type="email" class="field-input" [(ngModel)]="novoProfile.email"
-            placeholder="maria@matia.mt.gov.br" />
-        </div>
+    <app-form-field label="Nome completo" required inputId="novo-nome">
+      <input pInputText id="novo-nome" type="text" [(ngModel)]="novoProfile.nome" placeholder="Ex: Maria Silva" />
+    </app-form-field>
+    <app-form-field label="E-mail" required inputId="novo-email">
+      <input pInputText id="novo-email" type="email" [(ngModel)]="novoProfile.email" placeholder="maria@matia.mt.gov.br" />
+    </app-form-field>
+    <app-form-field label="CPF" required inputId="novo-cpf">
+      <p-inputmask inputId="novo-cpf" mask="999.999.999-99" [(ngModel)]="novoProfile.cpf" placeholder="000.000.000-00" />
+    </app-form-field>
+    <app-form-field label="Telefone" inputId="novo-telefone">
+      <p-inputmask inputId="novo-telefone" mask="(99) 99999-9999" [(ngModel)]="novoProfile.telefone" placeholder="(65) 99999-9999" />
+    </app-form-field>
+    <app-form-field label="Data de nascimento" required inputId="novo-nascimento">
+      <p-inputmask inputId="novo-nascimento" mask="99/99/9999" [(ngModel)]="novoProfile.data_nascimento" placeholder="DD/MM/AAAA" />
+    </app-form-field>
+    <app-form-field label="Perfil de acesso" inputId="novo-role">
+      <p-select inputId="novo-role" [options]="roleOptions" optionLabel="label" optionValue="value"
+        [(ngModel)]="novoProfile.role" appendTo="body" />
+    </app-form-field>
+    <app-form-field label="Área jurídica" inputId="novo-area">
+      <input pInputText id="novo-area" type="text" [(ngModel)]="novoProfile.area_juridica" placeholder="Ex: Trabalhista" />
+    </app-form-field>
+    <app-form-field label="Senha de acesso" required inputId="novo-senha" hint="Mínimo de 6 caracteres.">
+      <input pInputText id="novo-senha" type="password" [(ngModel)]="novoProfile.profile_password" autocomplete="new-password" />
+    </app-form-field>
 
-        <div class="field-group">
-          <label class="field-label required">CPF</label>
-          <p-inputMask mask="999.999.999-99" [(ngModel)]="novoProfile.cpf" placeholder="000.000.000-00"
-            styleClass="field-input"></p-inputMask>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Telefone</label>
-          <p-inputMask mask="(99) 99999-9999" [(ngModel)]="novoProfile.telefone" placeholder="(65) 99999-9999"
-            styleClass="field-input"></p-inputMask>
-        </div>
-        <div class="field-group">
-          <label class="field-label required">Data de Nascimento</label>
-          <p-inputMask mask="99/99/9999" [(ngModel)]="novoProfile.data_nascimento" placeholder="DD/MM/AAAA"
-            styleClass="field-input"></p-inputMask>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label">Perfil de Acesso</label>
-          <select class="field-select" [(ngModel)]="novoProfile.role">
-            <option value="ADMIN">Administrador (ADMIN)</option>
-            <option value="USER">Usuário (USER)</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label class="field-label">Área Jurídica</label>
-          <input pInputText type="text" class="field-input" [(ngModel)]="novoProfile.area_juridica"
-            placeholder="Ex: Trabalhista" />
-        </div>
-
-        <div class="field-group">
-          <label class="field-label required">Senha de Acesso</label>
-          <input pInputText type="password" class="field-input" [(ngModel)]="novoProfile.profile_password"
-            placeholder="Mínimo de 6 caracteres" />
-        </div>
-      </div>
-
-      <div class="modal-actions">
-        <p-button label="Cancelar" styleClass="btn-outline" [outlined]="true" (onClick)="fecharModal()" />
-        <p-button label="Criar Usuário" icon="pi pi-check" styleClass="btn-primary" (onClick)="salvarCadastro()" />
-      </div>
+    <div modal-footer>
+      <app-button variant="secondary" (clicked)="fecharModal()">Cancelar</app-button>
+      <app-button icon="pi pi-check" (clicked)="salvarCadastro()">Criar usuário</app-button>
     </div>
-  </div>
-  }
-
-
-  <p-toast></p-toast>
-  <p-confirmDialog [style]="{width: '450px'}"></p-confirmDialog>
+  </app-modal>
 </div>

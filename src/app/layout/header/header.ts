@@ -1,21 +1,15 @@
 import { Component, inject, Output, EventEmitter } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
 import { ToolbarModule } from 'primeng/toolbar';
-import { SkeletonModule } from 'primeng/skeleton';
-import { AvatarModule } from 'primeng/avatar';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService } from '@core/auth/auth.service';
+import { Button } from '@shared/ui/button/button';
+import { Avatar } from '@shared/ui/avatar/avatar';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
 
 @Component({
   selector: 'app-header',
-  imports: [
-    SkeletonModule, 
-    ButtonModule, 
-    ToolbarModule, 
-    AvatarModule, 
-    InputTextModule, 
-    TooltipModule],
+  imports: [Button, Avatar, Skeleton, ToolbarModule, InputTextModule, TooltipModule],
   templateUrl: './header.html',
   styleUrl: './header.scss',
 })

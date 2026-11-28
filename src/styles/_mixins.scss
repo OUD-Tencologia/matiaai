@@ -1,0 +1,45 @@
+@use 'tokens' as *;
+
+$breakpoint-tablet: 768px;
+$breakpoint-desktop: 1200px;
+
+@mixin focus-ring {
+  outline: none;
+  box-shadow: mt-shadow(focus);
+}
+
+@mixin focus-visible-ring {
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin below-tablet {
+  @media (width < #{$breakpoint-tablet}) { @content; }
+}
+
+@mixin below-desktop {
+  @media (width < #{$breakpoint-desktop}) { @content; }
+}
+
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) { @content; }
+}
+
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

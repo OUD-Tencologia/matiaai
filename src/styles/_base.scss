@@ -1,0 +1,43 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+body {
+  font-family: mt-font(body);
+  font-size: mt-text(md);
+  line-height: mt-leading(normal);
+  color: mt-color(text-default);
+  background: mt-color(bg-app);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: mt-font(display);
+  font-weight: mt-weight(semibold);
+  line-height: mt-leading(tight);
+}
+
+a {
+  color: mt-color(text-link);
+}
+
+:focus-visible {
+  @include focus-ring;
+}
+
+.visually-hidden {
+  @include visually-hidden;
+}
+
+// Movimento reduzido: desliga animações e transições globalmente.
+@include reduced-motion {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

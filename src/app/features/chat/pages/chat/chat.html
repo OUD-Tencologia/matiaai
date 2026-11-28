@@ -1,4 +1,4 @@
-<p-toast position="top-right" />
+
 
 <div class="chat-page" [class.sidebar-open]="sidebarAberta()" (dragover)="onDragOver($event)"
   (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
@@ -7,7 +7,7 @@
   @if (isDragOver()) {
   <div class="drag-overlay">
     <div class="drag-overlay-content">
-      <span class="material-symbols-outlined">upload_file</span>
+      <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
       <p>Solte o arquivo aqui</p>
     </div>
   </div>
@@ -17,32 +17,31 @@
   <div class="chat-sidebar" [class.open]="sidebarAberta()">
     <div class="sidebar-header">
       <span class="sidebar-title">Histórico</span>
-      <p-button [text]="true" styleClass="sidebar-close-btn" (onClick)="toggleSidebar()">
-        <span class="material-symbols-outlined">close</span>
-      </p-button>
+      <app-button variant="icon" class="sidebar-close-btn" icon="pi pi-times" ariaLabel="Fechar histórico" (clicked)="toggleSidebar()" />
     </div>
 
     <div class="sidebar-body">
       @if (carregandoConversas) {
       <div class="sidebar-loading">
-        <p-skeleton width="100%" height="2.5rem" styleClass="mb-2" />
-        <p-skeleton width="100%" height="2.5rem" styleClass="mb-2" />
-        <p-skeleton width="100%" height="2.5rem" styleClass="mb-2" />
+        @for (i of [1, 2, 3]; track i) {
+          <app-skeleton shape="rect" height="2.5rem" />
+        }
       </div>
       }
 
       @if (!carregandoConversas && conversas.length === 0) {
-      <p class="sidebar-empty">Nenhuma conversa anterior encontrada.</p>
+      <app-empty-state class="sidebar-empty" icon="pi pi-comments" title="Nenhuma conversa anterior"
+        message="Suas conversas aparecerão aqui." />
       }
 
       @if (!carregandoConversas && conversas.length > 0) {
       <div class="sidebar-list">
         @for (conversa of conversas; track conversa.id) {
-        <button class="sidebar-item" (click)="abrirConversa(conversa)"
-          [class.active]="conversa.id === currentConversationId()">
+        <app-card interactive padding="sm" class="sidebar-item" [selected]="conversa.id === currentConversationId()"
+          [ariaLabel]="'Abrir conversa: ' + conversa.title" (activated)="abrirConversa(conversa)">
           <span class="sidebar-item-title">{{ conversa.title }}</span>
           <span class="sidebar-item-date">{{ formatarData(conversa.last_message_at || conversa.created_at) }}</span>
-        </button>
+        </app-card>
         }
       </div>
       }
@@ -51,30 +50,27 @@
 
   <!-- ── OVERLAY DA SIDEBAR ───────────────────────── -->
   @if (sidebarAberta()) {
-  <div class="sidebar-overlay" (click)="toggleSidebar()"></div>
+  <div class="sidebar-overlay" (click)="toggleSidebar()" aria-hidden="true"></div>
   }
 
   <!-- ── TOPBAR ────────────────────────────────────── -->
   <div class="chat-topbar">
     <div class="chat-topbar-left">
-      <p-button [text]="true" styleClass="sidebar-toggle-btn" (onClick)="toggleSidebar()"
-        pTooltip="Histórico de conversas" tooltipPosition="right">
-        <span class="material-symbols-outlined">history</span>
-      </p-button>
+      <app-button variant="icon" class="sidebar-toggle-btn" icon="pi pi-history" ariaLabel="Histórico de conversas" (clicked)="toggleSidebar()" />
       <h1 class="chat-title">
-        <i class="pi pi-comments"></i>
+        <i class="pi pi-comments" aria-hidden="true"></i>
         Matia
       </h1>
     </div>
     <div class="chat-topbar-actions">
-      <p-button label="Nova Conversa" icon="pi pi-plus" styleClass="btn-new-chat" (onClick)="novaConversa()" />
+      <app-button icon="pi pi-plus" (clicked)="novaConversa()">Nova conversa</app-button>
     </div>
   </div>
 
   <!-- ── LOADING ───────────────────────────────────── -->
   @if (loading) {
   <div class="chat-loading">
-    <p-progressSpinner styleClass="gold-spinner" strokeWidth="3" />
+    <app-spinner size="lg" label="Carregando conversa" />
   </div>
   }
 
@@ -89,17 +85,17 @@
     <div class="welcome-cards">
       <div class="welcome-card">
         <div class="welcome-card-header">
-          <i class="pi pi-history"></i>
+          <i class="pi pi-history" aria-hidden="true"></i>
           <span>Recentes</span>
         </div>
         <div class="welcome-card-items">
           @for (item of recentes; track item.id) {
-          <button class="welcome-card-item" (click)="iniciarConsulta(item)">
+          <app-card interactive padding="sm" class="welcome-card-item" (activated)="iniciarConsulta(item)">
             {{ item.titulo }}
-          </button>
+          </app-card>
           }
           @if (recentes.length === 0) {
-          <span class="welcome-card-empty">Nenhuma consulta recente</span>
+          <app-empty-state icon="pi pi-inbox" title="Nenhuma consulta recente" />
           }
         </div>
       </div>
@@ -115,7 +111,7 @@
     <div class="chat-message" [class.user]="msg.role === 'user'" [class.ai]="msg.role === 'assistant'">
 
       @if (msg.role === 'assistant') {
-      <div class="msg-avatar">
+      <div class="msg-avatar" aria-hidden="true">
         <i class="pi pi-android"></i>
       </div>
       }
@@ -132,7 +128,7 @@
         @if (msg.role === 'assistant' && msg.pdf_url) {
         <div class="msg-pdf-download">
           <a [href]="msg.pdf_url" target="_blank" download class="pdf-download-btn">
-            <span class="material-symbols-outlined">picture_as_pdf</span>
+            <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
             Baixar documento
           </a>
         </div>
@@ -140,7 +136,7 @@
 
         @if (msg.role === 'assistant' && msg.sources && msg.sources.length > 0) {
         <div class="msg-sources">
-          <span class="sources-title"><i class="pi pi-book"></i> Fontes fundamentadoras:</span>
+          <span class="sources-title"><i class="pi pi-book" aria-hidden="true"></i> Fontes fundamentadoras:</span>
           <div class="sources-list">
             @for (source of msg.sources; track $index) {
             <a [href]="source.url_oficial" target="_blank" class="source-card"
@@ -160,9 +156,7 @@
       </div>
 
       @if (msg.role === 'user') {
-      <div class="msg-avatar user-avatar">
-        <i class="pi pi-user"></i>
-      </div>
+      <app-avatar class="msg-user-avatar" size="sm" [name]="usuario()?.nome ?? 'Você'" [src]="usuario()?.avatar_url" />
       }
     </div>
     }
@@ -170,18 +164,16 @@
     <!-- Skeleton de espera -->
     @if (enviando) {
     <div class="chat-message ai">
-      <div class="msg-avatar">
+      <div class="msg-avatar" aria-hidden="true">
         <i class="pi pi-android"></i>
       </div>
       <div class="msg-content-wrapper">
         <div class="msg-bubble waiting-bubble">
-          <div class="waiting-text">
-            <i class="pi pi-spin pi-spinner"></i>
+          <div class="waiting-text" role="status">
+            <app-spinner size="sm" [label]="mensagemEspera()" />
             {{ mensagemEspera() }}
           </div>
-          <p-skeleton width="100%" height="0.8rem" styleClass="mb-2 mt-2" />
-          <p-skeleton width="85%" height="0.8rem" styleClass="mb-2" />
-          <p-skeleton width="60%" height="0.8rem" />
+          <app-skeleton class="waiting-skeleton" [lines]="3" />
         </div>
       </div>
     </div>
@@ -199,17 +191,15 @@
       @for (doc of documentosAnexados(); track doc.filename) {
       <div class="attachment-chip" [class.completo]="doc.status === 'completo'"
         [class.enviando]="doc.status === 'enviando'" [class.erro]="doc.status === 'erro'">
-        <span class="material-symbols-outlined attachment-icon">
+        <span class="material-symbols-outlined attachment-icon" aria-hidden="true">
           {{ doc.status === 'completo' ? 'check_circle' : doc.status === 'erro' ? 'error' : 'upload' }}
         </span>
         <span class="attachment-name">{{ doc.filename }}</span>
         @if (doc.status === 'completo') {
-        <button class="attachment-remove" (click)="removerDocumento(doc)">
-          <span class="material-symbols-outlined">close</span>
-        </button>
+        <app-button variant="icon" size="sm" class="attachment-remove" icon="pi pi-times" [ariaLabel]="'Remover ' + doc.filename" (clicked)="removerDocumento(doc)" />
         }
         @if (doc.status === 'enviando') {
-        <p-progressSpinner styleClass="chip-spinner" strokeWidth="4" [style]="{ width: '14px', height: '14px' }" />
+        <app-spinner size="sm" [label]="'Enviando ' + doc.filename" />
         }
       </div>
       }
@@ -220,40 +210,29 @@
       <!-- Input de arquivo oculto -->
       <input #fileInput type="file" hidden accept=".pdf,.txt,.png,.jpg,.jpeg" (change)="onArquivoSelecionado($event)" />
 
-      <input pInputText type="text"
+      <input pInputText type="text" aria-label="Pergunta para o Matia"
         [placeholder]="temDocumentosCompletos ? 'Pergunte sobre o documento...' : 'Digite sua pergunta jurídica...'"
         class="chat-input" [(ngModel)]="pergunta" (keyup.enter)="enviarPergunta()"
         [disabled]="enviando || uploadEmAndamento()" />
 
       <div class="chat-input-actions">
         <!-- Botão de áudio -->
-        <p-button [text]="true" styleClass="input-action-btn" [class.is-recording]="audioService.isRecording()"
-          [pTooltip]="audioService.isRecording() ? 'Parar Gravação' : 'Gravar Áudio'" tooltipPosition="top"
-          (onClick)="toggleRecording()">
-          <span class="material-symbols-outlined" [class.text-red-500]="audioService.isRecording()">
-            {{ audioService.isRecording() ? 'stop_circle' : 'mic' }}
-          </span>
-        </p-button>
+        <app-button variant="icon" class="input-action-btn" [class.is-recording]="audioService.isRecording()"
+          [icon]="audioService.isRecording() ? 'pi pi-stop-circle' : 'pi pi-microphone'"
+          [ariaLabel]="audioService.isRecording() ? 'Parar gravação' : 'Gravar áudio'" (clicked)="toggleRecording()" />
 
         <!-- Botão de anexar -->
-        <p-button [text]="true" styleClass="input-action-btn"
-          [pTooltip]="uploadEmAndamento() ? 'Enviando documento...' : 'Arrastar ou anexar documento'"
-          tooltipPosition="top" (onClick)="abrirSeletorArquivo()" [disabled]="uploadEmAndamento()">
-          <span class="material-symbols-outlined">attach_file</span>
-        </p-button>
+        <app-button variant="icon" class="input-action-btn" icon="pi pi-paperclip" [disabled]="uploadEmAndamento()"
+          [ariaLabel]="uploadEmAndamento() ? 'Enviando documento...' : 'Arrastar ou anexar documento'" (clicked)="abrirSeletorArquivo()" />
 
         <!-- Botão enviar -->
-        <p-button styleClass="input-send-btn" (click)="enviarPergunta()"
-          [disabled]="!pergunta.trim() || enviando || uploadEmAndamento()" pTooltip="Enviar" tooltipPosition="top">
-          <span class="material-symbols-outlined">send</span>
-        </p-button>
+        <app-button class="input-send-btn" icon="pi pi-send" ariaLabel="Enviar" [disabled]="!pergunta.trim() || enviando || uploadEmAndamento()" (clicked)="enviarPergunta()" />
       </div>
     </div>
 
     <div class="chat-input-hint">
       Suporte a texto e PDF &nbsp;|&nbsp; Máx. 50MB por arquivo
-      <span class="drag-hint"><span class="material-symbols-outlined"
-          style="font-size: 14px; vertical-align: middle;">upload_file</span> Arraste um arquivo para enviar</span>
+      <span class="drag-hint"><span class="material-symbols-outlined drag-hint__icon" aria-hidden="true">upload_file</span> Arraste um arquivo para enviar</span>
     </div>
   </div>
 

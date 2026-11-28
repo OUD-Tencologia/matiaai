@@ -1,0 +1,33 @@
+<ng-template #content>
+  @if (title()) {
+    <div class="app-card__header">
+      <div class="app-card__heading">
+        <h3 class="app-card__title" [attr.title]="title()">{{ title() }}</h3>
+        @if (subtitle()) {
+          <p class="app-card__subtitle">{{ subtitle() }}</p>
+        }
+      </div>
+      <ng-content select="[card-header-actions]" />
+    </div>
+  }
+  <div class="app-card__body"><ng-content /></div>
+  <div class="app-card__footer"><ng-content select="[card-footer]" /></div>
+</ng-template>
+
+@if (interactive()) {
+  <button
+    type="button"
+    class="app-card app-card--interactive"
+    [class]="'app-card--pad-' + padding()"
+    [class.app-card--selected]="selected()"
+    [attr.aria-current]="selected() ? 'true' : null"
+    [attr.aria-label]="ariaLabel() ?? null"
+    (click)="activated.emit($event)"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+  </button>
+} @else {
+  <div class="app-card" [class]="'app-card--pad-' + padding()">
+    <ng-container [ngTemplateOutlet]="content" />
+  </div>
+}

@@ -1,0 +1,63 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+:host {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.app-badge {
+  @include truncate;
+
+  display: inline-block;
+  max-width: 100%;
+  font-weight: mt-weight(semibold);
+  line-height: mt-leading(normal);
+  border-radius: mt-radius(full);
+}
+
+// Ícones dentro do badge acompanham o tamanho do texto
+.app-badge ::ng-deep .pi {
+  font-size: inherit;
+  vertical-align: baseline;
+}
+
+.app-badge--sm {
+  padding: 0 mt-space(2);
+  font-size: mt-text('2xs');
+}
+
+.app-badge--md {
+  padding: mt-space(1) mt-space(3);
+  font-size: mt-text(xs);
+}
+
+.app-badge--success {
+  color: mt-color(success-800);
+  background: mt-color(success-100);
+}
+
+.app-badge--warn {
+  color: mt-color(warn-800);
+  background: mt-color(warn-100);
+}
+
+.app-badge--danger {
+  color: mt-color(danger-800);
+  background: mt-color(danger-100);
+}
+
+.app-badge--info {
+  color: mt-color(info-800);
+  background: mt-color(info-100);
+}
+
+.app-badge--accent {
+  color: mt-color(accent-800);
+  background: mt-color(accent-100);
+}
+
+.app-badge--neutral {
+  color: mt-color(neutral-700);
+  background: mt-color(neutral-100);
+}

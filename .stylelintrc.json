@@ -1,0 +1,21 @@
+{
+  "extends": ["stylelint-config-standard-scss"],
+  "ignoreFiles": ["src/app/core/theme/**", "dist/**", "node_modules/**"],
+  "defaultSeverity": "error",
+  "rules": {
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla"],
+    "declaration-property-value-disallowed-list": {
+      "font-size": ["/^\\d+(\\.\\d+)?(px|rem|em|pt)$/"],
+      "box-shadow": ["/\\d+px/"],
+      "border-radius": ["/^\\d+(\\.\\d+)?(px|rem|em|%)$/"],
+      "z-index": ["/^-?\\d+$/"]
+    },
+    "selector-class-pattern": null,
+    "scss/at-import-partial-extension": null,
+    "scss/dollar-variable-pattern": null,
+    "no-descending-specificity": null,
+    "selector-pseudo-element-no-unknown": [true, { "ignorePseudoElements": ["ng-deep"] }]
+  }
+}

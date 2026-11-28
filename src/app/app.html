@@ -1,3 +1,23 @@
-<router-outlet></router-outlet>
+<router-outlet />
 
-<p-toast position="top-right"></p-toast>
+<!-- Único exibidor de notificações da aplicação (spec 002 — FR-002) -->
+<p-toast position="top-right" (onClose)="onToastClose($event.message)" />
+
+<!-- Único diálogo de confirmação da aplicação (spec 002 — FR-008), acionado pelo ConfirmService -->
+<p-confirmdialog styleClass="app-confirm-dialog">
+  <ng-template #headless let-confirmation let-onAccept="onAccept" let-onReject="onReject">
+    <div class="app-confirm" [class.app-confirm--danger]="confirm.isDanger(confirmation)">
+      <div class="app-confirm__header">
+        <i [class]="confirmation.icon" class="app-confirm__icon" aria-hidden="true"></i>
+        <h2 class="app-confirm__title">{{ confirmation.header }}</h2>
+      </div>
+      <p class="app-confirm__message">{{ confirmation.message }}</p>
+      <div class="app-confirm__actions">
+        <app-button variant="text" (clicked)="onReject()">{{ confirmation.rejectLabel }}</app-button>
+        <app-button [variant]="confirm.isDanger(confirmation) ? 'danger' : 'primary'" (clicked)="onAccept()">
+          {{ confirmation.acceptLabel }}
+        </app-button>
+      </div>
+    </div>
+  </ng-template>
+</p-confirmdialog>

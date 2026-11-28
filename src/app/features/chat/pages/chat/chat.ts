@@ -1,24 +1,25 @@
 import { Component, OnInit, ViewChild, ElementRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { ButtonModule } from 'primeng/button';
-import { SkeletonModule } from 'primeng/skeleton';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { BadgeModule } from 'primeng/badge';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { ChatService } from '../../data/chat.service';
+import { DocumentService } from '../../data/document.service';
+import { ConversationService } from '../../data/conversation.service';
+import { AudioRecordingService } from '../../data/audio-recording.service';
+import { MarkdownPipe } from '@shared/pipes/markdown-pipe';
+import { NotificationService } from '@core/notification/notification.service';
 
-import { ChatService } from '../../../../core/services/chat-service';
-import { DocumentService } from '../../../../core/services/document-service';
-import { ConversationService } from '../../../../core/services/conversation-service';
-import { AudioRecordingService } from '../../../../core/services/audio-recording-service';
-import { MarkdownPipe } from '../../../../shared/pipes/markdown-pipe';
-
-import { ChatMessage, ChatResponse } from '../../../../shared/models/chat.models';
-import { DocumentAttachment } from '../../../../shared/models/document.models';
-import { Conversation } from '../../../../shared/models/conversation.models';
+import { ChatMessage, ChatResponse } from '../../data/chat.models';
+import { DocumentAttachment } from '../../data/document.models';
+import { Conversation } from '../../data/conversation.models';
+import { Button } from '@shared/ui/button/button';
+import { Card } from '@shared/ui/card/card';
+import { Avatar } from '@shared/ui/avatar/avatar';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { Spinner } from '@shared/ui/spinner/spinner';
+import { EmptyState } from '@shared/ui/empty-state/empty-state';
+import { AuthService } from '@core/auth/auth.service';
 
 interface ConsultaItem {
   id: number;
@@ -46,18 +47,18 @@ const MENSAGENS_ESPERA = [
 @Component({
   selector: 'app-chat',
   imports: [
+    Button,
+    Card,
+    Avatar,
+    Skeleton,
+    Spinner,
+    EmptyState,
     CommonModule,
     FormsModule,
-    ButtonModule,
     InputTextModule,
-    SkeletonModule,
     TooltipModule,
-    ProgressSpinnerModule,
-    BadgeModule,
-    ToastModule,
     MarkdownPipe,
   ],
-  providers: [MessageService],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
 })
@@ -69,8 +70,10 @@ export class Chat implements OnInit {
   private chatService = inject(ChatService);
   private documentService = inject(DocumentService);
   private conversationService = inject(ConversationService);
-  private messageService = inject(MessageService);
+  private readonly notify = inject(NotificationService);
   public audioService = inject(AudioRecordingService);
+  /** Usuário logado (avatar nas mensagens enviadas). */
+  protected readonly usuario = inject(AuthService).currentUser;
 
   loading = true;
   chatIniciado = false;
@@ -223,22 +226,12 @@ export class Chat implements OnInit {
     const tamanhoMaximo = 50 * 1024 * 1024; // 50MB
 
     if (!tiposPermitidos.includes(file.type)) {
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Formato inválido',
-        detail: 'Apenas arquivos PDF, TXT, PNG e JPG são suportados.',
-        life: 4000,
-      });
+      this.notify.error('Apenas arquivos PDF, TXT, PNG e JPG são suportados.', 'Formato inválido');
       return;
     }
 
     if (file.size > tamanhoMaximo) {
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Arquivo muito grande',
-        detail: 'O arquivo deve ter no máximo 50MB.',
-        life: 4000,
-      });
+      this.notify.error('O arquivo deve ter no máximo 50MB.', 'Arquivo muito grande');
       return;
     }
 
@@ -277,14 +270,9 @@ export class Chat implements OnInit {
         this.uploadEmAndamento.set(false);
         this.chatIniciado = true;
 
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Documento enviado',
-          detail: `"${file.name}" foi indexado com sucesso!`,
-          life: 3000,
-        });
+        this.notify.success(`"${file.name}" foi indexado com sucesso!`, 'Documento enviado');
       },
-      error: () => {
+      error: (err: unknown) => {
         this.documentosAnexados.update(docs =>
           docs.map(d =>
             d.filename === file.name && d.status === 'enviando'
@@ -294,12 +282,7 @@ export class Chat implements OnInit {
         );
         this.uploadEmAndamento.set(false);
 
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erro no upload',
-          detail: `Não foi possível enviar "${file.name}". Tente novamente.`,
-          life: 5000,
-        });
+        this.notify.httpError(err, `Não foi possível enviar "${file.name}". Tente novamente.`, 'Erro no upload');
       }
     });
   }
@@ -381,7 +364,7 @@ export class Chat implements OnInit {
           this.enviando = false;
           this.scrollParaBaixo();
         },
-        error: () => {
+        error: (err: unknown) => {
           this.mensagens.push({
             role: 'assistant',
             content: 'Desculpe, tive um problema ao consultar o documento. Pode tentar novamente?',
@@ -390,12 +373,7 @@ export class Chat implements OnInit {
           this.pararMensagensEspera();
           this.enviando = false;
           this.scrollParaBaixo();
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Erro na consulta',
-            detail: 'Não foi possível processar sua pergunta sobre o documento.',
-            life: 4000,
-          });
+          this.notify.httpError(err, 'Não foi possível processar sua pergunta sobre o documento.', 'Erro na consulta');
         }
       });
     } else {
@@ -414,7 +392,7 @@ export class Chat implements OnInit {
           this.enviando = false;
           this.scrollParaBaixo();
         },
-        error: () => {
+        error: (err: unknown) => {
           this.mensagens.push({
             role: 'assistant',
             content: 'Desculpe, tive um problema técnico ao acessar a base jurídica. Pode repetir?',
@@ -423,12 +401,7 @@ export class Chat implements OnInit {
           this.pararMensagensEspera();
           this.enviando = false;
           this.scrollParaBaixo();
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Erro na consulta',
-            detail: 'Não foi possível acessar a base jurídica. Tente novamente.',
-            life: 4000,
-          });
+          this.notify.httpError(err, 'Não foi possível acessar a base jurídica. Tente novamente.', 'Erro na consulta');
         }
       });
     }

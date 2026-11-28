@@ -1,344 +1,216 @@
 <div class="perfil-page">
 
-  <p-toast position="top-right"></p-toast>
-
-  <div class="page-topbar">
-    <div>
-      <h1 class="page-title">👤 Meu Perfil</h1>
-      <p class="page-sub">Gerencie seus dados pessoais, senha e permissões de acesso</p>
-    </div>
-  </div>
+  <app-page-header title="Meu perfil" subtitle="Gerencie seus dados pessoais, senha e permissões de acesso" />
 
   <div class="page-layout">
 
-    <div class="profile-col">
-      <div class="profile-card">
-        <div class="profile-cover"></div>
-        <div class="profile-avatar-wrap">
-          <div class="profile-avatar">{{ userProfile?.nome?.substring(0, 2) | uppercase }}</div>
-        </div>
-        <div class="profile-info">
-          <div class="profile-name">{{ userProfile?.nome || 'Carregando...' }}</div>
-          <div class="profile-email">{{ userProfile?.email || '...' }}</div>
-          <div class="profile-badge">⭐ {{ userProfile?.role || 'Usuário' }}</div>
-
-          <div class="profile-stats">
-            <div class="profile-stat">
-              <div class="stat-val">{{ (userProfile?.total_consultas || 0) | number:'1.0-0' }}</div>
-              <div class="stat-lbl">Consultas</div>
-            </div>
-            <div class="profile-stat">
-              <div class="stat-val">{{ diasAtivo }}</div>
-              <div class="stat-lbl">Dias ativo</div>
-            </div>
-            <div class="profile-stat">
-              <div class="stat-val">{{ (userProfile?.total_tokens || 0) | number:'1.0-0' }}</div>
-              <div class="stat-lbl">Tokens</div>
-            </div>
-            <div class="profile-stat">
-              <div class="stat-val">{{ (userProfile?.total_custo_brl || 0) | brlCurrency }}</div>
-              <div class="stat-lbl">Custo</div>
-            </div>
-          </div>
-
-          <div class="profile-divider"></div>
-
-          <div class="profile-meta-item">🏛 Área: <span>{{ userProfile?.area_juridica || 'Não definida' }}</span></div>
-          <div class="profile-meta-item">📅 Desde: <span>{{ (userProfile?.creation_time ?? '') | brDate }}</span></div>
-          <div class="profile-meta-item">🕐 Último acesso:
-            <span>{{ userProfile?.ultimo_acesso ? (userProfile?.ultimo_acesso | date: 'dd/MM/yyyy HH:mm') : 'Primeiro acesso' }}</span>
-          </div>
-          <div class="profile-meta-item">🔐 2FA:
-            <span [style.color]="is2FAEnabled ? '#10b981' : '#ef4444'" style="font-weight: bold;">
-              {{ is2FAEnabled ? 'Ativado' : 'Desativado' }}
-            </span>
-          </div>
-        </div>
+    <!-- RESUMO DO PERFIL -->
+    <app-card class="profile-card" padding="none">
+      <div class="profile-cover" aria-hidden="true"></div>
+      <div class="profile-avatar-wrap">
+        <app-avatar class="profile-avatar" size="lg" [name]="userProfile?.nome ?? ''" [src]="userProfile?.avatar_url" />
       </div>
-    </div>
+      <div class="profile-info">
+        <div class="profile-name">{{ userProfile?.nome || 'Carregando...' }}</div>
+        <div class="profile-email">{{ userProfile?.email || '...' }}</div>
+        <app-badge size="sm" severity="warn"><i class="pi pi-star-fill" aria-hidden="true"></i> {{ userProfile?.role || 'Usuário' }}</app-badge>
+
+        <dl class="profile-stats">
+          <div class="profile-stat">
+            <dt>Consultas</dt>
+            <dd>{{ (userProfile?.total_consultas || 0) | number:'1.0-0' }}</dd>
+          </div>
+          <div class="profile-stat">
+            <dt>Dias ativo</dt>
+            <dd>{{ diasAtivo }}</dd>
+          </div>
+          <div class="profile-stat">
+            <dt>Tokens</dt>
+            <dd>{{ (userProfile?.total_tokens || 0) | number:'1.0-0' }}</dd>
+          </div>
+          <div class="profile-stat">
+            <dt>Custo</dt>
+            <dd>{{ (userProfile?.total_custo_brl || 0) | brlCurrency }}</dd>
+          </div>
+        </dl>
+
+        <ul class="profile-meta">
+          <li><i class="pi pi-briefcase" aria-hidden="true"></i> Área: <strong>{{ userProfile?.area_juridica || 'Não definida' }}</strong></li>
+          <li><i class="pi pi-calendar" aria-hidden="true"></i> Desde: <strong>{{ (userProfile?.creation_time ?? '') | brDate }}</strong></li>
+          <li><i class="pi pi-clock" aria-hidden="true"></i> Último acesso:
+            <strong>{{ userProfile?.ultimo_acesso ? (userProfile?.ultimo_acesso | date: 'dd/MM/yyyy HH:mm') : 'Primeiro acesso' }}</strong>
+          </li>
+          <li><i class="pi pi-shield" aria-hidden="true"></i> 2FA:
+            <app-badge size="sm" [severity]="is2FAEnabled ? 'success' : 'danger'">{{ is2FAEnabled ? 'Ativado' : 'Desativado' }}</app-badge>
+          </li>
+        </ul>
+      </div>
+    </app-card>
 
     <div class="sections-col">
 
-      <div class="section-card">
-        <div class="section-header">
-          <span class="section-title">📋 Dados Pessoais</span>
-        </div>
-        <div class="section-body">
-          @if (userProfile) {
+      <!-- DADOS PESSOAIS -->
+      <app-card title="Dados pessoais">
+        @if (userProfile; as perfil) {
           <div class="form-grid">
-            <div class="field-group">
-              <label class="field-label">Nome Completo</label>
-              <input pInputText type="text" class="field-input" [(ngModel)]="userProfile.nome" />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">CPF</label>
-              <input pInputText type="text" class="field-input" [(ngModel)]="userProfile.cpf" disabled
-                style="opacity: 0.6; cursor: not-allowed;" />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">E-mail</label>
-              <input pInputText type="email" class="field-input" [(ngModel)]="userProfile.email" />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">Telefone</label>
-              <input pInputText type="tel" class="field-input" [(ngModel)]="userProfile.telefone" />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">Data de Nascimento</label>
-              <input pInputText type="date" class="field-input" [(ngModel)]="userProfile.data_nascimento" />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">Empresa Vinculada</label>
-              <input pInputText type="text" class="field-input" [value]="getNomeEmpresa(userProfile.empresa_id)"
-                disabled
-                style="opacity: 0.8; cursor: not-allowed; background-color: #f8f9fa; font-weight: bold; color: #00296b;" />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">Área Jurídica</label>
-              <select class="field-select" [(ngModel)]="userProfile.area_juridica">
-                <option value="Todas as áreas">Todas as áreas</option>
-                <option value="Tributário">Tributário</option>
-                <option value="Trabalhista">Trabalhista</option>
-                <option value="Civil">Civil</option>
-                <option value="Administrativo">Administrativo</option>
-                <option value="Penal">Penal</option>
-              </select>
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">Nível de Acesso</label>
-              <input pInputText type="text" class="field-input" [value]="userProfile.role" disabled
-                style="opacity: 0.6; cursor: not-allowed;" />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">Status da Conta</label>
-              <input pInputText type="text" class="field-input" [value]="userProfile.status" disabled
-                style="opacity: 0.6; cursor: not-allowed;" />
-            </div>
+            <app-form-field label="Nome completo" inputId="perfil-nome">
+              <input pInputText id="perfil-nome" type="text" [(ngModel)]="perfil.nome" autocomplete="name" />
+            </app-form-field>
+            <app-form-field label="CPF" inputId="perfil-cpf">
+              <input pInputText id="perfil-cpf" type="text" [(ngModel)]="perfil.cpf" disabled />
+            </app-form-field>
+            <app-form-field label="E-mail" inputId="perfil-email">
+              <input pInputText id="perfil-email" type="email" [(ngModel)]="perfil.email" autocomplete="email" />
+            </app-form-field>
+            <app-form-field label="Telefone" inputId="perfil-telefone">
+              <input pInputText id="perfil-telefone" type="tel" [(ngModel)]="perfil.telefone" autocomplete="tel" />
+            </app-form-field>
+            <app-form-field label="Data de nascimento" inputId="perfil-nascimento">
+              <input pInputText id="perfil-nascimento" type="date" [(ngModel)]="perfil.data_nascimento" />
+            </app-form-field>
+            <app-form-field label="Empresa vinculada" inputId="perfil-empresa">
+              <input pInputText id="perfil-empresa" type="text" [value]="getNomeEmpresa(perfil.empresa_id)" disabled />
+            </app-form-field>
+            <app-form-field label="Área jurídica" inputId="perfil-area">
+              <p-select inputId="perfil-area" [options]="areasJuridicas" [(ngModel)]="perfil.area_juridica"
+                placeholder="Selecione" appendTo="body" />
+            </app-form-field>
+            <app-form-field label="Nível de acesso" inputId="perfil-role">
+              <input pInputText id="perfil-role" type="text" [value]="perfil.role" disabled />
+            </app-form-field>
+            <app-form-field label="Status da conta" inputId="perfil-status">
+              <input pInputText id="perfil-status" type="text" [value]="perfil.status === 'ativo' ? 'Ativa' : 'Inativa'" disabled />
+            </app-form-field>
           </div>
 
           <div class="section-actions">
-            <p-button label="Cancelar" styleClass="btn-outline" [outlined]="true"
-              (onClick)="carregarDadosDoUsuario()"></p-button>
-            <p-button label="💾 Salvar Dados" styleClass="btn-primary" (onClick)="salvarDadosPessoais()"></p-button>
+            <app-button variant="secondary" (clicked)="carregarDadosDoUsuario()">Cancelar</app-button>
+            <app-button icon="pi pi-save" (clicked)="salvarDadosPessoais()">Salvar dados</app-button>
           </div>
-          } @else {
-          <div class="loading-wrap" style="display: flex; flex-direction: column; align-items: center; padding: 3rem;">
-            <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: #00296b;"></i>
-            <span class="mt-2">Carregando perfil...</span>
-          </div>
-          }
-        </div>
-      </div>
-<div class="section-card">
-        <div class="section-header">
-          <span class="section-title">📱 Autenticação em Duas Etapas (2FA)</span>
-          <span class="section-sub">Segurança extra para sua conta</span>
-        </div>
-        <div class="section-body">
-          <!-- Card de Status Principal -->
-          <div class="form-grid"
-            style="align-items: center; display: flex; justify-content: space-between; background: #f8fafc; padding: 1.5rem; border-radius: 8px; border: 1px solid #e2e8f0;">
-            <div>
-              <h3 style="margin: 0 0 0.5rem 0; color: #00296b; font-size: 1.1rem;">Status:
-                <span [style.color]="is2FAEnabled ? '#10b981' : '#ef4444'">
-                  {{ is2FAEnabled ? 'Ativado' : 'Desativado' }}
-                </span>
-              </h3>
-              <p style="margin: 0; color: #64748b; font-size: 0.9rem; max-width: 400px; line-height: 1.4;">
-                Proteja sua conta exigindo um código do celular a cada novo login.
-              </p>
-            </div>
-            <div class="section-actions" style="margin: 0;">
-              @if (is2FAEnabled) {
-                <p-button label="Desativar 2FA" styleClass="btn-outline" [outlined]="true" (onClick)="abrirDesativar2FA()"></p-button>
-              } @else {
-                <p-button label="🛡️ Ativar 2FA" styleClass="btn-primary" (onClick)="abrirSetup2FA()"></p-button>
-              }
-            </div>
-          </div>
-
-          <!-- 🌟 NOVO: CAIXA DE ORIENTAÇÃO DINÂMICA -->
-          <div style="margin-top: 1rem;">
-            @if (!is2FAEnabled) {
-              <!-- Instruções de Ativação -->
-              <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 1rem; border-radius: 0 8px 8px 0;">
-                <h4 style="margin: 0 0 0.5rem 0; color: #1e3a8a; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;">
-                  <i class="pi pi-info-circle"></i> Como ativar o 2FA?
-                </h4>
-                <ol style="margin: 0; padding-left: 1.5rem; color: #1e40af; font-size: 0.85rem; line-height: 1.6;">
-                  <li>Baixe um aplicativo autenticador no seu celular (ex: <strong>Microsoft Authenticator</strong>, <strong>Google Authenticator</strong> ou <strong>Authy</strong>).</li>
-                  <li>Clique no botão <strong>"Ativar 2FA"</strong> acima.</li>
-                  <li>Escaneie o QR Code que aparecerá na tela usando o aplicativo.</li>
-                  <li>Digite o código de 6 dígitos gerado pelo app para confirmar a ativação.</li>
-                </ol>
-              </div>
-            } @else {
-              <!-- Mensagem de Confirmação e Uso -->
-              <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 1rem; border-radius: 0 8px 8px 0;">
-                <p style="margin: 0; color: #166534; font-size: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
-                  <i class="pi pi-check-circle" style="font-size: 1.1rem;"></i> 
-                  <span><strong>Tudo certo!</strong> No seu próximo login, basta abrir o seu aplicativo autenticador no celular e digitar o código gerado para acessar o sistema.</span>
-                </p>
-              </div>
-            }
-          </div>
-
-        </div>
-      </div>
-
-    
-
-      <div class="section-card">
-  <div class="section-header">
-    <span class="section-title">🔒 Alterar Senha</span>
-  </div>
-  <div class="section-body">
-    
-    <!-- Envolvemos sua grid num form do Angular -->
-    <form [formGroup]="passwordForm" (ngSubmit)="onSubmitPassword()">
-      <div class="form-grid">
-        
-        <!-- SENHA ATUAL -->
-        <div class="field-group span2">
-          <label class="field-label">Senha Atual</label>
-          <div class="pw-wrap">
-            <input 
-              pInputText 
-              [type]="showAtual ? 'text' : 'password'" 
-              formControlName="currentPassword"
-              class="field-input"
-              placeholder="••••••••••" 
-            />
-            <button type="button" class="pw-toggle" (click)="showAtual = !showAtual">
-              <i class="pi" [class.pi-eye]="!showAtual" [class.pi-eye-slash]="showAtual"></i>
-            </button>
-          </div>
-          <!-- Erro Senha Atual -->
-          @if (passwordForm.get('currentPassword')?.invalid && passwordForm.get('currentPassword')?.touched) {
-            <small style="color: #ef4444; font-size: 0.8rem; margin-top: 0.25rem; display: block;">
-              A senha atual é obrigatória.
-            </small>
-          }
-        </div>
-
-        <!-- NOVA SENHA -->
-        <div class="field-group">
-          <label class="field-label">Nova Senha</label>
-          <div class="pw-wrap">
-            <input 
-              pInputText 
-              [type]="showNova ? 'text' : 'password'" 
-              formControlName="newPassword"
-              class="field-input"
-              (input)="checarForca($event)" 
-            />
-            <button type="button" class="pw-toggle" (click)="showNova = !showNova">
-              <i class="pi" [class.pi-eye]="!showNova" [class.pi-eye-slash]="showNova"></i>
-            </button>
-          </div>
-          <!-- Erro Nova Senha -->
-          @if (passwordForm.get('newPassword')?.invalid && passwordForm.get('newPassword')?.touched) {
-            <small style="color: #ef4444; font-size: 0.8rem; margin-top: 0.25rem; display: block;">
-              @if (passwordForm.get('newPassword')?.hasError('required')) { A nova senha é obrigatória. }
-              @if (passwordForm.get('newPassword')?.hasError('minlength')) { Mínimo de 6 caracteres. }
-            </small>
-          }
-        </div>
-
-        <!-- CONFIRMAR NOVA SENHA -->
-        <div class="field-group">
-          <label class="field-label">Confirmar Nova Senha</label>
-          <div class="pw-wrap">
-            <input 
-              pInputText 
-              [type]="showConfirm ? 'text' : 'password'" 
-              formControlName="confirmPassword"
-              class="field-input" 
-            />
-            <button type="button" class="pw-toggle" (click)="showConfirm = !showConfirm">
-              <i class="pi" [class.pi-eye]="!showConfirm" [class.pi-eye-slash]="showConfirm"></i>
-            </button>
-          </div>
-          <!-- Erro Confirmar Senha -->
-          @if (passwordForm.get('confirmPassword')?.touched) {
-            <small style="color: #ef4444; font-size: 0.8rem; margin-top: 0.25rem; display: block;">
-              @if (passwordForm.get('confirmPassword')?.hasError('required')) { A confirmação é obrigatória. }
-              @if (passwordForm.hasError('passwordMismatch')) { As senhas não coincidem. }
-            </small>
-          }
-        </div>
-
-      </div>
-      
-      <div class="section-actions" style="margin-top: 1.5rem;">
-        <!-- Botão agora obedece ao estado do formulário -->
-        <p-button 
-          type="submit"
-          label="🔒 Alterar Senha" 
-          styleClass="btn-primary" 
-          [loading]="isChangingPassword"
-          [disabled]="passwordForm.invalid">
-        </p-button>
-      </div>
-    </form>
-    
-  </div>
-</div>
-
-  <p-dialog header="Configurar Autenticador (2FA)" [(visible)]="displayModal2FA" [modal]="true"
-    [style]="{width: '450px'}" [draggable]="false" [resizable]="false">
-    <div style="text-align: center; padding: 1rem 0;">
-      <p style="color: #64748b; margin-bottom: 1.5rem;">Escaneie o QR Code abaixo no seu App de Autenticação:</p>
-
-      <div
-        style="background: white; padding: 1rem; border-radius: 12px; display: inline-block; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 1.5rem;">
-        @if (qrCodeImage) {
-        <img [src]="qrCodeImage" alt="QR Code" style="width: 200px; height: 200px; display: block;">
         } @else {
-        <div
-          style="width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; background: #f1f5f9;">
-          <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+          <div class="loading-wrap">
+            <app-spinner size="lg" label="Carregando perfil" />
+            <span>Carregando perfil...</span>
+          </div>
+        }
+      </app-card>
+
+      <!-- 2FA -->
+      <app-card title="Autenticação em duas etapas (2FA)" subtitle="Segurança extra para sua conta">
+        <div class="twofa-status">
+          <div>
+            <p class="twofa-status__title">
+              Status:
+              <app-badge [severity]="is2FAEnabled ? 'success' : 'danger'">{{ is2FAEnabled ? 'Ativado' : 'Desativado' }}</app-badge>
+            </p>
+            <p class="twofa-status__text">Proteja sua conta exigindo um código do celular a cada novo login.</p>
+          </div>
+          @if (is2FAEnabled) {
+            <app-button variant="secondary" (clicked)="abrirDesativar2FA()">Desativar 2FA</app-button>
+          } @else {
+            <app-button icon="pi pi-shield" (clicked)="abrirSetup2FA()">Ativar 2FA</app-button>
+          }
         </div>
+
+        @if (!is2FAEnabled) {
+          <div class="callout callout--info">
+            <p class="callout__title"><i class="pi pi-info-circle" aria-hidden="true"></i> Como ativar o 2FA?</p>
+            <ol>
+              <li>Baixe um aplicativo autenticador no seu celular (ex.: <strong>Microsoft Authenticator</strong>, <strong>Google Authenticator</strong> ou <strong>Authy</strong>).</li>
+              <li>Clique no botão <strong>"Ativar 2FA"</strong> acima.</li>
+              <li>Escaneie o QR Code que aparecerá na tela usando o aplicativo.</li>
+              <li>Digite o código de 6 dígitos gerado pelo app para confirmar a ativação.</li>
+            </ol>
+          </div>
+        } @else {
+          <div class="callout callout--success">
+            <p class="callout__title"><i class="pi pi-check-circle" aria-hidden="true"></i> Tudo certo!</p>
+            <p>No seu próximo login, basta abrir o aplicativo autenticador no celular e digitar o código gerado para acessar o sistema.</p>
+          </div>
+        }
+      </app-card>
+
+      <!-- ALTERAR SENHA -->
+      <app-card title="Alterar senha">
+        <form [formGroup]="passwordForm" (ngSubmit)="onSubmitPassword()">
+          <div class="form-grid">
+            <app-form-field class="span2" label="Senha atual" required inputId="senha-atual"
+              [control]="passwordForm.controls['currentPassword']" [errorMessages]="{ required: 'A senha atual é obrigatória.' }">
+              <div class="pw-wrap">
+                <input pInputText id="senha-atual" [type]="showAtual ? 'text' : 'password'" formControlName="currentPassword"
+                  placeholder="••••••••••" autocomplete="current-password" />
+                <app-button variant="icon" size="sm" class="pw-toggle" [icon]="showAtual ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                  [ariaLabel]="showAtual ? 'Ocultar senha atual' : 'Mostrar senha atual'" (clicked)="showAtual = !showAtual" />
+              </div>
+            </app-form-field>
+
+            <app-form-field label="Nova senha" required inputId="senha-nova" [control]="passwordForm.controls['newPassword']"
+              [errorMessages]="{ required: 'A nova senha é obrigatória.', minlength: 'Mínimo de 6 caracteres.' }">
+              <div class="pw-wrap">
+                <input pInputText id="senha-nova" [type]="showNova ? 'text' : 'password'" formControlName="newPassword"
+                  (input)="checarForca($event)" autocomplete="new-password" />
+                <app-button variant="icon" size="sm" class="pw-toggle" [icon]="showNova ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                  [ariaLabel]="showNova ? 'Ocultar nova senha' : 'Mostrar nova senha'" (clicked)="showNova = !showNova" />
+              </div>
+            </app-form-field>
+
+            <app-form-field label="Confirmar nova senha" required inputId="senha-confirmar" [control]="passwordForm.controls['confirmPassword']"
+              [errorMessages]="{ required: 'A confirmação é obrigatória.', mismatch: 'As senhas não coincidem.' }">
+              <div class="pw-wrap">
+                <input pInputText id="senha-confirmar" [type]="showConfirm ? 'text' : 'password'" formControlName="confirmPassword"
+                  autocomplete="new-password" />
+                <app-button variant="icon" size="sm" class="pw-toggle" [icon]="showConfirm ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                  [ariaLabel]="showConfirm ? 'Ocultar confirmação' : 'Mostrar confirmação'" (clicked)="showConfirm = !showConfirm" />
+              </div>
+            </app-form-field>
+          </div>
+
+          <div class="section-actions">
+            <app-button type="submit" icon="pi pi-lock" [loading]="isChangingPassword" [disabled]="passwordForm.invalid">Alterar senha</app-button>
+          </div>
+        </form>
+      </app-card>
+
+    </div>
+  </div>
+
+  <app-modal [(visible)]="displayModal2FA" title="Configurar autenticador (2FA)" size="sm" [dirty]="setupOtpValue.length > 0">
+    <div class="twofa-modal">
+      <p class="twofa-modal__hint">Escaneie o QR Code abaixo no seu app de autenticação:</p>
+
+      <div class="twofa-modal__qr">
+        @if (qrCodeImage) {
+          <img [src]="qrCodeImage" alt="QR Code para configurar o autenticador" />
+        } @else {
+          <app-spinner size="lg" label="Gerando QR Code" />
         }
       </div>
 
-      <div class="field-group">
-        <label class="field-label" style="text-align: center; display: block;">Digite o código de 6 dígitos</label>
-        <div style="display: flex; justify-content: center; margin-top: 1rem;">
-          <p-inputOtp [(ngModel)]="setupOtpValue" [length]="6" [integerOnly]="true"></p-inputOtp>
-        </div>
+      <p class="twofa-modal__label" id="setup-otp-label">Digite o código de 6 dígitos</p>
+      <div class="twofa-modal__otp">
+        <p-inputOtp [(ngModel)]="setupOtpValue" [length]="6" [integerOnly]="true" />
       </div>
     </div>
-    <ng-template pTemplate="footer">
-      <p-button label="Cancelar" styleClass="p-button-text" (onClick)="displayModal2FA = false"></p-button>
-      <p-button label="Validar e Ativar" styleClass="btn-primary" [disabled]="setupOtpValue.length < 6"
-        (onClick)="confirmarAtivacao()"></p-button>
-    </ng-template>
-  </p-dialog>
+    <div modal-footer>
+      <app-button variant="text" (clicked)="displayModal2FA = false">Cancelar</app-button>
+      <app-button [disabled]="setupOtpValue.length < 6" (clicked)="confirmarAtivacao()">Validar e ativar</app-button>
+    </div>
+  </app-modal>
 
-  <p-dialog header="Desativar Segurança 2FA" [(visible)]="displayModalDisable2FA" [modal]="true"
-    [style]="{width: '400px'}" [draggable]="false" [resizable]="false">
-    <div style="text-align: center; padding: 1rem 0;">
-      <i class="pi pi-exclamation-triangle text-red-500" style="font-size: 3rem; margin-bottom: 1rem;"></i>
-      <p style="color: #64748b; margin-bottom: 1.5rem;">Para desativar, insira o código atual do seu aplicativo.</p>
-
-      <div style="display: flex; justify-content: center;">
-        <p-inputOtp [(ngModel)]="disableOtpValue" [length]="6" [integerOnly]="true"></p-inputOtp>
+  <app-modal [(visible)]="displayModalDisable2FA" title="Desativar segurança 2FA" size="sm">
+    <div class="twofa-modal">
+      <i class="pi pi-exclamation-triangle twofa-modal__warning" aria-hidden="true"></i>
+      <p class="twofa-modal__hint">Para desativar, insira o código atual do seu aplicativo.</p>
+      <div class="twofa-modal__otp">
+        <p-inputOtp [(ngModel)]="disableOtpValue" [length]="6" [integerOnly]="true" />
       </div>
     </div>
-    <ng-template pTemplate="footer">
-      <p-button label="Manter Ativado" styleClass="p-button-text" (onClick)="displayModalDisable2FA = false"></p-button>
-      <p-button label="Confirmar Desativação" styleClass="p-button-danger" [disabled]="disableOtpValue.length < 6"
-        (onClick)="confirmarDesativacao()"></p-button>
-    </ng-template>
-  </p-dialog>
+    <div modal-footer>
+      <app-button variant="text" (clicked)="displayModalDisable2FA = false">Manter ativado</app-button>
+      <app-button variant="danger" [disabled]="disableOtpValue.length < 6" (clicked)="confirmarDesativacao()">
+        Confirmar desativação
+      </app-button>
+    </div>
+  </app-modal>
 
 </div>

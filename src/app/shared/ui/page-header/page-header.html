@@ -1,0 +1,26 @@
+<header class="app-page-header">
+  <div class="app-page-header__text">
+    @if (breadcrumbs().length) {
+      <nav class="app-page-header__crumbs" aria-label="Trilha de navegação">
+        <ol>
+          @for (c of breadcrumbs(); track $index; let last = $last) {
+            <li>
+              @if (c.link && !last) {
+                <a [routerLink]="c.link">{{ c.label }}</a>
+              } @else {
+                <span [attr.aria-current]="last ? 'page' : null">{{ c.label }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </nav>
+    }
+    <h1 class="app-page-header__title" [attr.title]="title()">{{ title() }}</h1>
+    @if (subtitle()) {
+      <p class="app-page-header__subtitle">{{ subtitle() }}</p>
+    }
+  </div>
+  <div class="app-page-header__actions">
+    <ng-content select="[page-actions]" />
+  </div>
+</header>

@@ -1,0 +1,16 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+.app-spinner {
+  display: inline-flex;
+  align-items: center;
+  color: mt-primary(600);
+}
+
+.app-spinner--sm { font-size: mt-text(md); }
+.app-spinner--md { font-size: mt-text('2xl'); }
+.app-spinner--lg { font-size: mt-text('4xl'); }
+
+.app-spinner__label {
+  @include visually-hidden;
+}

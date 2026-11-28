@@ -1,0 +1,36 @@
+// Helpers de tokens — apontam SOMENTE para as variáveis CSS publicadas pelo preset do PrimeNG
+// (fonte única: src/app/core/theme/matia-tokens.ts). Nenhum valor literal aqui.
+// Uso em qualquer SCSS:  @use 'styles/tokens' as *;
+//   padding: mt-space(4);  color: mt-color(text-muted);  background: mt-primary(600);
+
+@function mt-space($key) { @return var(--p-matia-space-#{$key}); }
+
+@function mt-text($key) { @return var(--p-matia-text-size-#{$key}); }
+
+@function mt-weight($key) { @return var(--p-matia-weight-#{$key}); }
+
+@function mt-leading($key) { @return var(--p-matia-leading-#{$key}); }
+
+@function mt-font($key) { @return var(--p-matia-font-#{$key}); }
+
+@function mt-radius($key) { @return var(--p-matia-radius-#{$key}); }
+
+@function mt-shadow($key) { @return var(--p-matia-shadow-#{$key}); }
+
+@function mt-z($key) { @return var(--p-matia-z-#{$key}); }
+
+@function mt-duration($key) { @return var(--p-matia-duration-#{$key}); }
+
+@function mt-easing($key: standard) { @return var(--p-matia-easing-#{$key}); }
+
+@function mt-control-height($key) { @return var(--p-matia-control-height-#{$key}); }
+
+@function mt-modal-width($key) { @return var(--p-matia-modal-width-#{$key}); }
+
+// Cores: mt-color(text-default), mt-color(bg-app), mt-color(gold-600), mt-color(feedback-danger)...
+@function mt-color($path) { @return var(--p-matia-color-#{$path}); }
+
+// Escala primária (navy): mt-primary(50..950)
+@function mt-primary($step) { @return var(--p-primary-#{$step}); }
+
+@function mt-gradient($key) { @return var(--p-matia-gradient-#{$key}); }

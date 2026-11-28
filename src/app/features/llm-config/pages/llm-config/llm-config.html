@@ -1,181 +1,146 @@
 <div class="llm-page">
 
-  <!-- TOPBAR -->
-  <div class="page-topbar">
-    <div>
-      <h1 class="page-title">🤖 Configuração de LLMs</h1>
-      <p class="page-sub">Gerencie modelos de IA, chaves de API e controle de custos</p>
-    </div>
-    <p-button
-      label="+ Adicionar Modelo"
-      styleClass="btn-primary"
-      (onClick)="novoModelo()"/>
-  </div>
+  <app-page-header title="Configuração de LLMs" subtitle="Gerencie modelos de IA, chaves de API e controle de custos">
+    <app-button page-actions icon="pi pi-plus" (clicked)="novoModelo()">Adicionar modelo</app-button>
+  </app-page-header>
 
   <!-- RESUMO DE CUSTOS -->
   <div class="cost-bar">
     @for (card of costCards; track card.label) {
-      <div class="cost-card">
-        <div class="cost-icon" [class]="card.iconClass">{{ card.icon }}</div>
-        <div>
-          <div class="cost-label">{{ card.label }}</div>
-          <div class="cost-value">{{ card.value }}</div>
+      <app-card padding="sm">
+        <div class="cost">
+          <span class="cost-icon" [class]="'cost-icon--' + card.tone"><i [class]="card.icon" aria-hidden="true"></i></span>
+          <div>
+            <div class="cost-label">{{ card.label }}</div>
+            <div class="cost-value">{{ card.value }}</div>
+          </div>
         </div>
-      </div>
+      </app-card>
     }
   </div>
 
-  <!-- LAYOUT PRINCIPAL -->
   <div class="main-layout">
 
     <!-- LISTA DE MODELOS -->
-    <div class="models-list">
-      <div class="section-label">Modelos Configurados</div>
+    <section class="models-list" aria-labelledby="modelos-titulo">
+      <h2 class="section-label" id="modelos-titulo">Modelos configurados</h2>
 
-      @for (m of modelos; track m.id) {
-        <div class="model-card" [class.selected]="m.id === selectedId" (click)="selecionarModelo(m)">
-          <div class="model-card-top">
-            <div class="model-identity">
-              <div class="model-logo" [class]="m.logoClass">{{ m.logoText }}</div>
-              <div>
-                <div class="model-name">{{ m.nome }}</div>
-                <div class="model-provider">{{ m.provider }}</div>
+      @if (isLoading) {
+        @for (i of [1, 2]; track i) {
+          <app-card><app-skeleton [lines]="3" /></app-card>
+        }
+      } @else {
+        @for (m of modelos; track m.id) {
+          <app-card interactive [selected]="m.id === selectedId" [ariaLabel]="'Configurar ' + m.nome" (activated)="selecionarModelo(m)">
+            <div class="model-card-top">
+              <div class="model-identity">
+                <span class="model-logo" [class]="m.logoClass" aria-hidden="true">{{ m.logoText }}</span>
+                <div>
+                  <div class="model-name">{{ m.nome }}</div>
+                  <div class="model-provider">{{ m.provider }}</div>
+                </div>
+              </div>
+              <div class="model-badges">
+                @if (m.padrao) {
+                  <app-badge size="sm" severity="warn"><i class="pi pi-star-fill" aria-hidden="true"></i> Padrão</app-badge>
+                }
+                <app-badge size="sm" [severity]="m.ativo ? 'success' : 'neutral'">{{ m.ativo ? 'Ativo' : 'Inativo' }}</app-badge>
               </div>
             </div>
-            <div class="model-badges">
-              @if (m.padrao) {
-                <span class="badge badge-default">⭐ Padrão</span>
-              }
-              <span class="badge" [class]="m.ativo ? 'badge-active' : 'badge-inactive'">
-                {{ m.ativo ? '● Ativo' : '○ Inativo' }}
-              </span>
-            </div>
-          </div>
-          <div class="model-stats">
-            <div class="model-stat">
-              <div class="stat-label">Custo/1K tokens</div>
-              <div class="stat-value">{{ m.custoPorToken }}</div>
-            </div>
-            <div class="model-stat">
-              <div class="stat-label">Uso este mês</div>
-              <div class="stat-value">{{ m.usoMes }}</div>
-            </div>
-            <div class="model-stat">
-              <div class="stat-label">Custo acumulado</div>
-              <div class="stat-value">{{ m.custoAcumulado }}</div>
-            </div>
-          </div>
-        </div>
+            <dl class="model-stats">
+              <div class="model-stat">
+                <dt>Custo/1K tokens</dt>
+                <dd>{{ m.custoPorToken }}</dd>
+              </div>
+              <div class="model-stat">
+                <dt>Uso este mês</dt>
+                <dd>{{ m.usoMes }}</dd>
+              </div>
+              <div class="model-stat">
+                <dt>Custo acumulado</dt>
+                <dd>{{ m.custoAcumulado }}</dd>
+              </div>
+            </dl>
+          </app-card>
+        } @empty {
+          <app-card>
+            <app-empty-state icon="pi pi-microchip-ai" title="Nenhum modelo configurado"
+              message="Adicione um modelo de IA para começar a usar o MATIA." />
+          </app-card>
+        }
       }
-    </div>
+    </section>
 
     <!-- PAINEL DE CONFIGURAÇÃO -->
-    <div class="config-panel">
-      <div class="panel-header">
-        <div class="panel-title">{{ selectedModelo ? selectedModelo.nome : 'Configurações' }}</div>
-        <div class="panel-subtitle">{{ selectedModelo ? selectedModelo.provider + ' — Configurações do modelo' : 'Selecione um modelo' }}</div>
-      </div>
+    <app-card class="config-panel" [title]="selectedModelo ? selectedModelo.nome : 'Configurações'"
+      [subtitle]="selectedModelo ? selectedModelo.provider + ' — configurações do modelo' : 'Selecione um modelo'">
 
-      @if (!selectedModelo) {
-        <div class="empty-panel">
-          <div class="empty-icon">🤖</div>
-          <p>Selecione um modelo<br>para configurar</p>
+      @if (selectedModelo; as modelo) {
+        <div class="connection-status" [class]="'connection-status--' + connectionStatus" role="status">
+          <i [class]="connectionIcon" aria-hidden="true"></i> {{ connectionMsg }}
         </div>
-      }
 
-      @if (selectedModelo) {
-        <div class="panel-body">
-
-          <!-- STATUS CONEXÃO -->
-          <div class="connection-status" [class]="connectionStatus">
-            {{ connectionMsg }}
+        <app-form-field label="Chave de API" inputId="llm-api-key" hint="Armazenada de forma criptografada.">
+          <div class="api-key-wrap">
+            <input pInputText id="llm-api-key" [type]="showApiKey ? 'text' : 'password'" class="api-key-input"
+              [(ngModel)]="modelo.api_key" placeholder="sk-..." autocomplete="off" />
+            <app-button variant="icon" size="sm" class="api-key-toggle" [icon]="showApiKey ? 'pi pi-eye-slash' : 'pi pi-eye'"
+              [ariaLabel]="showApiKey ? 'Ocultar chave' : 'Mostrar chave'" (clicked)="showApiKey = !showApiKey" />
           </div>
+        </app-form-field>
 
-          <!-- CHAVE DE API -->
-          <div class="field-group">
-            <div class="field-label-row">
-              <label class="field-label">Chave de API</label>
-              <span class="field-hint">Criptografada</span>
-            </div>
-            <div class="api-key-wrap">
-              <!-- ✅ Ajustado para api_key -->
-              <input
-                pInputText
-                [type]="showApiKey ? 'text' : 'password'"
-                class="field-input api-key-input"
-                [(ngModel)]="selectedModelo.api_key" 
-                placeholder="sk-..."/>
-              <button class="toggle-vis" (click)="showApiKey = !showApiKey">
-                <i class="pi" [class.pi-eye]="!showApiKey" [class.pi-eye-slash]="showApiKey"></i>
-              </button>
-            </div>
-          </div>
+        <div class="panel-divider"></div>
 
-          <div class="panel-divider"></div>
-
-          <!-- TOGGLES -->
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-text">Definir como modelo padrão</div>
-              <div class="toggle-sub">Usado em todas as consultas jurídicas</div>
-            </div>
-            <div class="toggle" [class.on]="selectedModelo.padrao" (click)="selectedModelo.padrao = !selectedModelo.padrao"></div>
-          </div>
-
-          <div class="toggle-row">
-            <div>
-              <div class="toggle-text">Modelo ativo</div>
-              <div class="toggle-sub">Disponível para seleção pelos usuários</div>
-            </div>
-            <div class="toggle" [class.on]="selectedModelo.ativo" (click)="selectedModelo.ativo = !selectedModelo.ativo"></div>
-          </div>
-
-          <div class="panel-divider"></div>
-
-          <!-- LIMITE DE CUSTO -->
-          <div class="field-group">
-            <label class="field-label">Limite de custo mensal (R$)</label>
-            <!-- ✅ Ajustado para limite_custo -->
-            <input pInputText type="number" class="field-input" [(ngModel)]="selectedModelo.limite_custo" placeholder="Ex: 250"/>
-          </div>
-
-          <!-- TOKENS -->
-          <div class="field-group">
-            <label class="field-label">Máx. tokens por consulta</label>
-            <!-- ✅ Ajustado para max_tokens -->
-            <div class="slider-value">{{ selectedModelo.max_tokens.toLocaleString('pt-BR') }} tokens</div>
-            <input type="range" class="slider" min="512" max="32768" step="512" [(ngModel)]="selectedModelo.max_tokens"/>
-            <div class="slider-labels"><span>512</span><span>32.768</span></div>
-          </div>
-
-          <!-- TEMPERATURA -->
-          <div class="field-group">
-            <label class="field-label">Temperatura</label>
-            <div class="slider-value">{{ selectedModelo.temperatura.toFixed(1) }} — {{ tempLabel }}</div>
-            <input type="range" class="slider" min="0" max="2" step="0.1" [(ngModel)]="selectedModelo.temperatura"/>
-            <div class="slider-labels"><span>0 Preciso</span><span>2 Criativo</span></div>
-          </div>
-
-          <!-- AÇÕES -->
-          <div class="panel-actions">
-            <p-button
-              label="🔌 Testar Conexão"
-              styleClass="btn-success"
-              [fluid]="true"
-              (onClick)="testarConexao()"/>
-            
-            <!-- ✅ Adicionado onClick e o loading do PrimeNG -->
-            <p-button
-              label="💾 Salvar Configurações"
-              styleClass="btn-primary"
-              [fluid]="true"
-              [loading]="isSaving"
-              (onClick)="salvarChave()"/>
-          </div>
-
+        <div class="toggle-row">
+          <label for="llm-padrao">
+            <span class="toggle-text">Definir como modelo padrão</span>
+            <span class="toggle-sub">Usado em todas as consultas jurídicas</span>
+          </label>
+          <p-toggleswitch inputId="llm-padrao" [(ngModel)]="modelo.padrao" />
         </div>
+
+        <div class="toggle-row">
+          <label for="llm-ativo">
+            <span class="toggle-text">Modelo ativo</span>
+            <span class="toggle-sub">Disponível para seleção pelos usuários</span>
+          </label>
+          <p-toggleswitch inputId="llm-ativo" [(ngModel)]="modelo.ativo" />
+        </div>
+
+        <div class="panel-divider"></div>
+
+        <app-form-field label="Limite de custo mensal" inputId="llm-limite">
+          <p-inputnumber inputId="llm-limite" [(ngModel)]="modelo.limite_custo" mode="currency" currency="BRL"
+            locale="pt-BR" [min]="0" placeholder="Ex: R$ 250,00" [fluid]="true" />
+        </app-form-field>
+
+        <div class="slider-field">
+          <div class="slider-head">
+            <span class="slider-label" id="llm-tokens-label">Máx. tokens por consulta</span>
+            <span class="slider-value">{{ modelo.max_tokens.toLocaleString('pt-BR') }} tokens</span>
+          </div>
+          <p-slider [(ngModel)]="modelo.max_tokens" [min]="512" [max]="32768" [step]="512" ariaLabelledBy="llm-tokens-label" />
+          <div class="slider-scale" aria-hidden="true"><span>512</span><span>32.768</span></div>
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-head">
+            <span class="slider-label" id="llm-temp-label">Temperatura</span>
+            <span class="slider-value">{{ modelo.temperatura.toFixed(1) }} — {{ tempLabel }}</span>
+          </div>
+          <p-slider [(ngModel)]="modelo.temperatura" [min]="0" [max]="2" [step]="0.1" ariaLabelledBy="llm-temp-label" />
+          <div class="slider-scale" aria-hidden="true"><span>0 Preciso</span><span>2 Criativo</span></div>
+        </div>
+
+        <div class="panel-actions">
+          <app-button variant="secondary" icon="pi pi-bolt" fluid (clicked)="testarConexao()">Testar conexão</app-button>
+          <app-button icon="pi pi-save" fluid [loading]="isSaving" (clicked)="salvarChave()">Salvar configurações</app-button>
+        </div>
+      } @else {
+        <app-empty-state icon="pi pi-sliders-h" title="Nenhum modelo selecionado"
+          message="Selecione um modelo na lista para configurar." />
       }
-    </div>
+    </app-card>
 
   </div>
 

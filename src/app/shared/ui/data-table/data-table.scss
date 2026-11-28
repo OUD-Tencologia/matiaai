@@ -1,0 +1,66 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+:host {
+  display: block;
+  overflow-x: auto;
+  background: mt-color(bg-surface);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(lg);
+}
+
+.app-table,
+:host ::ng-deep .app-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.app-table th,
+:host ::ng-deep .app-table th {
+  padding: mt-space(3) mt-space(4);
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: mt-color(bg-subtle);
+  border-bottom: 1px solid mt-color(border-default);
+}
+
+.app-table td,
+:host ::ng-deep .app-table td {
+  padding: mt-space(3) mt-space(4);
+  font-size: mt-text(sm);
+  color: mt-color(text-default);
+  border-bottom: 1px solid mt-color(border-default);
+}
+
+:host ::ng-deep .app-table tbody tr:hover td {
+  background: mt-primary(50);
+}
+
+:host ::ng-deep .app-table__row--selectable {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid mt-color(gold-400);
+    outline-offset: -3px;
+  }
+}
+
+:host ::ng-deep .app-table__row--selected td {
+  background: mt-primary(50);
+  box-shadow: inset mt-space(1) 0 0 mt-color(gold-600);
+}
+
+:host ::ng-deep .app-table__row--selected td ~ td {
+  box-shadow: none;
+}
+
+:host ::ng-deep .app-table__empty {
+  padding: 0;
+}
+
+.visually-hidden {
+  @include visually-hidden;
+}

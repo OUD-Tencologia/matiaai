@@ -1,0 +1,52 @@
+@use 'styles/tokens' as *;
+
+// Contêiner do p-confirmdialog (renderizado pelo PrimeNG, fora do encapsulamento).
+::ng-deep .app-confirm-dialog {
+  width: mt-modal-width(sm);
+  max-width: 95vw;
+  overflow: hidden;
+  background: mt-color(bg-surface);
+  border: 0;
+  border-radius: mt-radius(lg);
+  box-shadow: mt-shadow(lg);
+}
+
+.app-confirm {
+  padding: mt-space(6);
+  color: mt-color(text-default);
+}
+
+.app-confirm__header {
+  display: flex;
+  gap: mt-space(3);
+  align-items: center;
+}
+
+.app-confirm__icon {
+  font-size: mt-text(xl);
+  color: mt-primary(600);
+}
+
+.app-confirm--danger .app-confirm__icon {
+  color: mt-color(feedback-danger);
+}
+
+.app-confirm__title {
+  margin: 0;
+  font-family: mt-font(display);
+  font-size: mt-text(xl);
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+}
+
+.app-confirm__message {
+  margin: mt-space(4) 0 mt-space(6);
+  line-height: mt-leading(relaxed);
+  color: mt-color(text-muted);
+}
+
+.app-confirm__actions {
+  display: flex;
+  gap: mt-space(3);
+  justify-content: flex-end;
+}

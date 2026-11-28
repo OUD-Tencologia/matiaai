@@ -1,0 +1,39 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="onVisibleChange($event)"
+  [modal]="true"
+  [closable]="true"
+  [closeOnEscape]="dismissable()"
+  [dismissableMask]="dismissable()"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  [focusTrap]="true"
+  appendTo="body"
+  [styleClass]="'app-modal-dialog app-modal-dialog--' + size()"
+  (onHide)="onHide()"
+>
+  <ng-template #headless>
+    <div class="app-modal" [attr.aria-labelledby]="titleId">
+      <header class="app-modal__header">
+        <h2 class="app-modal__title" [id]="titleId" [attr.title]="title()">{{ title() }}</h2>
+        <app-button variant="icon" size="sm" icon="pi pi-times" ariaLabel="Fechar" (clicked)="requestClose()" />
+      </header>
+
+      <div class="app-modal__body" [attr.aria-busy]="loading() ? 'true' : null">
+        @if (loading()) {
+          <div class="app-modal__skeleton" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        }
+        <div [hidden]="loading()">
+          <ng-content />
+        </div>
+      </div>
+
+      <footer class="app-modal__footer">
+        <ng-content select="[modal-footer]" />
+      </footer>
+    </div>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,181 @@
+<div class="catalog">
+  <aside class="catalog__nav" aria-label="Seções do catálogo">
+    <h1 class="catalog__title">MATIA · Design System</h1>
+    <nav>
+      @for (s of sections; track s.id) {
+        <a class="catalog__link" [href]="'#' + s.id">{{ s.label }}</a>
+      }
+    </nav>
+  </aside>
+
+  <main class="catalog__content">
+    <section id="tokens" class="catalog__section">
+      <h2>Tokens</h2>
+      <p class="catalog__hint">Fonte única: <code>core/theme/matia-tokens.ts</code>. Use os helpers de <code>styles/_tokens.scss</code>.</p>
+      <div class="swatches">
+        @for (step of [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]; track step) {
+          <div class="swatch" [style.background]="'var(--p-primary-' + step + ')'">primary-{{ step }}</div>
+        }
+      </div>
+      <div class="swatches">
+        @for (step of [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]; track step) {
+          <div class="swatch" [style.background]="'var(--p-matia-color-gold-' + step + ')'">gold-{{ step }}</div>
+        }
+      </div>
+    </section>
+    <section id="button" class="catalog__section">
+      <h2>Botão — <code>app-button</code></h2>
+      <p class="catalog__hint">Variantes × tamanhos. <code>type="submit"</code> não emite <code>(clicked)</code>.</p>
+      @for (v of variants; track v) {
+        <div class="catalog__row">
+          <span class="catalog__row-label">{{ v }}</span>
+          @for (s of sizes; track s) {
+            <app-button [variant]="v" [size]="s" icon="pi pi-check">Salvar</app-button>
+          }
+          <app-button [variant]="v" disabled>Desabilitado</app-button>
+          <app-button [variant]="v" [loading]="demoLoading()" (clicked)="simulate()">Carregar</app-button>
+        </div>
+      }
+      <div class="catalog__row">
+        <span class="catalog__row-label">icon</span>
+        @for (s of sizes; track s) {
+          <app-button variant="icon" [size]="s" icon="pi pi-trash" ariaLabel="Excluir" />
+        }
+        <app-button variant="icon" icon="pi pi-pencil" ariaLabel="Editar" disabled />
+      </div>
+      <div class="catalog__row">
+        <span class="catalog__row-label">extras</span>
+        <app-button icon="pi pi-arrow-right" iconPos="right">Ícone à direita</app-button>
+        <app-button variant="secondary" style="width: 160px">Rótulo muito longo que será truncado</app-button>
+      </div>
+      <div class="catalog__row catalog__row--dark">
+        <span class="catalog__row-label">on-dark</span>
+        <app-button class="on-dark" variant="icon" icon="pi pi-sign-out" ariaLabel="Sair" />
+        <app-button class="on-dark" variant="text">Ação discreta</app-button>
+      </div>
+      <div class="catalog__row" style="max-width: 320px">
+        <app-button fluid>Largura total</app-button>
+      </div>
+    </section>
+    <section id="modal" class="catalog__section">
+      <h2>Modal — <code>app-modal</code></h2>
+      <p class="catalog__hint">Esc e clique fora fecham; com <code>dirty</code> pede confirmação. Foco preso e devolvido ao botão de origem.</p>
+      <div class="catalog__row">
+        @for (s of modalSizes; track s) {
+          <app-button variant="secondary" (clicked)="openSize.set(s)">Abrir {{ s }}</app-button>
+        }
+        <app-button variant="secondary" (clicked)="dirtyOpen.set(true)">Formulário com alterações</app-button>
+        <app-button variant="secondary" (clicked)="loadingOpen.set(true)">Carregando</app-button>
+      </div>
+      @for (s of modalSizes; track s) {
+        <app-modal [visible]="openSize() === s" (closed)="openSize.set(null)" [title]="'Modal ' + s" [size]="s">
+          <p>Conteúdo do modal de tamanho <strong>{{ s }}</strong>.</p>
+          <div modal-footer>
+            <app-button variant="secondary" (clicked)="openSize.set(null)">Cancelar</app-button>
+            <app-button (clicked)="openSize.set(null)">Confirmar</app-button>
+          </div>
+        </app-modal>
+      }
+      <app-modal [(visible)]="dirtyOpen" title="Editar nome" [dirty]="dirtyText().length > 0" (closed)="dirtyText.set('')">
+        <label for="catalog-dirty">Digite algo e tente fechar</label>
+        <input id="catalog-dirty" [value]="dirtyText()" (input)="dirtyText.set($any($event.target).value)" />
+        <div modal-footer>
+          <app-button (clicked)="dirtyText.set(''); dirtyOpen.set(false)">Salvar</app-button>
+        </div>
+      </app-modal>
+      <app-modal [(visible)]="loadingOpen" title="Carregando dados" loading>
+        <p>Conteúdo</p>
+      </app-modal>
+    </section>
+
+    <section id="confirm" class="catalog__section">
+      <h2>Confirmação (<code>ConfirmService</code>) e notificação (<code>NotificationService</code>)</h2>
+      <div class="catalog__row">
+        <app-button variant="secondary" (clicked)="confirmar(false)">Confirmação simples</app-button>
+        <app-button variant="danger" (clicked)="confirmar(true)">Confirmar exclusão</app-button>
+      </div>
+      <div class="catalog__row">
+        <app-button variant="text" (clicked)="notificar('success')">Sucesso</app-button>
+        <app-button variant="text" (clicked)="notificar('info')">Informação</app-button>
+        <app-button variant="text" (clicked)="notificar('warn')">Atenção</app-button>
+        <app-button variant="text" (clicked)="notificar('error')">Erro</app-button>
+      </div>
+    </section>
+    <section id="form-field" class="catalog__section">
+      <h2>Campo de formulário — <code>app-form-field</code></h2>
+      <div style="max-width: 360px">
+        <app-form-field label="E-mail" inputId="cat-email" required hint="Use o e-mail corporativo" [control]="email">
+          <input pInputText id="cat-email" [formControl]="email" />
+        </app-form-field>
+        <app-button variant="text" size="sm" (clicked)="email.markAsTouched()">Simular envio (mostra erro)</app-button>
+      </div>
+    </section>
+
+    <section id="page-header" class="catalog__section">
+      <h2>Cabeçalho de página — <code>app-page-header</code></h2>
+      <app-page-header title="Usuários" subtitle="Gerencie quem acessa o MATIA" [breadcrumbs]="[{ label: 'Administração' }, { label: 'Usuários' }]">
+        <app-button page-actions icon="pi pi-plus">Novo usuário</app-button>
+      </app-page-header>
+    </section>
+
+    <section id="card" class="catalog__section">
+      <h2>Card — <code>app-card</code></h2>
+      <div class="catalog__grid">
+        <app-card title="Consultas no mês" subtitle="Atualizado agora"><strong>1.284</strong></app-card>
+        @for (n of [1, 2, 3]; track n) {
+          <app-card interactive [selected]="selectedCard() === n" (activated)="selectedCard.set(n)" padding="sm">
+            Conversa {{ n }} — clique para selecionar
+          </app-card>
+        }
+      </div>
+    </section>
+
+    <section id="badge" class="catalog__section">
+      <h2>Etiqueta — <code>app-badge</code></h2>
+      <div class="catalog__row">
+        @for (s of severities; track s) {
+          <app-badge [severity]="s">{{ s }}</app-badge>
+          <app-badge [severity]="s" size="sm">{{ s }}</app-badge>
+        }
+      </div>
+    </section>
+
+    <section id="table" class="catalog__section">
+      <h2>Tabela — <code>app-data-table</code></h2>
+      <app-button variant="text" size="sm" (clicked)="tableLoading.set(!tableLoading())">Alternar carregando</app-button>
+      <app-data-table [rows]="tableRows" [columns]="tableColumns" [loading]="tableLoading()" caption="Usuários de exemplo">
+        <ng-template appCell="status" let-row>
+          <app-badge [severity]="row.status === 'ativo' ? 'success' : 'neutral'">{{ row.status }}</app-badge>
+        </ng-template>
+      </app-data-table>
+      <h3>Vazia</h3>
+      <app-data-table [rows]="[]" [columns]="tableColumns" emptyTitle="Nenhum usuário" emptyMessage="Cadastre o primeiro usuário.">
+        <app-button table-empty-action icon="pi pi-plus">Novo usuário</app-button>
+      </app-data-table>
+    </section>
+
+    <section id="feedback" class="catalog__section">
+      <h2>Estado vazio, esqueleto e indicador</h2>
+      <app-empty-state icon="pi pi-comments" title="Nenhuma conversa ainda" message="Faça sua primeira pergunta jurídica.">
+        <app-button empty-action icon="pi pi-plus">Nova conversa</app-button>
+      </app-empty-state>
+      <div class="catalog__grid">
+        <app-skeleton [lines]="3" />
+        <app-skeleton shape="rect" />
+        <app-skeleton shape="circle" width="48px" />
+      </div>
+      <div class="catalog__row">
+        <app-spinner size="sm" /> <app-spinner /> <app-spinner size="lg" label="Gerando documento" />
+      </div>
+    </section>
+
+    <section id="avatar" class="catalog__section">
+      <h2>Avatar — <code>app-avatar</code></h2>
+      <div class="catalog__row">
+        <app-avatar name="Ana Souza" size="sm" />
+        <app-avatar name="Carlos Silva" />
+        <app-avatar name="Beatriz Lima" size="lg" />
+      </div>
+    </section>
+  </main>
+</div>

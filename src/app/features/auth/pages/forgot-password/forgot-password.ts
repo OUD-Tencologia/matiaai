@@ -1,16 +1,19 @@
 import { Component, inject } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext'; // Importante para o campo de email
-import { AuthService } from '../../../../core/services/auth.service';
+import { AuthService } from '@core/auth/auth.service';
+import { NotificationService } from '@core/notification/notification.service';
+import { Button } from '@shared/ui/button/button';
+import { FormField } from '@shared/ui/form-field/form-field';
 
 @Component({
   selector: 'app-forgot-password',
-  imports: [ReactiveFormsModule, 
-    RouterModule, 
-    ButtonModule, 
+  imports: [
+    Button,
+    FormField,
+    ReactiveFormsModule,
+    RouterModule,
     InputTextModule
   ],
   templateUrl: './forgot-password.html',
@@ -19,7 +22,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 export class ForgotPassword {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
-  private messageService = inject(MessageService);
+  private readonly notify = inject(NotificationService);
 
   forgotForm: FormGroup;
   isLoading = false;
@@ -50,11 +53,7 @@ export class ForgotPassword {
         // Por segurança, mesmo que dê erro (ex: email não existe), 
         // muitas empresas preferem não avisar para evitar rastreamento de emails válidos.
         // Mas se quiser exibir o erro:
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erro',
-          detail: 'Não foi possível processar sua solicitação. Tente novamente mais tarde.'
-        });
+        this.notify.httpError(err, 'Não foi possível processar sua solicitação. Tente novamente mais tarde.', 'Erro');
       }
     });
   }

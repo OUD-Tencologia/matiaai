@@ -2,23 +2,20 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AuthService } from '../../../../core/services/auth.service';
+import { AuthService } from '@core/auth/auth.service';
+import { NotificationService } from '@core/notification/notification.service';
 // PrimeNG
 import { InputOtpModule } from 'primeng/inputotp';
-import { ButtonModule } from 'primeng/button';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
-
+import { Button } from '@shared/ui/button/button';
 @Component({
   selector: 'app-login-two-factor',
   standalone: true,
   imports: [
+    Button,
     CommonModule, 
     FormsModule, 
     InputOtpModule, 
-    ButtonModule, 
-    ToastModule
-  ],
+    ],
   templateUrl: './login-two-factor.html',
   styleUrl: './login-two-factor.scss',
 })
@@ -26,7 +23,7 @@ export class LoginTwoFactor implements OnInit {
   // 1. Injeções de dependência modernas
   private authService = inject(AuthService);
   private router = inject(Router);
-  private messageService = inject(MessageService);
+  private readonly notify = inject(NotificationService);
 
   // 2. Estado reativo com Signals e variáveis simples para o OTP
   otpValue: string = '';
@@ -51,18 +48,14 @@ export class LoginTwoFactor implements OnInit {
   }
     //Chama o serviço para validar o código no backend
   verifyOtp(): void {
-    if (this.otpValue.length < 6) return;
+    if (this.otpValue.length < 6 || this.isLoading()) return;
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
     this.authService.login2FA(this.otpValue).subscribe({
       next: (res) => {
-        this.messageService.add({ 
-          severity: 'success', 
-          summary: 'Acesso Autorizado', 
-          detail: 'Bem-vindo ao sistema MATIA!' 
-        });
+        this.notify.success('Bem-vindo ao sistema MATIA!', 'Acesso Autorizado');
         // Pequeno delay para o usuário ver o feedback de sucesso
         setTimeout(() => {
           this.router.navigate(['/matia/chat']);
@@ -74,11 +67,7 @@ export class LoginTwoFactor implements OnInit {
         
         const msg = err.error?.message || 'Código inválido ou expirado.';
         this.errorMessage.set(msg);
-        this.messageService.add({ 
-          severity: 'error', 
-          summary: 'Erro de Validação', 
-          detail: msg 
-        });
+        this.notify.httpError(err, msg, 'Erro de Validação');
       }
     });
   }

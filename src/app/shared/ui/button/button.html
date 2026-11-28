@@ -1,0 +1,23 @@
+<button
+  [attr.type]="type()"
+  [class]="classes()"
+  [disabled]="isDisabled()"
+  [attr.aria-busy]="loading() ? 'true' : null"
+  [attr.aria-pressed]="pressed() === undefined ? null : pressed()"
+  [attr.aria-label]="ariaLabel() ?? null"
+  [attr.title]="title()"
+  (click)="onClick($event)"
+  (mouseenter)="onMouseEnter()"
+>
+  @if (loading()) {
+    <!-- Sobreposto e centralizado: o conteúdo continua ocupando o espaço (largura estável) -->
+    <i class="pi pi-spin pi-spinner app-button__spinner" aria-hidden="true"></i>
+  }
+  @if (icon() && iconPos() === 'left') {
+    <i [class]="icon()" class="app-button__icon" aria-hidden="true"></i>
+  }
+  <span #label class="app-button__label"><ng-content /></span>
+  @if (icon() && iconPos() === 'right') {
+    <i [class]="icon()" class="app-button__icon" aria-hidden="true"></i>
+  }
+</button>

@@ -1,0 +1,90 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+// O contêiner do p-dialog é renderizado pelo PrimeNG (fora do encapsulamento deste componente).
+::ng-deep .app-modal-dialog {
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow: hidden;
+  background: mt-color(bg-surface);
+  border: 0;
+  border-radius: mt-radius(lg);
+  box-shadow: mt-shadow(lg);
+}
+
+::ng-deep .app-modal-dialog--sm { width: mt-modal-width(sm); }
+::ng-deep .app-modal-dialog--md { width: mt-modal-width(md); }
+::ng-deep .app-modal-dialog--lg { width: mt-modal-width(lg); }
+
+.app-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  color: mt-color(text-default);
+}
+
+.app-modal__header {
+  display: flex;
+  gap: mt-space(3);
+  align-items: center;
+  justify-content: space-between;
+  padding: mt-space(5) mt-space(6);
+  border-bottom: 1px solid mt-color(border-default);
+}
+
+.app-modal__title {
+  @include truncate;
+
+  margin: 0;
+  font-family: mt-font(display);
+  font-size: mt-text(xl);
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+}
+
+.app-modal__body {
+  flex: 1;
+  padding: mt-space(6);
+  overflow-y: auto;
+}
+
+.app-modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(3);
+  justify-content: flex-end;
+  padding: mt-space(4) mt-space(6);
+  background: mt-color(bg-subtle);
+  border-top: 1px solid mt-color(border-default);
+
+  &:empty {
+    display: none;
+  }
+
+  ::ng-deep [modal-footer] {
+    display: contents;
+  }
+}
+
+.app-modal__skeleton {
+  display: grid;
+  gap: mt-space(3);
+
+  span {
+    display: block;
+    height: mt-space(4);
+    background: mt-color(border-default);
+    border-radius: mt-radius(sm);
+    animation: app-modal-pulse 1.2s ease-in-out infinite;
+  }
+
+  span:last-child {
+    width: 60%;
+  }
+}
+
+@keyframes app-modal-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

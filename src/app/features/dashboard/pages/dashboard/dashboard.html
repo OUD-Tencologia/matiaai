@@ -1,123 +1,72 @@
 <div class="dashboard-page">
 
-  <!-- TOPBAR -->
-  <div class="page-topbar">
-    <div>
-      <h1 class="page-title">📊 Dashboard</h1>
-      <p class="page-sub">Visão geral do sistema MATIA — métricas e auditoria</p>
-    </div>
-    <div class="period-selector">
+  <app-page-header title="Dashboard" subtitle="Visão geral do sistema MATIA — métricas e auditoria">
+    <div page-actions class="period-selector" role="group" aria-label="Período">
       @for (p of periodos; track p.value) {
-        <button class="period-btn" [class.active]="periodoAtivo === p.value" (click)="periodoAtivo = p.value">
-          {{ p.label }}
-        </button>
+        <app-button variant="text" size="sm" [pressed]="periodoAtivo === p.value" (clicked)="periodoAtivo = p.value">{{ p.label }}</app-button>
       }
     </div>
-  </div>
+  </app-page-header>
 
   <!-- CARDS DE RESUMO -->
   <div class="summary-grid">
     @for (card of summaryCards; track card.label) {
-      <div class="summary-card">
-        <div class="card-icon" [class]="card.iconClass">{{ card.icon }}</div>
+      <app-card>
+        <span class="card-icon" [class]="'card-icon--' + card.tone"><i [class]="card.icon" aria-hidden="true"></i></span>
         <div class="card-label">{{ card.label }}</div>
         <div class="card-value">{{ card.value }}<span>{{ card.suffix }}</span></div>
         <div class="card-trend" [class]="card.trendClass">{{ card.trend }}</div>
-      </div>
+      </app-card>
     }
   </div>
 
   <!-- GRID PRINCIPAL -->
   <div class="main-grid">
-
-    <!-- CONSULTAS POR DIA -->
-    <div class="chart-card">
-      <div class="chart-card-header">
-        <div>
-          <div class="chart-card-title"><span class="dot"></span>Consultas por Dia</div>
-          <div class="chart-card-sub">Últimos 30 dias</div>
-        </div>
-      </div>
+    <app-card title="Consultas por dia" subtitle="Últimos 30 dias">
       <div class="chart-wrap">
-        <canvas id="consultasChart"></canvas>
+        <canvas id="consultasChart" role="img" aria-label="Gráfico de consultas por dia nos últimos 30 dias"></canvas>
       </div>
-    </div>
+    </app-card>
 
-    <!-- ÁREA JURÍDICA -->
-    <div class="chart-card">
-      <div class="chart-card-header">
-        <div>
-          <div class="chart-card-title"><span class="dot"></span>Por Área Jurídica</div>
-          <div class="chart-card-sub">Distribuição de consultas</div>
-        </div>
-      </div>
+    <app-card title="Por área jurídica" subtitle="Distribuição de consultas">
       <div class="chart-wrap donut-wrap">
-        <canvas id="areaChart"></canvas>
+        <canvas id="areaChart" role="img" aria-label="Distribuição de consultas por área jurídica"></canvas>
       </div>
-      <div class="area-legend">
+      <ul class="area-legend">
         @for (item of areaLegend; track item.label) {
-          <div class="legend-item">
-            <div class="legend-left">
-              <div class="legend-dot" [style.background]="item.cor"></div>
-              {{ item.label }}
+          <li>
+            <div class="legend-item">
+              <span class="legend-left"><span class="legend-dot" [style.background]="item.cor"></span>{{ item.label }}</span>
+              <span class="legend-pct">{{ item.pct }}%</span>
             </div>
-            <span class="legend-pct">{{ item.pct }}%</span>
-          </div>
-          <div class="legend-bar-wrap">
-            <div class="legend-bar" [style.width]="item.pct + '%'" [style.background]="item.cor"></div>
-          </div>
+            <div class="legend-bar-wrap">
+              <div class="legend-bar" [style.width]="item.pct + '%'" [style.background]="item.cor"></div>
+            </div>
+          </li>
         }
-      </div>
-    </div>
-
+      </ul>
+    </app-card>
   </div>
 
   <!-- GRID INFERIOR -->
   <div class="bottom-grid">
-
-    <!-- TOKENS & CUSTO -->
-    <div class="chart-card">
-      <div class="chart-card-header">
-        <div>
-          <div class="chart-card-title"><span class="dot"></span>Tokens & Custo</div>
-          <div class="chart-card-sub">Consumo mensal</div>
-        </div>
-      </div>
+    <app-card title="Tokens e custo" subtitle="Consumo mensal">
       <div class="chart-wrap">
-        <canvas id="tokensChart"></canvas>
+        <canvas id="tokensChart" role="img" aria-label="Consumo mensal de tokens e custo"></canvas>
       </div>
-    </div>
+    </app-card>
 
-    <!-- HISTÓRICO -->
-    <div class="chart-card">
-      <div class="chart-card-header">
-        <div>
-          <div class="chart-card-title"><span class="dot"></span>Histórico de Interações</div>
-          <div class="chart-card-sub">Últimas consultas realizadas</div>
-        </div>
-      </div>
-      <table class="history-table">
-        <thead>
-          <tr>
-            <th>Usuário</th>
-            <th>Área</th>
-            <th>Tokens</th>
-            <th>Data</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of historico; track item.id) {
-            <tr>
-              <td>{{ item.usuario }}</td>
-              <td><span class="badge" [class]="item.badgeClass">{{ item.area }}</span></td>
-              <td>{{ item.tokens }}</td>
-              <td class="td-muted">{{ item.data }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
+    <app-card class="history-card" title="Histórico de interações" subtitle="Últimas consultas realizadas" padding="none">
+      <app-data-table [rows]="historico" [columns]="colunasHistorico" caption="Histórico de interações"
+        emptyIcon="pi pi-history" emptyTitle="Nenhuma interação registrada">
+        <ng-template appCell="area" let-item>
+          <app-badge size="sm" [severity]="item.severity">{{ item.area }}</app-badge>
+        </ng-template>
+        <ng-template appCell="data" let-item>
+          <span class="td-muted">{{ item.data }}</span>
+        </ng-template>
+      </app-data-table>
+    </app-card>
   </div>
 
 </div>

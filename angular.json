@@ -30,11 +30,14 @@
               }
             ],
             "styles": [
+              "node_modules/primeicons/primeicons.css",
               "src/styles.scss"
             ],
             "stylePreprocessorOptions": {
-           "includePaths": ["src"]
-         }
+              "includePaths": [
+                "src"
+              ]
+            }
           },
           "configurations": {
             "production": {
@@ -97,11 +100,15 @@
               }
             ],
             "styles": [
+              "node_modules/primeicons/primeicons.css",
               "src/styles.scss"
             ],
             "stylePreprocessorOptions": {
-            "includePaths": ["src"]
-            }
+              "includePaths": [
+                "src"
+              ]
+            },
+            "karmaConfig": "karma.conf.js"
           }
         }
       }

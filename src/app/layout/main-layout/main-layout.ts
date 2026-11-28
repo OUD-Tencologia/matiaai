@@ -2,15 +2,14 @@ import { Component } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 import { RouterOutlet } from '@angular/router';
-import { Header } from '../header/header';
-import { Sidebar } from '../sidebar/sidebar';
+import { Header } from '@layout/header/header';
+import { Sidebar } from '@layout/sidebar/sidebar';
 import { DrawerModule } from 'primeng/drawer';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, Header, Sidebar, DrawerModule, ConfirmDialogModule],
+  imports: [RouterOutlet, Header, Sidebar, DrawerModule],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
 })

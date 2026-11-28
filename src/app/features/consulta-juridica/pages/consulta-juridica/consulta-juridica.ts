@@ -1,9 +1,14 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { SkeletonModule } from 'primeng/skeleton';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { Button } from '@shared/ui/button/button';
+import { PageHeader } from '@shared/ui/page-header/page-header';
+import { Card } from '@shared/ui/card/card';
+import { Badge, BadgeSeverity } from '@shared/ui/badge/badge';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { EmptyState } from '@shared/ui/empty-state/empty-state';
+import { matiaTokens as t } from '@core/theme/matia-tokens';
 
 interface Resultado {
   id: number;
@@ -34,7 +39,16 @@ interface Fonte {
 
 @Component({
   selector: 'app-consulta-juridica',
-  imports: [FormsModule, ButtonModule, InputTextModule, SkeletonModule],
+  imports: [
+    Button,
+    PageHeader,
+    Card,
+    Badge,
+    Skeleton,
+    EmptyState,
+    FormsModule,
+    InputTextModule,
+  ],
   templateUrl: './consulta-juridica.html',
   styleUrl: './consulta-juridica.scss',
 })
@@ -67,11 +81,11 @@ export class ConsultaJuridica {
   ];
 
   fontes: Fonte[] = [
-    { nome: 'Legislação Federal',        url: 'https://legislacao.presidencia.gov.br', cor: '#c9a227' },
-    { nome: 'SEFAZ/MT — Legislação',     url: 'https://www.sefaz.mt.gov.br',          cor: '#10b981' },
-    { nome: 'Leis Estaduais MT',         url: 'https://www.leisestaduais.com.br/mt',  cor: '#3b82f6' },
-    { nome: 'STJ — Jurisprudência',      url: 'https://www.stj.jus.br',               cor: '#8b5cf6' },
-    { nome: 'STF — Jurisprudência',      url: 'https://portal.stf.jus.br',            cor: '#f87171' },
+    { nome: 'Legislação Federal',        url: 'https://legislacao.presidencia.gov.br', cor: t.color.gold[700] },
+    { nome: 'SEFAZ/MT — Legislação',     url: 'https://www.sefaz.mt.gov.br',          cor: t.color.success[500] },
+    { nome: 'Leis Estaduais MT',         url: 'https://www.leisestaduais.com.br/mt',  cor: t.color.info[500] },
+    { nome: 'STJ — Jurisprudência',      url: 'https://www.stj.jus.br',               cor: t.color.accent[500] },
+    { nome: 'STF — Jurisprudência',      url: 'https://portal.stf.jus.br',            cor: t.color.danger[400] },
   ];
 
   private mockResultados: Resultado[] = [
@@ -142,10 +156,25 @@ export class ConsultaJuridica {
     this.buscar();
   }
 
+  /** Badge por área jurídica. */
+  areaSeverity(area: string): BadgeSeverity {
+    const mapa: Record<string, BadgeSeverity> = {
+      tributario: 'warn', trabalhista: 'success', civil: 'accent', administrativo: 'info', penal: 'danger',
+    };
+    return mapa[area] ?? 'neutral';
+  }
+
+  /**
+   * Destaca o termo buscado. O texto é escapado ANTES de inserir o <mark>, então conteúdo vindo
+   * da API não consegue injetar HTML (o bypass do sanitizer só confia nas tags que nós criamos).
+   */
   destacar(texto: string): SafeHtml {
-    if (!this.termoBuscado) return texto;
-    const regex = new RegExp(`(${this.termoBuscado.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-    const highlighted = texto.replace(regex, '<mark>$1</mark>');
+    const escapar = (v: string) =>
+      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const seguro = escapar(texto ?? '');
+    if (!this.termoBuscado) return this.sanitizer.bypassSecurityTrustHtml(seguro);
+    const termo = escapar(this.termoBuscado).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const highlighted = seguro.replace(new RegExp(`(${termo})`, 'gi'), '<mark>$1</mark>');
     return this.sanitizer.bypassSecurityTrustHtml(highlighted);
   }
 }

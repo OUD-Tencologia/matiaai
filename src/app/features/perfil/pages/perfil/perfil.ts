@@ -3,29 +3,33 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FormsModule, FormBuilder, FormGroup, Validators, 
   AbstractControl, ValidationErrors } from '@angular/forms';
-import { MessageService } from 'primeng/api';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { NotificationService } from '@core/notification/notification.service';
 
 
 //Imports de pipes
-import { BrDatePipe } from '../../../../shared/pipes/br-date-pipe';
-import { BrlCurrencyPipe } from '../../../../shared/pipes/brl-currency-pipe';
+import { BrDatePipe } from '@shared/pipes/br-date-pipe';
+import { BrlCurrencyPipe } from '@shared/pipes/brl-currency-pipe';
 
 // Imports dos seus Services e Models
-import { AuthService } from '../../../../core/services/auth.service';
-import { CompanyService } from '../../../../core/services/company-service';
-import { UserService } from '../../../../core/services/user.service';
-import { UserProfile, UserProfileUpdate, ActivityHistory, UserPayload} from '../../../../shared/models/user.models';
-import { Setup2FAResponse } from '../../../../shared/models/auth.models';
+import { AuthService } from '@core/auth/auth.service';
+import { CompanyLookupService as CompanyService } from '../../data/company-lookup.service';
+import { UserService } from '../../data/user.service';
+import { UserProfile, UserProfileUpdate, ActivityHistory, UserPayload} from '../../data/user.models';
+import { Setup2FAResponse } from '@core/auth/auth.models';
 
 // Imports do PrimeNG
-import { DialogModule } from 'primeng/dialog';
-import { ButtonModule } from 'primeng/button';
-import { SkeletonModule } from 'primeng/skeleton';
+import { SelectModule } from 'primeng/select';
 import { InputOtpModule } from 'primeng/inputotp';
 import { InputTextModule } from 'primeng/inputtext';
-import { ToastModule } from 'primeng/toast';
-
+import { Button } from '@shared/ui/button/button';
+import { Modal } from '@shared/ui/modal/modal';
+import { PageHeader } from '@shared/ui/page-header/page-header';
+import { Card } from '@shared/ui/card/card';
+import { Badge } from '@shared/ui/badge/badge';
+import { Avatar } from '@shared/ui/avatar/avatar';
+import { FormField } from '@shared/ui/form-field/form-field';
+import { Spinner } from '@shared/ui/spinner/spinner';
 interface Permissao {
   label: string;
   ativo: boolean;
@@ -51,18 +55,22 @@ interface Atividade {
   selector: 'app-perfil',
   standalone: true,
   imports: [
+    Button,
+    PageHeader,
+    Card,
+    Badge,
+    Avatar,
+    FormField,
+    Spinner,
+    SelectModule,
     CommonModule,
     FormsModule,
-    DialogModule,
-    ButtonModule,
+    Modal,
     InputOtpModule,
     InputTextModule,
-    ToastModule,
     BrDatePipe,
     BrlCurrencyPipe,
     ReactiveFormsModule,
-    SkeletonModule
-  
   ],
   templateUrl: './perfil.html',
   styleUrl: './perfil.scss',
@@ -74,13 +82,15 @@ export class Perfil implements OnInit {
   private fb = inject(FormBuilder);
   private userService = inject(UserService);
   private _companyService = inject(CompanyService);
-  private messageService = inject(MessageService);
+  private readonly notify = inject(NotificationService);
   private sanitizer = inject(DomSanitizer);
 
   // Variáveis de UI: Senha
   showAtual = false;
   showNova = false;
   showConfirm = false;
+  readonly areasJuridicas = ['Todas as áreas', 'Tributário', 'Trabalhista', 'Civil', 'Administrativo', 'Penal'];
+
   forca = 0;
   forcaLabel = '—';
   forcaClasse = '';
@@ -142,7 +152,7 @@ export class Perfil implements OnInit {
     },
     error: (err) => {
       console.error('Erro 400 detalhado:', err);
-      this.mostrarToast('error', 'Erro', 'Não foi possível carregar os dados.');
+      this.notify.httpError(err, 'Não foi possível carregar os dados.', 'Erro');
     }
   });
 }
@@ -173,10 +183,18 @@ export class Perfil implements OnInit {
   }
 
   // Validador que garante que a nova senha e a confirmação são iguais
+  // O erro `mismatch` fica no campo de confirmação, onde o app-form-field o exibe.
   private passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
     const password = group.get('newPassword')?.value;
-    const confirm = group.get('confirmPassword')?.value;
-    return password === confirm ? null : { passwordMismatch: true };
+    const confirm = group.get('confirmPassword');
+    if (!confirm) return null;
+    const { mismatch, ...others } = confirm.errors ?? {};
+    if (confirm.value && password !== confirm.value) {
+      confirm.setErrors({ ...others, mismatch: true });
+      return { passwordMismatch: true };
+    }
+    if (mismatch) confirm.setErrors(Object.keys(others).length ? others : null);
+    return null;
   }
 
   // Método que envia os dados para a API
@@ -199,19 +217,11 @@ export class Perfil implements OnInit {
         // Garante que os olhinhos voltem a ficar fechados
         this.showAtual = false; this.showNova = false; this.showConfirm = false;
 
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Sucesso',
-          detail: response.message || 'Senha alterada com sucesso!'
-        });
+        this.notify.success(response.message || 'Senha alterada com sucesso!', 'Sucesso');
       },
       error: (err) => {
         this.isChangingPassword = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erro',
-          detail: err.error?.message || 'Senha atual incorreta ou erro ao alterar.'
-        });
+        this.notify.httpError(err, err.error?.message || 'Senha atual incorreta ou erro ao alterar.', 'Erro');
       }
     }); 
 }
@@ -240,7 +250,7 @@ export class Perfil implements OnInit {
     },
     error: (err) => {
       this.displayModal2FA = false;
-      this.mostrarToast('error', 'Falha', 'Erro ao gerar QR Code.');
+      this.notify.httpError(err, 'Erro ao gerar QR Code.', 'Falha');
     }
   });
 }
@@ -249,8 +259,8 @@ export class Perfil implements OnInit {
       next: (data) => {
         this.atividades = data;
       },
-      error: () => {
-        this.mostrarToast('error', 'Erro', 'Não foi possível carregar o histórico.');
+      error: (err: unknown) => {
+        this.notify.httpError(err, 'Não foi possível carregar o histórico.', 'Erro');
       }
     });
   }
@@ -272,7 +282,7 @@ export class Perfil implements OnInit {
       error: (err) => {
         this.setupOtpValue = '';
         const msg = err.error?.message || 'Código inválido ou expirado.';
-        this.mostrarToast('error', 'Código Inválido', msg);
+        this.notify.httpError(err, msg, 'Código Inválido');
       }
     });
   }
@@ -298,7 +308,7 @@ export class Perfil implements OnInit {
       error: (err) => {
         this.disableOtpValue = ''; // Limpa o campo para o usuário tentar de novo
         const msg = err.error?.message || 'Código inválido ou expirado.';
-        this.mostrarToast('error', 'Erro', msg);
+        this.notify.httpError(err, msg, 'Erro');
       }
     });
   }
@@ -316,13 +326,13 @@ export class Perfil implements OnInit {
 
     if (forte) {
       this.forca = 3; this.forcaLabel = 'Forte';
-      this.forcaClasse = 'strong'; this.forcaCor = '#10b981';
+      this.forcaClasse = 'strong'; this.forcaCor = 'var(--p-matia-color-feedback-success)';
     } else if (medio) {
       this.forca = 2; this.forcaLabel = 'Médio';
-      this.forcaClasse = 'medium'; this.forcaCor = '#c9a227';
+      this.forcaClasse = 'medium'; this.forcaCor = 'var(--p-matia-color-feedback-warn)';
     } else {
       this.forca = 1; this.forcaLabel = 'Fraco';
-      this.forcaClasse = 'weak'; this.forcaCor = '#f87171';
+      this.forcaClasse = 'weak'; this.forcaCor = 'var(--p-matia-color-feedback-danger)';
     }
   }
 
@@ -353,7 +363,7 @@ export class Perfil implements OnInit {
       },
       error: (err) => {
         const msg = err.error?.message || 'Erro ao atualizar dados.';
-        this.mostrarToast('error', 'Erro', msg);
+        this.notify.httpError(err, msg, 'Erro');
       }
     });
   }
@@ -376,6 +386,6 @@ export class Perfil implements OnInit {
     return dias >= 0 ? dias : 0;
   }
   private mostrarToast(severity: 'success' | 'info' | 'warn' | 'error', summary: string, detail: string) {
-    this.messageService.add({ severity, summary, detail, life: 4000 });
+    this.notify[severity](detail, summary);
   }
 }

@@ -1,7 +1,5 @@
-<p-toast></p-toast>
-
 <div class="auth-container">
-  <p-card styleClass="auth-card">
+  <app-card class="auth-card" padding="lg">
     
     <div class="text-center mb-4">
       <h2>Bem-vindo ao Matia Legal AI!</h2>
@@ -10,69 +8,38 @@
 
     <form (ngSubmit)="onSubmit()" #firstAccessForm="ngForm" class="p-fluid">
       
-      <!-- Senha Atual -->
-      <div class="field mb-4">
-        <label for="senhaAtual" class="block mb-2 font-medium">Senha Atual</label>
-        <p-password 
-          id="senhaAtual" 
-          name="senhaAtual" 
-          [(ngModel)]="senhaAtual" 
-          [toggleMask]="true" 
-          [feedback]="false"
-          placeholder="Digite a senha temporária"
-          required>
-        </p-password>
-      </div>
+      <app-form-field label="Senha atual" required inputId="senhaAtual" [control]="senhaAtualCtrl.control">
+        <p-password inputId="senhaAtual" name="senhaAtual" [(ngModel)]="senhaAtual" #senhaAtualCtrl="ngModel"
+          [toggleMask]="true" [feedback]="false" placeholder="Digite a senha temporária" required [fluid]="true"
+          autocomplete="current-password" />
+      </app-form-field>
 
-      <!-- Nova Senha -->
-      <div class="field mb-4">
-        <label for="novaSenha" class="block mb-2 font-medium">Nova Senha</label>
-        <p-password 
-          id="novaSenha" 
-          name="novaSenha" 
-          [(ngModel)]="novaSenha" 
-          [toggleMask]="true" 
-          [feedback]="true"
-          promptLabel="Digite uma senha"
-          weakLabel="Fraca"
-          mediumLabel="Média"
-          strongLabel="Forte"
-          placeholder="Crie uma nova senha segura"
-          required
-          [minlength]="6">
-        </p-password>
-      </div>
+      <app-form-field label="Nova senha" required inputId="novaSenha" [control]="novaSenhaCtrl.control">
+        <p-password inputId="novaSenha" name="novaSenha" [(ngModel)]="novaSenha" #novaSenhaCtrl="ngModel"
+          [toggleMask]="true" [feedback]="true" promptLabel="Digite uma senha" weakLabel="Fraca" mediumLabel="Média"
+          strongLabel="Forte" placeholder="Crie uma nova senha segura" required [minlength]="6" [fluid]="true"
+          autocomplete="new-password" />
+      </app-form-field>
 
-      <!-- Confirmar Nova Senha -->
-      <div class="field mb-4">
-        <label for="confirmarSenha" class="block mb-2 font-medium">Confirmar Nova Senha</label>
-        <p-password 
-          id="confirmarSenha" 
-          name="confirmarSenha" 
-          [(ngModel)]="confirmarSenha" 
-          [toggleMask]="true" 
-          [feedback]="false"
-          placeholder="Repita a nova senha"
-          required>
-        </p-password>
-        
+      <app-form-field label="Confirmar nova senha" required inputId="confirmarSenha" [control]="confirmarSenhaCtrl.control">
+        <p-password inputId="confirmarSenha" name="confirmarSenha" [(ngModel)]="confirmarSenha" #confirmarSenhaCtrl="ngModel"
+          [toggleMask]="true" [feedback]="false" placeholder="Repita a nova senha" required [fluid]="true"
+          autocomplete="new-password" />
         @if (novaSenha && confirmarSenha && novaSenha !== confirmarSenha) {
-          <small class="p-error block mt-1">As senhas não coincidem.</small>
+          <small class="mismatch-error" role="alert">
+            <i class="pi pi-exclamation-circle" aria-hidden="true"></i> As senhas não coincidem.
+          </small>
         }
-      </div>
+      </app-form-field>
 
       <!-- Botão Submit -->
       <div class="mt-5">
         <!-- 🌟 Adicionado o [loading]="isLoading" e mantido o seu controle de [disabled] excelente -->
-        <p-button 
-          type="submit" 
-          label="Salvar e Acessar o Sistema" 
-          styleClass="w-full p-button-primary"
-          [disabled]="firstAccessForm.invalid || (novaSenha !== confirmarSenha)"
-          [loading]="isLoading">
-        </p-button>
+        <app-button type="submit" size="lg" fluid [disabled]="firstAccessForm.invalid || (novaSenha !== confirmarSenha)" [loading]="isLoading">
+          Salvar e acessar o sistema
+        </app-button>
       </div>
 
     </form>
-  </p-card>
+  </app-card>
 </div>

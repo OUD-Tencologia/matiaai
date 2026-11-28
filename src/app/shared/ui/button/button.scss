@@ -1,0 +1,162 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+:host {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+:host(.app-button-host--fluid) {
+  display: flex;
+  width: 100%;
+
+  .app-button { width: 100%; }
+}
+
+.app-button {
+  position: relative;
+  display: inline-flex;
+  gap: mt-space(2);
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  font-family: mt-font(body);
+  font-weight: mt-weight(semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: mt-radius(md);
+  transition:
+    background-color mt-duration(fast) mt-easing(),
+    border-color mt-duration(fast) mt-easing(),
+    color mt-duration(fast) mt-easing(),
+    box-shadow mt-duration(fast) mt-easing();
+
+  @include focus-visible-ring;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  &--loading:disabled {
+    cursor: progress;
+    opacity: 0.8;
+  }
+}
+
+.app-button__label {
+  @include truncate;
+
+  min-width: 0;
+
+  &:empty { display: none; }
+}
+
+.app-button__icon,
+.app-button__spinner {
+  flex-shrink: 0;
+}
+
+.app-button__spinner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-button--loading > :not(.app-button__spinner) {
+  visibility: hidden;
+}
+
+// ── Tamanhos ──────────────────────────────────────────
+.app-button--sm {
+  height: mt-control-height(sm);
+  padding: 0 mt-space(3);
+  font-size: mt-text(sm);
+}
+
+.app-button--md {
+  height: mt-control-height(md);
+  padding: 0 mt-space(4);
+  font-size: mt-text(sm);
+}
+
+.app-button--lg {
+  height: mt-control-height(lg);
+  padding: 0 mt-space(6);
+  font-size: mt-text(md);
+}
+
+// ── Variantes ─────────────────────────────────────────
+.app-button--primary {
+  color: mt-primary(900);
+  background: mt-color(gold-600);
+
+  &:hover:not(:disabled) {
+    background: mt-color(gold-500);
+    box-shadow: mt-shadow(sm);
+  }
+  &:active:not(:disabled) { background: mt-color(gold-700); }
+}
+
+.app-button--secondary {
+  color: mt-primary(600);
+  background: mt-color(bg-surface);
+  border-color: mt-primary(600);
+
+  &:hover:not(:disabled) { background: mt-primary(50); }
+  &:active:not(:disabled) { background: mt-primary(100); }
+}
+
+.app-button--text {
+  color: mt-primary(600);
+  background: transparent;
+
+  &:hover:not(:disabled) { background: mt-primary(50); }
+  &:active:not(:disabled) { background: mt-primary(100); }
+}
+
+.app-button--danger {
+  color: mt-color(text-inverse);
+  background: mt-color(feedback-danger);
+
+  &:hover:not(:disabled) { background: mt-color(feedback-danger-hover); }
+}
+
+.app-button--icon {
+  padding: 0;
+  color: mt-color(text-muted);
+  background: transparent;
+  aspect-ratio: 1;
+
+  &:hover:not(:disabled) {
+    color: mt-primary(600);
+    background: mt-primary(50);
+  }
+  &.app-button--sm { width: mt-control-height(sm); }
+  &.app-button--md { width: mt-control-height(md); }
+  &.app-button--lg { width: mt-control-height(lg); }
+}
+
+// Alternância ativa (chips/filtros)
+.app-button--text.app-button--pressed,
+.app-button--secondary.app-button--pressed {
+  color: mt-primary(900);
+  background: mt-color(gold-100);
+  border-color: mt-color(gold-600);
+}
+
+// Ícone sobre fundo escuro (sidebar/header): use a classe utilitária no host.
+:host(.on-dark) .app-button--icon,
+:host(.on-dark) .app-button--text {
+  color: mt-color(text-inverse-muted);
+
+  &:hover:not(:disabled) {
+    color: mt-color(gold-600);
+    background: mt-color(bg-sidebar-hover);
+  }
+}

@@ -1,90 +1,20 @@
-@use 'variables' as *;
+@use 'styles/tokens' as *;
+
+// Gestão de perfis — cabeçalho, cards, tabela, badges, campos e estados vazios vêm de shared/ui.
+// Aqui fica apenas o layout específico da tela.
 
 .usuarios-page {
-  font-family: $font-body;
-  color: $text-dark;
-  animation: fadeIn 0.5s ease;
+  font-family: mt-font(body);
+  color: mt-color(text-default);
 }
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-// ── TOPBAR ─────────────────────────────────────────────
-.page-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-}
-
-.page-title {
-  font-family: $font-display;
-  font-size: 2rem;
-  font-weight: 400;
-  color: $navy-deep;
-  letter-spacing: 0.04em;
-  margin: 0 0 4px;
-}
-
-.page-sub {
-  font-size: 0.75rem;
-  font-weight: 300;
-  color: $text-gray;
-  letter-spacing: 0.06em;
-}
-
-:host ::ng-deep .btn-primary.p-button {
-  background: $gold !important;
-  border-color: $gold !important;
-  color: $navy-deep !important;
-  font-family: $font-body !important;
-  font-size: 0.78rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.08em !important;
-  border-radius: 8px !important;
-
-  &:hover {
-    background: $gold-light !important;
-    box-shadow: 0 4px 16px rgba(254,198,1,0.3) !important;
-  }
-}
-
-:host ::ng-deep .btn-outline.p-button {
-  border-color: rgba(0,41,107,0.2) !important;
-  color: $navy-deep !important;
-  font-family: $font-body !important;
-  font-size: 0.78rem !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-
-  &:hover {
-    border-color: $navy !important;
-    background: rgba(0,41,107,0.05) !important;
-  }
-}
-
-:host ::ng-deep .btn-danger.p-button {
-  background: rgba(220,38,38,0.07) !important;
-  border-color: rgba(220,38,38,0.25) !important;
-  color: #dc2626 !important;
-  font-family: $font-body !important;
-  font-size: 0.78rem !important;
-  border-radius: 8px !important;
-
-  &:hover { background: rgba(220,38,38,0.14) !important; }
-}
-
-
 
 // ── FILTROS ────────────────────────────────────────────
 .filters-bar {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
   flex-wrap: wrap;
+  gap: mt-space(3);
+  align-items: center;
+  margin-bottom: mt-space(5);
 }
 
 .search-wrap {
@@ -95,485 +25,134 @@
 
 .search-icon {
   position: absolute;
-  left: 12px;
   top: 50%;
-  transform: translateY(-50%);
-  color: $text-gray;
-  font-size: 0.85rem;
+  left: mt-space(3);
+  z-index: mt-z(base);
+  font-size: mt-text(sm);
+  color: mt-color(text-muted);
   pointer-events: none;
-  z-index: 1;
+  transform: translateY(-50%);
 }
 
-.search-input.p-inputtext {
-  width: 100% !important;
-  background: $white !important;
-  border: 1px solid rgba(0,41,107,0.2) !important;
-  border-radius: 8px !important;
-  padding: 10px 16px 10px 36px !important;
-  font-family: $font-body !important;
-  font-size: 0.85rem !important;
-  color: $text-dark !important;
-
-  &::placeholder { color: $text-gray !important; }
-  &:focus {
-    border-color: $navy !important;
-    box-shadow: 0 0 0 3px rgba(0,41,107,0.08) !important;
-  }
+.search-input {
+  width: 100%;
+  padding-left: mt-space(8);
 }
 
 .filter-select {
-  background: $white;
-  border: 1px solid rgba(0,41,107,0.2);
-  border-radius: 8px;
-  padding: 10px 14px;
-  font-family: $font-body;
-  font-size: 0.82rem;
-  color: $text-dark;
-  outline: none;
-  cursor: pointer;
-
-  &:focus { border-color: $navy; }
-  option { background: $white; color: $text-dark; }
+  min-width: 200px;
 }
 
-// ── LAYOUT ─────────────────────────────────────────────
+// ── LAYOUT MESTRE-DETALHE ─────────────────────────────
 .main-layout {
   display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: mt-space(4);
   align-items: start;
 }
 
-// ── TABELA ─────────────────────────────────────────────
-.table-card {
-  background: $white;
-  border: 1px solid rgba(0,41,107,0.12);
-  border-radius: 12px;
-  overflow: hidden;
+.table-card,
+.detail-panel {
+  display: block;
 }
 
-.table-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(0,41,107,0.1);
-}
-
-.table-title {
-  font-family: $font-display;
-  font-size: 1.05rem;
-  font-weight: 400;
-  color: $navy-deep;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  .dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: $gold;
-  }
-}
-
-.table-count {
-  font-size: 0.7rem;
-  color: $text-gray;
-  letter-spacing: 0.1em;
-}
-
-.users-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  thead th {
-    padding: 11px 16px;
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: $navy;
-    text-align: left;
-    border-bottom: 1px solid rgba(0,41,107,0.1);
-    white-space: nowrap;
-  }
-
-  tbody tr {
-    cursor: pointer;
-    transition: background 0.15s;
-    border-bottom: 1px solid rgba(0,41,107,0.06);
-
-    &:last-child { border-bottom: none; }
-    &:hover { background: rgba(254,198,1,0.05); }
-    &.selected {
-      background: rgba(254,198,1,0.08);
-      border-left: 2px solid $gold;
-    }
-  }
-
-  tbody td {
-    padding: 13px 16px;
-    font-size: 0.82rem;
-    font-weight: 400;
-    color: $text-dark;
-    vertical-align: middle;
-  }
+// A tabela já fica dentro do card: sem borda dupla
+.table-card app-data-table {
+  border: 0;
+  border-radius: 0;
 }
 
 .user-cell {
   display: flex;
+  gap: mt-space(3);
   align-items: center;
-  gap: 10px;
 }
 
-.avatar {
-  width: 34px; height: 34px;
-  border-radius: 50%;
-  background: rgba(254,198,1,0.15);
-  border: 1px solid rgba(254,198,1,0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #92680a;
-  flex-shrink: 0;
-  text-transform: uppercase;
+.user-cell__text {
+  min-width: 0;
 }
 
-.user-name  { font-weight: 500; color: $text-dark; }
-.user-email { font-size: 0.72rem; color: $text-gray; }
-.td-muted   { color: $text-gray !important; font-size: 0.78rem !important; }
-
-.badge {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-
-  &.badge-admin    { background: rgba(254,198,1,0.15);  color: #92680a;  border: 1px solid rgba(254,198,1,0.3); }
-  &.badge-gestor   { background: rgba(139,92,246,0.1);  color: #5b21b6;  border: 1px solid rgba(139,92,246,0.25); }
-  &.badge-assessor { background: rgba(59,130,246,0.1);  color: #1e40af;  border: 1px solid rgba(59,130,246,0.25); }
-  &.badge-viewer   { background: rgba(0,41,107,0.06);   color: $text-gray; border: 1px solid rgba(0,41,107,0.12); }
+.user-name {
+  font-weight: mt-weight(medium);
 }
 
-.status-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
-
-  &::before {
-    content: '';
-    width: 7px; height: 7px;
-    border-radius: 50%;
-  }
-
-  &.ativo::before   { background: #059669; box-shadow: 0 0 6px rgba(5,150,105,0.4); }
-  &.inativo::before { background: #9ca3af; }
+.user-email,
+.td-muted {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
 }
 
 .actions-cell {
   display: flex;
-  gap: 4px;
+  gap: mt-space(1);
   justify-content: flex-end;
 }
 
-.icon-btn {
-  width: 30px; height: 30px;
-  border-radius: 6px;
-  background: transparent;
-  border: 1px solid transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 0.8rem;
-  color: $text-gray;
-  transition: all 0.2s;
-
-  &:hover {
-    background: rgba(0,41,107,0.06);
-    border-color: rgba(0,41,107,0.15);
-    color: $navy-deep;
-  }
-
-  &.danger:hover {
-    background: rgba(220,38,38,0.08);
-    border-color: rgba(220,38,38,0.2);
-    color: #dc2626;
-  }
-}
-
-// ── PAINEL LATERAL ─────────────────────────────────────
+// ── PAINEL DE DETALHES ─────────────────────────────────
 .detail-panel {
-  background: $white;
-  border: 1px solid rgba(0,41,107,0.12);
-  border-radius: 12px;
-  overflow: hidden;
   position: sticky;
   top: 0;
 }
 
-.panel-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(0,41,107,0.1);
-}
-
-.panel-title {
-  font-family: $font-display;
-  font-size: 1.05rem;
-  font-weight: 400;
-  color: $navy-deep;
-}
-
-.empty-panel {
-  padding: 48px 20px;
-  text-align: center;
-
-  .empty-icon { font-size: 2.5rem; margin-bottom: 12px; opacity: 0.3; }
-  p { font-size: 0.8rem; color: $text-gray; line-height: 1.7; }
-}
-
-.panel-body { padding: 20px; }
-
-.panel-avatar {
-  width: 64px; height: 64px;
-  border-radius: 50%;
-  background: rgba(254,198,1,0.15);
-  border: 2px solid $gold;
+.panel-identity {
   display: flex;
+  flex-direction: column;
+  gap: mt-space(1);
   align-items: center;
-  justify-content: center;
-  font-size: 1.4rem;
-  font-weight: 600;
-  color: #92680a;
-  margin: 0 auto 14px;
-  text-transform: uppercase;
+  text-align: center;
 }
 
 .panel-name {
-  text-align: center;
-  font-family: $font-display;
-  font-size: 1.3rem;
-  font-weight: 400;
-  color: $navy-deep;
-  margin-bottom: 4px;
+  margin-top: mt-space(2);
+  font-family: mt-font(display);
+  font-size: mt-text(xl);
+  color: mt-primary(800);
 }
 
 .panel-email {
-  text-align: center;
-  font-size: 0.75rem;
-  color: $text-gray;
-  margin-bottom: 12px;
-}
-
-.panel-status {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: mt-space(2);
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
 }
 
 .panel-divider {
   height: 1px;
-  background: rgba(0,41,107,0.1);
-  margin: 14px 0;
+  margin: mt-space(4) 0;
+  background: mt-color(border-default);
 }
 
-.field-group { margin-bottom: 14px; }
-
-.field-label {
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: $navy-deep;
-  margin-bottom: 7px;
-  display: block;
-}
-
-.field-input.p-inputtext {
-  width: 100% !important;
-  background: $cream !important;
-  border: 1px solid rgba(0,41,107,0.2) !important;
-  border-radius: 6px !important;
-  padding: 9px 12px !important;
-  font-family: $font-body !important;
-  font-size: 0.83rem !important;
-  font-weight: 400 !important;
-  color: $text-dark !important;
-
-  &:focus {
-    border-color: $navy !important;
-    box-shadow: 0 0 0 2px rgba(0,41,107,0.08) !important;
-  }
-}
-
-.field-select {
-  width: 100%;
-  background: $cream;
-  border: 1px solid rgba(0,41,107,0.2);
-  border-radius: 6px;
-  padding: 9px 12px;
-  font-family: $font-body;
-  font-size: 0.83rem;
-  color: $text-dark;
-  outline: none;
-
-  &:focus { border-color: $navy; }
-  option { background: $white; color: $text-dark; }
-}
-
-// ── PERMISSÕES ─────────────────────────────────────────
-.permissions-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.perm-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.perm-check {
-  width: 16px; height: 16px;
-  border-radius: 4px;
-  border: 1px solid rgba(0,41,107,0.2);
-  background: $white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.6rem;
-  flex-shrink: 0;
-  transition: all 0.2s;
-  color: $navy-deep;
-
-  &.checked { background: $gold; border-color: $gold; }
-}
-
-.perm-text {
-  font-size: 0.75rem;
-  color: $text-dark;
-}
-
-// ── TOGGLE ─────────────────────────────────────────────
 .toggle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: mt-space(4);
 }
 
 .toggle-label {
-  font-size: 0.8rem;
-  color: $text-dark;
-}
-
-.toggle {
-  width: 36px; height: 20px;
-  border-radius: 10px;
-  background: rgba(0,41,107,0.1);
-  border: 1px solid rgba(0,41,107,0.15);
-  position: relative;
-  cursor: pointer;
-  transition: background 0.3s;
-  flex-shrink: 0;
-
-  &.on { background: $gold; border-color: $gold; }
-
-  &::after {
-    content: '';
-    position: absolute;
-    width: 14px; height: 14px;
-    border-radius: 50%;
-    background: $white;
-    top: 2px; left: 2px;
-    transition: transform 0.3s;
-  }
-
-  &.on::after { transform: translateX(16px); }
+  font-size: mt-text(sm);
+  font-weight: mt-weight(medium);
 }
 
 .panel-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-// ── MODAL ──────────────────────────────────────────────
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.4);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  animation: fadeIn 0.3s ease;
-}
-
-.modal {
-  background: $white;
-  border: 1px solid rgba(0,41,107,0.15);
-  border-radius: 14px;
-  padding: 28px;
-  width: 100%;
-  max-width: 460px;
-  animation: slideUp 0.3s ease;
-  box-shadow: 0 20px 60px rgba(0,41,107,0.12);
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-}
-
-.modal-title {
-  font-family: $font-display;
-  font-size: 1.4rem;
-  font-weight: 400;
-  color: $navy-deep;
-}
-
-.modal-close {
-  background: none;
-  border: none;
-  color: $text-gray;
-  font-size: 1.2rem;
-  cursor: pointer;
-  padding: 4px;
-  transition: color 0.2s;
-
-  &:hover { color: $text-dark; }
-}
-
-.modal-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-  margin-top: 24px;
+  gap: mt-space(2);
 }
 
 // ── RESPONSIVO ─────────────────────────────────────────
-@media (max-width: 900px) {
-  .main-layout { grid-template-columns: 1fr; }
-  .detail-panel { position: static; }
+@media (width <= 900px) {
+  .main-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-panel {
+    position: static;
+  }
 }
 
-@media (max-width: 600px) {
-  .filters-bar { flex-direction: column; }
-  .page-topbar { flex-direction: column; align-items: flex-start; gap: 14px; }
+@media (width <= 600px) {
+  .filters-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
