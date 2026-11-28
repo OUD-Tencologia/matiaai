@@ -1,7 +1,7 @@
 <div class="empresas-page">
 
   <app-page-header title="Gestão de empresas" subtitle="Administre clientes SaaS, planos e acessos do sistema MATIA">
-    <app-button page-actions icon="pi pi-plus" (clicked)="abrirModalNovo()">Nova empresa</app-button>
+    <app-button page-actions icon="pi pi-plus" (clicked)="abrirModal(null)">Nova empresa</app-button>
   </app-page-header>
 
   <div class="stats-bar">
@@ -23,168 +23,23 @@
       <i class="pi pi-search search-icon" aria-hidden="true"></i>
       <input pInputText type="search" class="search-input" placeholder="Buscar por nome, código, CNPJ..."
         aria-label="Buscar por nome, código ou CNPJ"
-        [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event); aplicarFiltros()" />
+        [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)" />
     </div>
     <div class="filter-chips" role="group" aria-label="Filtrar por status">
-      <app-button variant="text" size="sm" [pressed]="statusFilter() === 'todas'" (clicked)="statusFilter.set('todas'); aplicarFiltros()">Todas</app-button>
-      <app-button variant="text" size="sm" [pressed]="statusFilter() === 'ativas'" (clicked)="statusFilter.set('ativas'); aplicarFiltros()">Ativas</app-button>
-      <app-button variant="text" size="sm" [pressed]="statusFilter() === 'inativas'" (clicked)="statusFilter.set('inativas'); aplicarFiltros()">Inativas</app-button>
+      <app-button variant="text" size="sm" [pressed]="statusFilter() === 'todas'" (clicked)="statusFilter.set('todas')">Todas</app-button>
+      <app-button variant="text" size="sm" [pressed]="statusFilter() === 'ativas'" (clicked)="statusFilter.set('ativas')">Ativas</app-button>
+      <app-button variant="text" size="sm" [pressed]="statusFilter() === 'inativas'" (clicked)="statusFilter.set('inativas')">Inativas</app-button>
     </div>
   </div>
 
   <div class="main-layout">
+    <app-company-list [companies]="filteredEmpresas()" [loading]="loading()" [selectedId]="selectedEmpresa()?.id"
+      (selected)="selectedEmpresa.set($event)" (edit)="abrirModal($event)" (toggleActive)="toggleStatus($event)"
+      (create)="abrirModal(null)" />
 
-    <app-card class="list-card" title="Empresas cadastradas" padding="none">
-      <app-badge card-header-actions severity="info" size="sm">
-        {{ filteredEmpresas().length }} empresa{{ filteredEmpresas().length !== 1 ? 's' : '' }}
-      </app-badge>
-
-      <app-data-table [rows]="filteredEmpresas()" [columns]="colunas" [loading]="loading()" caption="Empresas cadastradas"
-        selectable [selectedKey]="selectedEmpresa()?.id" (rowClick)="selecionarEmpresa($event)"
-        emptyIcon="pi pi-building" emptyTitle="Nenhuma empresa encontrada" emptyMessage="Ajuste os filtros ou cadastre uma nova empresa.">
-
-        <ng-template appCell="name" let-e>
-          <div class="empresa-cell">
-            <app-avatar size="sm" [name]="e.name" [class.is-inactive]="!e.active" />
-            <div class="empresa-cell__text">
-              <div class="empresa-nome">{{ e.name }}</div>
-              <div class="empresa-meta">{{ e.code }} · {{ e.cnpj }}</div>
-            </div>
-          </div>
-        </ng-template>
-
-        <ng-template appCell="plano" let-e>
-          <app-badge size="sm" [severity]="planoSeverity(e.plano)">{{ formatarPlano(e.plano) }}</app-badge>
-        </ng-template>
-
-        <ng-template appCell="active" let-e>
-          <app-badge size="sm" [severity]="e.active ? 'success' : 'neutral'">{{ e.active ? 'Ativa' : 'Inativa' }}</app-badge>
-        </ng-template>
-
-        <ng-template appCell="usuarios_count" let-e>{{ e.usuarios_count || 0 }}</ng-template>
-
-        <ng-template appCell="consulta_mes" let-e>{{ e.consulta_mes || 0 }}</ng-template>
-
-        <ng-template appCell="acoes" let-e>
-          <div class="actions-cell">
-            <app-button variant="icon" size="sm" icon="pi pi-pencil" [ariaLabel]="'Editar ' + e.name" (clicked)="editarEmpresa(e, $event)" />
-            <app-button variant="icon" size="sm" [icon]="e.active ? 'pi pi-ban' : 'pi pi-check-circle'"
-              [ariaLabel]="(e.active ? 'Desativar ' : 'Ativar ') + e.name" (clicked)="toggleStatus(e, $event)" />
-          </div>
-        </ng-template>
-
-        <app-button table-empty-action variant="secondary" icon="pi pi-plus" (clicked)="abrirModalNovo()">Nova empresa</app-button>
-      </app-data-table>
-    </app-card>
-
-    <app-card class="detail-panel" title="Detalhes da empresa">
-      @if (selectedEmpresa(); as emp) {
-        <div class="detail-identity">
-          <app-avatar size="lg" [name]="emp.name" />
-          <div class="detail-title-group">
-            <h2 class="detail-title">{{ emp.name }}</h2>
-            <span class="detail-subtitle">{{ emp.code }} · CNPJ {{ emp.cnpj }}</span>
-          </div>
-        </div>
-
-        <dl class="detail-list">
-          <div class="detail-row">
-            <dt><label for="detalhe-ativa">Empresa ativa</label></dt>
-            <dd><p-toggleswitch inputId="detalhe-ativa" [ngModel]="emp.active" (ngModelChange)="toggleStatus(emp)" /></dd>
-          </div>
-          <div class="detail-row">
-            <dt>Plano</dt>
-            <dd><app-badge size="sm" [severity]="planoSeverity(emp.plano)">{{ formatarPlano(emp.plano) }}</app-badge></dd>
-          </div>
-          <div class="detail-row">
-            <dt>Usuários</dt>
-            <dd>{{ emp.usuarios_count || 0 }}</dd>
-          </div>
-          <div class="detail-row">
-            <dt>Consultas/mês</dt>
-            <dd>{{ emp.consulta_mes || 0 }}</dd>
-          </div>
-        </dl>
-
-        <h3 class="section-label">Contato principal</h3>
-        <ul class="contact-list">
-          <li><i class="pi pi-envelope" aria-hidden="true"></i> {{ emp.email }}</li>
-          <li><i class="pi pi-phone" aria-hidden="true"></i> {{ emp.phone || 'Não informado' }}</li>
-        </ul>
-
-        <div class="detail-actions">
-          <app-button icon="pi pi-pencil" fluid (clicked)="editarEmpresa(emp, $event)">Editar empresa</app-button>
-          <app-button variant="danger" icon="pi pi-trash" fluid (clicked)="excluir(emp)">Excluir empresa</app-button>
-        </div>
-      } @else {
-        <app-empty-state icon="pi pi-building" title="Nenhuma empresa selecionada"
-          message="Selecione uma empresa na lista para ver os detalhes e gerenciar as configurações." />
-      }
-    </app-card>
-
+    <app-company-detail-panel class="detail-panel" [company]="selectedEmpresa()" (edit)="abrirModal($event)"
+      (toggleActive)="toggleStatus($event)" (removed)="excluir($event)" />
   </div>
 
-  <app-modal [visible]="modalAberto()" (closed)="fecharModal()" [title]="editando() ? 'Editar empresa' : 'Nova empresa'" size="lg" [dirty]="formAlterado()">
-
-    <h3 class="section-label">Dados da empresa</h3>
-    <div class="form-grid">
-      <app-form-field class="span2" label="Nome da empresa" required inputId="emp-nome">
-        <input pInputText id="emp-nome" type="text" [(ngModel)]="novaEmpresa.name" placeholder="Ex: Tribunal de Justiça de MT" />
-      </app-form-field>
-      <app-form-field label="Código" required inputId="emp-codigo">
-        <input pInputText id="emp-codigo" type="text" [(ngModel)]="novaEmpresa.code" placeholder="Ex: TJMT" />
-      </app-form-field>
-      <app-form-field label="CNPJ" required inputId="emp-cnpj">
-        <p-inputmask inputId="emp-cnpj" mask="99.999.999/9999-99" [(ngModel)]="novaEmpresa.cnpj" placeholder="00.000.000/0000-00" />
-      </app-form-field>
-      <app-form-field label="E-mail" required inputId="emp-email">
-        <input pInputText id="emp-email" type="email" [(ngModel)]="novaEmpresa.email" placeholder="contato@empresa.com" />
-      </app-form-field>
-      <app-form-field label="Telefone" required inputId="emp-telefone">
-        <p-inputmask inputId="emp-telefone" mask="(99) 99999-9999" [(ngModel)]="novaEmpresa.phone" placeholder="(65) 99999-9999" />
-      </app-form-field>
-      <app-form-field label="Plano" required inputId="emp-plano">
-        <p-select inputId="emp-plano" [options]="planoOptions" optionLabel="label" optionValue="value"
-          [(ngModel)]="novaEmpresa.plano" appendTo="body" />
-      </app-form-field>
-      <div class="toggle-row">
-        <label for="emp-ativa">
-          <span class="toggle-text">Empresa ativa</span>
-          <span class="toggle-sub">Acesso permitido ao sistema</span>
-        </label>
-        <p-toggleswitch inputId="emp-ativa" [(ngModel)]="novaEmpresa.active" />
-      </div>
-    </div>
-
-    @if (!editando()) {
-      <h3 class="section-label section-label--spaced">Dados do administrador base</h3>
-      <div class="form-grid">
-        <app-form-field class="span2" label="Nome completo" required inputId="adm-nome">
-          <input pInputText id="adm-nome" type="text" [(ngModel)]="novoAdmin.nome" placeholder="Nome completo" />
-        </app-form-field>
-        <app-form-field label="E-mail" required inputId="adm-email">
-          <input pInputText id="adm-email" type="email" [(ngModel)]="novoAdmin.email" placeholder="admin@empresa.com" />
-        </app-form-field>
-        <app-form-field label="CPF" required inputId="adm-cpf">
-          <p-inputmask inputId="adm-cpf" mask="999.999.999-99" [(ngModel)]="novoAdmin.cpf" placeholder="000.000.000-00" />
-        </app-form-field>
-        <app-form-field label="Telefone" required inputId="adm-telefone">
-          <p-inputmask inputId="adm-telefone" mask="(99) 99999-9999" [(ngModel)]="novoAdmin.telefone" placeholder="(65) 99999-9999" />
-        </app-form-field>
-        <app-form-field label="Data de nascimento" required inputId="adm-nascimento">
-          <p-inputmask inputId="adm-nascimento" mask="99/99/9999" [(ngModel)]="novoAdmin.data_nascimento" placeholder="DD/MM/AAAA" />
-        </app-form-field>
-        <app-form-field class="span2" label="Senha de acesso" required inputId="adm-senha" hint="Mínimo de 8 caracteres.">
-          <input pInputText id="adm-senha" type="password" [(ngModel)]="novoAdmin.profile_password" autocomplete="new-password" />
-        </app-form-field>
-      </div>
-    }
-
-    <div modal-footer>
-      <app-button variant="secondary" (clicked)="fecharModal()">Cancelar</app-button>
-      <app-button [icon]="editando() ? 'pi pi-save' : 'pi pi-plus'" (clicked)="salvarCadastro()">
-        {{ editando() ? 'Salvar alterações' : 'Criar empresa' }}
-      </app-button>
-    </div>
-  </app-modal>
+  <app-company-form-modal [(visible)]="modalAberto" [company]="empresaEmEdicao()" (saved)="carregarEmpresas()" />
 </div>

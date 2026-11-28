@@ -1,0 +1,42 @@
+<app-card class="list-card" title="Empresas cadastradas" padding="none">
+  <app-badge card-header-actions severity="info" size="sm">
+    {{ companies().length }} empresa{{ companies().length !== 1 ? 's' : '' }}
+  </app-badge>
+
+  <app-data-table [rows]="companies()" [columns]="colunas" [loading]="loading()" caption="Empresas cadastradas"
+    selectable [selectedKey]="selectedId()" (rowClick)="selected.emit($event)"
+    emptyIcon="pi pi-building" emptyTitle="Nenhuma empresa encontrada" emptyMessage="Ajuste os filtros ou cadastre uma nova empresa.">
+
+    <ng-template appCell="name" let-e>
+      <div class="empresa-cell">
+        <app-avatar size="sm" [name]="e.name" [class.is-inactive]="!e.active" />
+        <div class="empresa-cell__text">
+          <div class="empresa-nome">{{ e.name }}</div>
+          <div class="empresa-meta">{{ e.code }} · {{ e.cnpj }}</div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template appCell="plano" let-e>
+      <app-badge size="sm" [severity]="planoSeverity(e.plano)">{{ formatarPlano(e.plano) }}</app-badge>
+    </ng-template>
+
+    <ng-template appCell="active" let-e>
+      <app-badge size="sm" [severity]="e.active ? 'success' : 'neutral'">{{ e.active ? 'Ativa' : 'Inativa' }}</app-badge>
+    </ng-template>
+
+    <ng-template appCell="usuarios_count" let-e>{{ e.usuarios_count || 0 }}</ng-template>
+
+    <ng-template appCell="consulta_mes" let-e>{{ e.consulta_mes || 0 }}</ng-template>
+
+    <ng-template appCell="acoes" let-e>
+      <div class="actions-cell">
+        <app-button variant="icon" size="sm" icon="pi pi-pencil" [ariaLabel]="'Editar ' + e.name" (clicked)="edit.emit(e); $event.stopPropagation()" />
+        <app-button variant="icon" size="sm" [icon]="e.active ? 'pi pi-ban' : 'pi pi-check-circle'"
+          [ariaLabel]="(e.active ? 'Desativar ' : 'Ativar ') + e.name" (clicked)="toggleActive.emit(e); $event.stopPropagation()" />
+      </div>
+    </ng-template>
+
+    <app-button table-empty-action variant="secondary" icon="pi pi-plus" (clicked)="create.emit()">Nova empresa</app-button>
+  </app-data-table>
+</app-card>

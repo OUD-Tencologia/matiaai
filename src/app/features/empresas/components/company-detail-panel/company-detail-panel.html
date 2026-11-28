@@ -1,0 +1,44 @@
+<app-card class="detail-panel" title="Detalhes da empresa">
+  @if (company(); as emp) {
+    <div class="detail-identity">
+      <app-avatar size="lg" [name]="emp.name" />
+      <div class="detail-title-group">
+        <h2 class="detail-title">{{ emp.name }}</h2>
+        <span class="detail-subtitle">{{ emp.code }} · CNPJ {{ emp.cnpj }}</span>
+      </div>
+    </div>
+
+    <dl class="detail-list">
+      <div class="detail-row">
+        <dt><label for="detalhe-ativa">Empresa ativa</label></dt>
+        <dd><p-toggleswitch inputId="detalhe-ativa" [ngModel]="emp.active" (ngModelChange)="toggleActive.emit(emp)" /></dd>
+      </div>
+      <div class="detail-row">
+        <dt>Plano</dt>
+        <dd><app-badge size="sm" [severity]="planoSeverity(emp.plano)">{{ formatarPlano(emp.plano) }}</app-badge></dd>
+      </div>
+      <div class="detail-row">
+        <dt>Usuários</dt>
+        <dd>{{ emp.usuarios_count || 0 }}</dd>
+      </div>
+      <div class="detail-row">
+        <dt>Consultas/mês</dt>
+        <dd>{{ emp.consulta_mes || 0 }}</dd>
+      </div>
+    </dl>
+
+    <h3 class="section-label">Contato principal</h3>
+    <ul class="contact-list">
+      <li><i class="pi pi-envelope" aria-hidden="true"></i> {{ emp.email }}</li>
+      <li><i class="pi pi-phone" aria-hidden="true"></i> {{ emp.phone || 'Não informado' }}</li>
+    </ul>
+
+    <div class="detail-actions">
+      <app-button icon="pi pi-pencil" fluid (clicked)="edit.emit(emp)">Editar empresa</app-button>
+      <app-button variant="danger" icon="pi pi-trash" fluid (clicked)="removed.emit(emp)">Excluir empresa</app-button>
+    </div>
+  } @else {
+    <app-empty-state icon="pi pi-building" title="Nenhuma empresa selecionada"
+      message="Selecione uma empresa na lista para ver os detalhes e gerenciar as configurações." />
+  }
+</app-card>

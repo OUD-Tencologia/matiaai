@@ -1,7 +1,7 @@
 @use 'styles/tokens' as *;
 
 // Gestão de empresas — cabeçalho, cards, tabela, badges, campos e estados vazios vêm de shared/ui.
-// Aqui fica apenas o layout específico da tela.
+// Aqui ficam o resumo, os filtros e o layout; tabela, painel e modal ficam em empresas/components.
 
 .empresas-page {
   font-family: mt-font(body);
@@ -111,168 +111,9 @@
   align-items: start;
 }
 
-.list-card,
-.detail-panel {
-  display: block;
-}
-
-// A tabela já fica dentro do card: sem borda dupla
-.list-card app-data-table {
-  border: 0;
-  border-radius: 0;
-}
-
-.empresa-cell {
-  display: flex;
-  gap: mt-space(3);
-  align-items: center;
-}
-
-.empresa-cell__text {
-  min-width: 0;
-}
-
-.empresa-nome {
-  font-weight: mt-weight(medium);
-}
-
-.empresa-meta {
-  font-size: mt-text(xs);
-  color: mt-color(text-muted);
-}
-
-.is-inactive {
-  opacity: 0.55;
-}
-
-.actions-cell {
-  display: flex;
-  gap: mt-space(1);
-  justify-content: flex-end;
-}
-
-// ── PAINEL DE DETALHES ─────────────────────────────────
 .detail-panel {
   position: sticky;
   top: 0;
-}
-
-.detail-identity {
-  display: flex;
-  gap: mt-space(3);
-  align-items: center;
-  padding-bottom: mt-space(4);
-  margin-bottom: mt-space(4);
-  border-bottom: 1px solid mt-color(border-default);
-}
-
-.detail-title-group {
-  min-width: 0;
-}
-
-.detail-title {
-  margin: 0;
-  font-family: mt-font(display);
-  font-size: mt-text(xl);
-  font-weight: mt-weight(semibold);
-  color: mt-primary(800);
-}
-
-.detail-subtitle {
-  font-size: mt-text(xs);
-  color: mt-color(text-muted);
-}
-
-.detail-list {
-  margin: 0 0 mt-space(5);
-}
-
-.detail-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: mt-space(2) 0;
-  font-size: mt-text(sm);
-
-  dt {
-    color: mt-color(text-muted);
-  }
-
-  dd {
-    margin: 0;
-    font-weight: mt-weight(medium);
-  }
-}
-
-.section-label {
-  margin: 0 0 mt-space(3);
-  font-family: mt-font(body);
-  font-size: mt-text(xs);
-  font-weight: mt-weight(semibold);
-  color: mt-color(text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.section-label--spaced {
-  margin-top: mt-space(6);
-}
-
-.contact-list {
-  display: flex;
-  flex-direction: column;
-  gap: mt-space(2);
-  padding: 0;
-  margin: 0 0 mt-space(6);
-  font-size: mt-text(sm);
-  list-style: none;
-
-  .pi {
-    margin-right: mt-space(2);
-    color: mt-primary(600);
-  }
-}
-
-.detail-actions {
-  display: flex;
-  flex-direction: column;
-  gap: mt-space(2);
-}
-
-// ── MODAL ──────────────────────────────────────────────
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: mt-space(4);
-
-  .span2 {
-    grid-column: span 2;
-  }
-}
-
-.toggle-row {
-  display: flex;
-  gap: mt-space(3);
-  align-items: center;
-  justify-content: space-between;
-  align-self: end;
-  margin-bottom: mt-space(4);
-
-  label {
-    display: flex;
-    flex-direction: column;
-    cursor: pointer;
-  }
-}
-
-.toggle-text {
-  font-size: mt-text(sm);
-  font-weight: mt-weight(medium);
-}
-
-.toggle-sub {
-  font-size: mt-text(xs);
-  color: mt-color(text-muted);
 }
 
 // ── RESPONSIVO ─────────────────────────────────────────
@@ -289,15 +130,5 @@
 
   .detail-panel {
     position: static;
-  }
-}
-
-@media (width <= 640px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-
-    .span2 {
-      grid-column: span 1;
-    }
   }
 }

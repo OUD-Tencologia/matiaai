@@ -1,0 +1,84 @@
+@use 'styles/tokens' as *;
+
+:host,
+app-card {
+  display: block;
+}
+
+.detail-identity {
+  display: flex;
+  gap: mt-space(3);
+  align-items: center;
+  padding-bottom: mt-space(4);
+  margin-bottom: mt-space(4);
+  border-bottom: 1px solid mt-color(border-default);
+}
+
+.detail-title-group {
+  min-width: 0;
+}
+
+.detail-title {
+  margin: 0;
+  font-family: mt-font(display);
+  font-size: mt-text(xl);
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+}
+
+.detail-subtitle {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.detail-list {
+  margin: 0 0 mt-space(5);
+}
+
+.detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: mt-space(2) 0;
+  font-size: mt-text(sm);
+
+  dt {
+    color: mt-color(text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: mt-weight(medium);
+  }
+}
+
+.section-label {
+  margin: 0 0 mt-space(3);
+  font-family: mt-font(body);
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  padding: 0;
+  margin: 0 0 mt-space(6);
+  font-size: mt-text(sm);
+  list-style: none;
+
+  .pi {
+    margin-right: mt-space(2);
+    color: mt-primary(600);
+  }
+}
+
+.detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+}

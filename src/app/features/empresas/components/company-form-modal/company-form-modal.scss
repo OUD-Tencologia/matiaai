@@ -1,0 +1,58 @@
+@use 'styles/tokens' as *;
+
+.section-label {
+  margin: 0 0 mt-space(3);
+  font-family: mt-font(body);
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.section-label--spaced {
+  margin-top: mt-space(6);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: mt-space(4);
+
+  .span2 {
+    grid-column: span 2;
+  }
+}
+
+.toggle-row {
+  display: flex;
+  gap: mt-space(3);
+  align-items: center;
+  justify-content: space-between;
+  align-self: end;
+  margin-bottom: mt-space(4);
+
+  label {
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+  }
+}
+
+.toggle-text {
+  font-size: mt-text(sm);
+  font-weight: mt-weight(medium);
+}
+
+.toggle-sub {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+@media (width <= 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+
+    .span2 { grid-column: span 1; }
+  }
+}

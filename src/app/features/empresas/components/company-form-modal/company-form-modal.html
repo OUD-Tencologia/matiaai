@@ -1,0 +1,63 @@
+<app-modal [(visible)]="visible" [title]="editing() ? 'Editar empresa' : 'Nova empresa'" size="lg" [dirty]="dirty()">
+
+  <h3 class="section-label">Dados da empresa</h3>
+  <div class="form-grid">
+    <app-form-field class="span2" label="Nome da empresa" required inputId="emp-nome">
+      <input pInputText id="emp-nome" type="text" [(ngModel)]="empresa.name" placeholder="Ex: Tribunal de Justiça de MT" />
+    </app-form-field>
+    <app-form-field label="Código" required inputId="emp-codigo">
+      <input pInputText id="emp-codigo" type="text" [(ngModel)]="empresa.code" placeholder="Ex: TJMT" />
+    </app-form-field>
+    <app-form-field label="CNPJ" required inputId="emp-cnpj">
+      <p-inputmask inputId="emp-cnpj" mask="99.999.999/9999-99" [(ngModel)]="empresa.cnpj" placeholder="00.000.000/0000-00" />
+    </app-form-field>
+    <app-form-field label="E-mail" required inputId="emp-email">
+      <input pInputText id="emp-email" type="email" [(ngModel)]="empresa.email" placeholder="contato@empresa.com" />
+    </app-form-field>
+    <app-form-field label="Telefone" required inputId="emp-telefone">
+      <p-inputmask inputId="emp-telefone" mask="(99) 99999-9999" [(ngModel)]="empresa.phone" placeholder="(65) 99999-9999" />
+    </app-form-field>
+    <app-form-field label="Plano" required inputId="emp-plano">
+      <p-select inputId="emp-plano" [options]="planoOptions" optionLabel="label" optionValue="value"
+        [(ngModel)]="empresa.plano" appendTo="body" />
+    </app-form-field>
+    <div class="toggle-row">
+      <label for="emp-ativa">
+        <span class="toggle-text">Empresa ativa</span>
+        <span class="toggle-sub">Acesso permitido ao sistema</span>
+      </label>
+      <p-toggleswitch inputId="emp-ativa" [(ngModel)]="empresa.active" />
+    </div>
+  </div>
+
+  @if (!editing()) {
+    <h3 class="section-label section-label--spaced">Dados do administrador base</h3>
+    <div class="form-grid">
+      <app-form-field class="span2" label="Nome completo" required inputId="adm-nome">
+        <input pInputText id="adm-nome" type="text" [(ngModel)]="admin.nome" placeholder="Nome completo" />
+      </app-form-field>
+      <app-form-field label="E-mail" required inputId="adm-email">
+        <input pInputText id="adm-email" type="email" [(ngModel)]="admin.email" placeholder="admin@empresa.com" />
+      </app-form-field>
+      <app-form-field label="CPF" required inputId="adm-cpf">
+        <p-inputmask inputId="adm-cpf" mask="999.999.999-99" [(ngModel)]="admin.cpf" placeholder="000.000.000-00" />
+      </app-form-field>
+      <app-form-field label="Telefone" required inputId="adm-telefone">
+        <p-inputmask inputId="adm-telefone" mask="(99) 99999-9999" [(ngModel)]="admin.telefone" placeholder="(65) 99999-9999" />
+      </app-form-field>
+      <app-form-field label="Data de nascimento" required inputId="adm-nascimento">
+        <p-inputmask inputId="adm-nascimento" mask="99/99/9999" [(ngModel)]="admin.data_nascimento" placeholder="DD/MM/AAAA" />
+      </app-form-field>
+      <app-form-field class="span2" label="Senha de acesso" required inputId="adm-senha" hint="Mínimo de 8 caracteres.">
+        <input pInputText id="adm-senha" type="password" [(ngModel)]="admin.profile_password" autocomplete="new-password" />
+      </app-form-field>
+    </div>
+  }
+
+  <div modal-footer>
+    <app-button variant="secondary" (clicked)="visible.set(false)">Cancelar</app-button>
+    <app-button [icon]="editing() ? 'pi pi-save' : 'pi pi-plus'" [loading]="saving()" (clicked)="submit()">
+      {{ editing() ? 'Salvar alterações' : 'Criar empresa' }}
+    </app-button>
+  </div>
+</app-modal>
