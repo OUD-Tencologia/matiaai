@@ -1,0 +1,34 @@
+@use 'styles/tokens' as *;
+
+:host,
+.table-card {
+  display: block;
+}
+
+// A tabela já fica dentro do card: sem borda dupla
+.table-card app-data-table {
+  border: 0;
+  border-radius: 0;
+}
+
+.user-cell {
+  display: flex;
+  gap: mt-space(3);
+  align-items: center;
+}
+
+.user-cell__text { min-width: 0; }
+
+.user-name { font-weight: mt-weight(medium); }
+
+.user-email,
+.td-muted {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.actions-cell {
+  display: flex;
+  gap: mt-space(1);
+  justify-content: flex-end;
+}

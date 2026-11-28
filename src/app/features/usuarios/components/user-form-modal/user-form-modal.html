@@ -1,0 +1,33 @@
+<app-modal [(visible)]="visible" title="Novo usuário" size="md" [dirty]="dirty()">
+
+  <app-form-field label="Nome completo" required inputId="novo-nome">
+    <input pInputText id="novo-nome" type="text" [(ngModel)]="form.nome" placeholder="Ex: Maria Silva" />
+  </app-form-field>
+  <app-form-field label="E-mail" required inputId="novo-email">
+    <input pInputText id="novo-email" type="email" [(ngModel)]="form.email" placeholder="maria@matia.mt.gov.br" />
+  </app-form-field>
+  <app-form-field label="CPF" required inputId="novo-cpf">
+    <p-inputmask inputId="novo-cpf" mask="999.999.999-99" [(ngModel)]="form.cpf" placeholder="000.000.000-00" />
+  </app-form-field>
+  <app-form-field label="Telefone" inputId="novo-telefone">
+    <p-inputmask inputId="novo-telefone" mask="(99) 99999-9999" [(ngModel)]="form.telefone" placeholder="(65) 99999-9999" />
+  </app-form-field>
+  <app-form-field label="Data de nascimento" required inputId="novo-nascimento">
+    <p-inputmask inputId="novo-nascimento" mask="99/99/9999" [(ngModel)]="form.data_nascimento" placeholder="DD/MM/AAAA" />
+  </app-form-field>
+  <app-form-field label="Perfil de acesso" inputId="novo-role">
+    <p-select inputId="novo-role" [options]="roleOptions" optionLabel="label" optionValue="value"
+      [(ngModel)]="form.role" appendTo="body" />
+  </app-form-field>
+  <app-form-field label="Área jurídica" inputId="novo-area">
+    <input pInputText id="novo-area" type="text" [(ngModel)]="form.area_juridica" placeholder="Ex: Trabalhista" />
+  </app-form-field>
+  <app-form-field label="Senha de acesso" required inputId="novo-senha" hint="Mínimo de 6 caracteres.">
+    <input pInputText id="novo-senha" type="password" [(ngModel)]="form.profile_password" autocomplete="new-password" />
+  </app-form-field>
+
+  <div modal-footer>
+    <app-button variant="secondary" (clicked)="visible.set(false)">Cancelar</app-button>
+    <app-button icon="pi pi-check" [loading]="saving()" (clicked)="submit()">Criar usuário</app-button>
+  </div>
+</app-modal>

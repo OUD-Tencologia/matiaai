@@ -1,0 +1,58 @@
+<app-card class="detail-panel" title="Detalhes do usuário">
+  @if (form(); as user) {
+    <div class="panel-body">
+      <div class="panel-identity">
+        <app-avatar size="lg" [name]="user.nome" [src]="user.avatar_url" />
+        <div class="panel-name">{{ user.nome }}</div>
+        <div class="panel-email">{{ user.email }}</div>
+        <app-badge size="sm" [severity]="user.status === 'ativo' ? 'success' : 'neutral'">
+          {{ user.status === 'ativo' ? 'Ativo' : 'Inativo' }}
+        </app-badge>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <app-form-field label="Nome completo" inputId="edit-nome">
+        <input pInputText id="edit-nome" type="text" [(ngModel)]="user.nome" autocomplete="off" />
+      </app-form-field>
+      <app-form-field label="E-mail" inputId="edit-email">
+        <input pInputText id="edit-email" type="email" [(ngModel)]="user.email" autocomplete="off" />
+      </app-form-field>
+      <app-form-field label="CPF" inputId="edit-cpf">
+        <p-inputmask inputId="edit-cpf" mask="999.999.999-99" [(ngModel)]="user.cpf" />
+      </app-form-field>
+      <app-form-field label="Telefone" inputId="edit-telefone">
+        <p-inputmask inputId="edit-telefone" mask="(99) 99999-9999" [(ngModel)]="user.telefone" />
+      </app-form-field>
+      <app-form-field label="Data de nascimento" inputId="edit-nascimento">
+        <p-inputmask inputId="edit-nascimento" mask="99/99/9999" placeholder="DD/MM/AAAA" [(ngModel)]="user.data_nascimento" />
+      </app-form-field>
+      <app-form-field label="Perfil de acesso" inputId="edit-role"
+        [hint]="user.role === 'SUPER-ADMIN' ? 'Contas de nível Super-Admin não podem ter o perfil alterado.' : undefined">
+        <p-select inputId="edit-role" [options]="user.role === 'SUPER-ADMIN' ? roleOptionsSuperAdmin : roleOptions"
+          optionLabel="label" optionValue="value" [(ngModel)]="user.role" [disabled]="user.role === 'SUPER-ADMIN'" />
+      </app-form-field>
+      <app-form-field label="Área jurídica" inputId="edit-area">
+        <input pInputText id="edit-area" type="text" [(ngModel)]="user.area_juridica" placeholder="Ex: Tributário" />
+      </app-form-field>
+      <app-form-field label="URL do avatar" inputId="edit-avatar">
+        <input pInputText id="edit-avatar" type="url" [(ngModel)]="user.avatar_url" placeholder="https://..." />
+      </app-form-field>
+
+      <div class="panel-divider"></div>
+
+      <div class="toggle-row">
+        <label class="toggle-label" for="edit-ativo">Usuário ativo</label>
+        <p-toggleswitch inputId="edit-ativo" [ngModel]="user.status === 'ativo'" (ngModelChange)="alternarStatus($event)" />
+      </div>
+
+      <div class="panel-actions">
+        <app-button icon="pi pi-save" fluid [loading]="saving()" (clicked)="submit()">Salvar alterações</app-button>
+        <app-button variant="danger" icon="pi pi-trash" fluid (clicked)="removed.emit(user)">Remover usuário</app-button>
+      </div>
+    </div>
+  } @else {
+    <app-empty-state icon="pi pi-user" title="Nenhum usuário selecionado"
+      message="Selecione um usuário na lista para ver os detalhes e editar as informações." />
+  }
+</app-card>

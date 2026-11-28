@@ -1,7 +1,7 @@
 @use 'styles/tokens' as *;
 
 // Gestão de perfis — cabeçalho, cards, tabela, badges, campos e estados vazios vêm de shared/ui.
-// Aqui fica apenas o layout específico da tela.
+// Aqui ficam os filtros e o layout mestre-detalhe; tabela, painel e modal ficam em usuarios/components.
 
 .usuarios-page {
   font-family: mt-font(body);
@@ -51,92 +51,9 @@
   align-items: start;
 }
 
-.table-card,
-.detail-panel {
-  display: block;
-}
-
-// A tabela já fica dentro do card: sem borda dupla
-.table-card app-data-table {
-  border: 0;
-  border-radius: 0;
-}
-
-.user-cell {
-  display: flex;
-  gap: mt-space(3);
-  align-items: center;
-}
-
-.user-cell__text {
-  min-width: 0;
-}
-
-.user-name {
-  font-weight: mt-weight(medium);
-}
-
-.user-email,
-.td-muted {
-  font-size: mt-text(xs);
-  color: mt-color(text-muted);
-}
-
-.actions-cell {
-  display: flex;
-  gap: mt-space(1);
-  justify-content: flex-end;
-}
-
-// ── PAINEL DE DETALHES ─────────────────────────────────
 .detail-panel {
   position: sticky;
   top: 0;
-}
-
-.panel-identity {
-  display: flex;
-  flex-direction: column;
-  gap: mt-space(1);
-  align-items: center;
-  text-align: center;
-}
-
-.panel-name {
-  margin-top: mt-space(2);
-  font-family: mt-font(display);
-  font-size: mt-text(xl);
-  color: mt-primary(800);
-}
-
-.panel-email {
-  margin-bottom: mt-space(2);
-  font-size: mt-text(xs);
-  color: mt-color(text-muted);
-}
-
-.panel-divider {
-  height: 1px;
-  margin: mt-space(4) 0;
-  background: mt-color(border-default);
-}
-
-.toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: mt-space(4);
-}
-
-.toggle-label {
-  font-size: mt-text(sm);
-  font-weight: mt-weight(medium);
-}
-
-.panel-actions {
-  display: flex;
-  flex-direction: column;
-  gap: mt-space(2);
 }
 
 // ── RESPONSIVO ─────────────────────────────────────────

@@ -1,0 +1,49 @@
+<app-card class="table-card" title="Usuários cadastrados" padding="none">
+  <app-badge card-header-actions severity="info" size="sm">
+    {{ users().length }} usuário{{ users().length !== 1 ? 's' : '' }}
+  </app-badge>
+
+  <app-data-table [rows]="users()" [columns]="colunas" [loading]="loading()" caption="Usuários cadastrados"
+    selectable [selectedKey]="selectedId()" (rowClick)="selected.emit($event)"
+    emptyIcon="pi pi-users" emptyTitle="Nenhum usuário encontrado" emptyMessage="Ajuste os filtros ou cadastre um novo usuário.">
+
+    <ng-template appCell="nome" let-u>
+      <div class="user-cell">
+        <app-avatar size="sm" [name]="u.nome" [src]="u.avatar_url" />
+        <div class="user-cell__text">
+          <div class="user-name">{{ u.nome }}</div>
+          <div class="user-email">{{ u.email }}</div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template appCell="role" let-u>
+      <app-badge size="sm" [severity]="u.role === 'USER' ? 'neutral' : 'info'">{{ u.role }}</app-badge>
+    </ng-template>
+
+    <ng-template appCell="empresa_id" let-u>
+      <span class="td-muted">{{ nomeEmpresa(u.empresa_id) }}</span>
+    </ng-template>
+
+    <ng-template appCell="area_juridica" let-u>
+      <span class="td-muted">{{ u.area_juridica || 'Não informada' }}</span>
+    </ng-template>
+
+    <ng-template appCell="status" let-u>
+      <app-badge size="sm" [severity]="u.status === 'ativo' ? 'success' : 'neutral'">
+        {{ u.status === 'ativo' ? 'Ativo' : 'Inativo' }}
+      </app-badge>
+    </ng-template>
+
+    <ng-template appCell="acoes" let-u>
+      <div class="actions-cell">
+        <app-button variant="icon" size="sm" icon="pi pi-pencil" [ariaLabel]="'Editar ' + u.nome"
+          (clicked)="selected.emit(u); $event.stopPropagation()" />
+        <app-button variant="icon" size="sm" icon="pi pi-trash" [ariaLabel]="'Excluir ' + u.nome"
+          (clicked)="removed.emit(u); $event.stopPropagation()" />
+      </div>
+    </ng-template>
+
+    <app-button table-empty-action variant="secondary" icon="pi pi-plus" (clicked)="create.emit()">Novo usuário</app-button>
+  </app-data-table>
+</app-card>

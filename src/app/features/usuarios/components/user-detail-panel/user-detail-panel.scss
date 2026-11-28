@@ -1,0 +1,51 @@
+@use 'styles/tokens' as *;
+
+:host,
+.detail-panel {
+  display: block;
+}
+
+.panel-identity {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(1);
+  align-items: center;
+  text-align: center;
+}
+
+.panel-name {
+  margin-top: mt-space(2);
+  font-family: mt-font(display);
+  font-size: mt-text(xl);
+  color: mt-primary(800);
+}
+
+.panel-email {
+  margin-bottom: mt-space(2);
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.panel-divider {
+  height: 1px;
+  margin: mt-space(4) 0;
+  background: mt-color(border-default);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: mt-space(4);
+}
+
+.toggle-label {
+  font-size: mt-text(sm);
+  font-weight: mt-weight(medium);
+}
+
+.panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+}
