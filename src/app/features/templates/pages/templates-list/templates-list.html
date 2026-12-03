@@ -1,0 +1,45 @@
+<div class="tpl-page">
+  <app-page-header title="Meus Templates"
+    subtitle="Seu papel timbrado nos documentos Word gerados pela MATIA. O template padrão vem selecionado ao gerar.">
+    <div page-actions class="actions">
+      <app-button variant="secondary" icon="pi pi-upload" (clicked)="uploadAberto.set(true)">Enviar timbrado (.docx)</app-button>
+      <app-button icon="pi pi-plus" (clicked)="novoNoFormulario()">Criar timbrado</app-button>
+    </div>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid" aria-busy="true">
+      @for (i of [1, 2, 3]; track i) {
+        <app-skeleton [lines]="6" />
+      }
+    </div>
+  } @else if (!templates().length) {
+    <app-empty-state icon="pi pi-file-word" title="Você ainda não tem templates"
+      message="Sem template, os documentos saem no Modelo MATIA (A4, margens ABNT, Arial 12). Envie o timbrado do seu escritório em Word ou crie um aqui, com logo, cores e contatos.">
+      <div empty-action class="actions">
+        <app-button variant="secondary" icon="pi pi-upload" (clicked)="uploadAberto.set(true)">Enviar timbrado</app-button>
+        <app-button icon="pi pi-plus" (clicked)="novoNoFormulario()">Criar timbrado</app-button>
+      </div>
+    </app-empty-state>
+  } @else {
+    <div class="grid">
+      @for (t of templates(); track t.id) {
+        <app-template-card [template]="t" [busy]="ocupado() === t.id" (action)="acao(t, $event)" />
+      }
+    </div>
+  }
+
+  <app-template-upload-modal [(visible)]="uploadAberto" (created)="carregar()" />
+  <app-template-preview-modal [(visible)]="previewAberto" [template]="preview()" />
+
+  <app-modal [(visible)]="renomeAberto" title="Renomear template" size="sm">
+    <app-form-field label="Nome" required inputId="tpl-renomear">
+      <input pInputText id="tpl-renomear" type="text" [maxlength]="limits.name" [ngModel]="novoNome()"
+        (ngModelChange)="novoNome.set($event)" (keydown.enter)="salvarNome()" />
+    </app-form-field>
+    <div modal-footer>
+      <app-button variant="secondary" (clicked)="renomeAberto.set(false)">Cancelar</app-button>
+      <app-button icon="pi pi-check" [loading]="!!ocupado()" [disabled]="!novoNome().trim()" (clicked)="salvarNome()">Salvar</app-button>
+    </div>
+  </app-modal>
+</div>

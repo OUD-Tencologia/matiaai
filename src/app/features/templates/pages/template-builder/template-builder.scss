@@ -1,0 +1,231 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+.builder-page {
+  font-family: mt-font(body);
+  color: mt-color(text-default);
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: mt-space(10);
+}
+
+.builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: mt-space(8);
+  align-items: start;
+
+  @include below-tablet {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(3);
+  max-width: 640px;
+  padding: mt-space(6);
+  background: mt-color(bg-surface);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(lg);
+}
+
+.layouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: mt-space(3);
+  padding: 0;
+  margin: 0 0 mt-space(2);
+  border: 0;
+
+  legend {
+    margin-bottom: mt-space(2);
+    font-size: mt-text(sm);
+    font-weight: mt-weight(semibold);
+  }
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(1);
+  padding: mt-space(3);
+  cursor: pointer;
+  border: 2px solid mt-color(border-default);
+  border-radius: mt-radius(md);
+
+  input {
+    @include visually-hidden;
+  }
+
+  &:focus-within {
+    outline: 2px solid mt-primary(500);
+    outline-offset: 2px;
+  }
+}
+
+.layout--on {
+  background: mt-primary(50);
+  border-color: mt-primary(500);
+}
+
+.layout__thumb {
+  display: block;
+  height: 56px;
+  margin-bottom: mt-space(1);
+  background: #fff;
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(sm);
+}
+
+.layout__thumb--classic {
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 8px 10px / 60% 4px no-repeat, linear-gradient(#ccd, #ccd) 8px 22px / 80% 2px no-repeat, #fff;
+}
+
+.layout__thumb--side_band {
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 0 0 / 22% 100% no-repeat, linear-gradient(#ccd, #ccd) 34% 12px / 50% 3px no-repeat, #fff;
+}
+
+.layout__label {
+  font-size: mt-text(sm);
+  font-weight: mt-weight(semibold);
+}
+
+.layout__hint {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: mt-space(3);
+
+  @include below-tablet {
+    grid-template-columns: 1fr;
+  }
+}
+
+.color {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+
+  input[type='color'] {
+    width: mt-control-height(md);
+    height: mt-control-height(md);
+    padding: 2px;
+    cursor: pointer;
+    border: 1px solid mt-color(border-default);
+    border-radius: mt-radius(sm);
+  }
+
+  input[type='text'] {
+    flex: 1;
+  }
+}
+
+.logo {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+}
+
+.logo__label {
+  font-size: mt-text(sm);
+  font-weight: mt-weight(semibold);
+}
+
+.logo__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(3);
+  align-items: center;
+}
+
+.logo__img {
+  max-width: 120px;
+  max-height: 56px;
+  padding: mt-space(1);
+  object-fit: contain;
+  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0 / 12px 12px;
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(sm);
+}
+
+.logo__pick {
+  display: inline-flex;
+  gap: mt-space(2);
+  align-items: center;
+  padding: mt-space(2) mt-space(3);
+  font-size: mt-text(sm);
+  cursor: pointer;
+  border: 1px dashed mt-color(border-default);
+  border-radius: mt-radius(md);
+
+  &:hover {
+    border-color: mt-primary(400);
+  }
+}
+
+.logo__row:has(#b-logo:focus-visible) .logo__pick {
+  outline: 2px solid mt-primary(500);
+}
+
+.hint {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.err {
+  margin-top: calc(-1 * mt-space(2));
+  font-size: mt-text(xs);
+  color: mt-color(feedback-danger);
+}
+
+.warn {
+  font-size: mt-text(xs);
+  color: mt-color(feedback-warn);
+}
+
+.check {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+
+  label {
+    cursor: pointer;
+  }
+}
+
+.footer {
+  display: flex;
+  gap: mt-space(2);
+  justify-content: flex-end;
+  padding-top: mt-space(3);
+  border-top: 1px solid mt-color(border-default);
+}
+
+.preview {
+  position: sticky;
+  top: mt-space(4);
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+}
+
+.preview__label {
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.preview__page {
+  --lh-scale: 0.62;
+}

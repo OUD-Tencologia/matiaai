@@ -1,0 +1,158 @@
+// Página A4 (210 × 297 mm) desenhada em 595 × 842 px; o host escala com `--lh-scale`.
+:host {
+  display: block;
+  --lh-scale: 0.6;
+  width: calc(595px * var(--lh-scale));
+  height: calc(842px * var(--lh-scale));
+  overflow: hidden;
+}
+
+.page {
+  position: relative;
+  display: flex;
+  width: 595px;
+  height: 842px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 15%);
+  transform: scale(var(--lh-scale));
+  transform-origin: top left;
+  font-family: Arial, sans-serif;
+  color: #222;
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 26px 32px 32px 48px; // margens ABNT proporcionais
+}
+
+.body--band {
+  padding-left: 32px;
+}
+
+.office {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--lh-color);
+  overflow-wrap: anywhere;
+}
+
+.tagline {
+  margin-top: 2px;
+  font-family: Georgia, serif;
+  font-size: 8px;
+  font-variant: small-caps;
+  letter-spacing: 1px;
+  color: #555;
+}
+
+.tagline--right {
+  min-height: 10px;
+  text-align: right;
+}
+
+.head-classic {
+  padding-bottom: 6px;
+  margin-bottom: 18px;
+  border-bottom: 2px solid var(--lh-color);
+}
+
+.head-classic__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.head-classic__logo {
+  max-width: 96px;
+  max-height: 32px;
+  object-fit: contain;
+}
+
+.head-band {
+  padding-bottom: 6px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--lh-color);
+}
+
+.band {
+  position: relative;
+  flex: 0 0 128px; // 4,5 cm
+  background: var(--lh-color);
+}
+
+.band__logo {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  max-width: 98px;
+  max-height: 72px;
+  object-fit: contain;
+  transform: translateX(-50%);
+}
+
+.band__contacts {
+  position: absolute;
+  right: 10px;
+  bottom: 40px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 7px;
+  line-height: 1.3;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.line {
+  height: 5px;
+  background: #e4e7eb;
+  border-radius: 2px;
+}
+
+.line--title {
+  width: 55%;
+  height: 7px;
+  margin: 0 auto 8px;
+  background: #cfd4da;
+}
+
+.line--gap {
+  height: 4px;
+  background: transparent;
+}
+
+.foot-classic {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  padding-top: 5px;
+  font-family: Georgia, serif;
+  font-size: 7px;
+  color: #555;
+  border-top: 1px solid var(--lh-color);
+}
+
+.smallcaps {
+  font-variant: small-caps;
+}
+
+.pagenum {
+  align-self: flex-end;
+  margin-top: 4px;
+  font-family: Arial, sans-serif;
+  font-size: 7px;
+  color: #777;
+}

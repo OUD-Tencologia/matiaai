@@ -1,0 +1,40 @@
+<article class="tpl" [class.tpl--default]="template().is_default" [attr.aria-label]="'Template ' + template().name">
+  <app-card class="tpl__thumb-card" padding="none" interactive [ariaLabel]="'Visualizar ' + template().name" (activated)="action.emit('preview')">
+    <div class="tpl__thumb">
+    @if (template().builder_data; as data) {
+      <app-letterhead-preview class="tpl__mini" [data]="data" [logoUrl]="template().logo_url" />
+    } @else {
+      <span class="tpl__file">
+        <i class="pi pi-file-word" aria-hidden="true"></i>
+        <span>{{ template().original_filename }}</span>
+      </span>
+    }
+    </div>
+  </app-card>
+
+  <div class="tpl__info">
+    <div class="tpl__title">
+      <h3 [attr.title]="template().name">{{ template().name }}</h3>
+      @if (template().is_default) {
+        <app-badge severity="success" size="sm">Padrão</app-badge>
+      }
+    </div>
+    <p class="tpl__meta">{{ origem() }} · {{ template().updated_at | date: 'dd/MM/yyyy' }}</p>
+    @if (template().has_content_marker) {
+      <p class="tpl__meta"><i class="pi pi-map-marker" aria-hidden="true"></i> Com marcador de posição do texto</p>
+    }
+  </div>
+
+  <div class="tpl__actions">
+    @if (!template().is_default) {
+      <app-button variant="text" size="sm" icon="pi pi-star" [disabled]="busy()" (clicked)="action.emit('default')">Tornar padrão</app-button>
+    }
+    @if (template().source === 'builder') {
+      <app-button variant="icon" size="sm" icon="pi pi-pencil" ariaLabel="Editar timbre" [disabled]="busy()" (clicked)="action.emit('edit')" />
+    } @else {
+      <app-button variant="icon" size="sm" icon="pi pi-pencil" ariaLabel="Renomear" [disabled]="busy()" (clicked)="action.emit('rename')" />
+    }
+    <app-button variant="icon" size="sm" icon="pi pi-copy" ariaLabel="Duplicar" [disabled]="busy()" (clicked)="action.emit('duplicate')" />
+    <app-button variant="icon" size="sm" icon="pi pi-trash" ariaLabel="Excluir" [disabled]="busy()" (clicked)="action.emit('delete')" />
+  </div>
+</article>

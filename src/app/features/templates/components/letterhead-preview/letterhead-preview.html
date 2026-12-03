@@ -1,0 +1,53 @@
+<div class="page" [class.page--band]="data().layout === 'side_band'" [style.--lh-color]="cor()"
+  role="img" [attr.aria-label]="'Pré-visualização do timbre de ' + nome()">
+  @if (data().layout === 'side_band') {
+    <div class="band">
+      @if (logoUrl()) {
+        <img class="band__logo" [src]="logoUrl()" alt="" />
+      }
+      <div class="band__contacts">
+        @for (c of contatosFaixa(); track $index) {
+          <span>{{ c }}</span>
+        }
+      </div>
+    </div>
+    <div class="body body--band">
+      <header class="head-band">
+        <div class="office">{{ nome() }}</div>
+        @if (data().tagline) {
+          <div class="tagline">{{ data().tagline }}</div>
+        }
+      </header>
+      <ng-container [ngTemplateOutlet]="corpo" />
+      <div class="pagenum">Página 1 de 1</div>
+    </div>
+  } @else {
+    <div class="body">
+      <header class="head-classic">
+        <div class="head-classic__row">
+          @if (logoUrl()) {
+            <img class="head-classic__logo" [src]="logoUrl()" alt="" />
+          }
+          <span class="office">{{ nome() }}</span>
+        </div>
+        <div class="tagline tagline--right">{{ data().tagline }}</div>
+      </header>
+      <ng-container [ngTemplateOutlet]="corpo" />
+      <footer class="foot-classic">
+        @for (c of contatosClassic(); track $index) {
+          <span [class.smallcaps]="$first">{{ c }}</span>
+        }
+        <span class="pagenum">Página 1 de 1</span>
+      </footer>
+    </div>
+  }
+</div>
+
+<ng-template #corpo>
+  <div class="content" aria-hidden="true">
+    <div class="line line--title"></div>
+    @for (w of [96, 100, 92, 100, 70, 0, 100, 88, 100, 95, 60, 0, 100, 94, 100, 80]; track $index) {
+      <div class="line" [style.width.%]="w" [class.line--gap]="w === 0"></div>
+    }
+  </div>
+</ng-template>

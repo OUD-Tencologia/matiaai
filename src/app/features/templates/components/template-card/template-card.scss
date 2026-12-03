@@ -1,0 +1,99 @@
+@use 'styles/tokens' as *;
+
+.tpl {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: mt-color(bg-surface);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(lg);
+  transition: box-shadow mt-duration(fast) mt-easing();
+
+  &:hover {
+    box-shadow: mt-shadow(md);
+  }
+}
+
+.tpl--default {
+  border-color: mt-color(feedback-success);
+}
+
+.tpl__thumb-card {
+  display: block;
+
+  // o card do design system vira só a área clicável da miniatura
+  ::ng-deep .app-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.tpl__thumb {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 200px;
+  padding: mt-space(4) 0 0;
+  overflow: hidden;
+  background: mt-color(bg-subtle);
+}
+
+.tpl__mini {
+  --lh-scale: 0.36;
+}
+
+.tpl__file {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  align-items: center;
+  align-self: center;
+  max-width: 90%;
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+  overflow-wrap: anywhere;
+
+  .pi {
+    font-size: 2.5rem;
+    color: #2b579a;
+  }
+}
+
+.tpl__info {
+  flex: 1;
+  padding: mt-space(3) mt-space(4) 0;
+}
+
+.tpl__title {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+
+  h3 {
+    margin: 0;
+    overflow: hidden;
+    font-size: mt-text(md);
+    font-weight: mt-weight(semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.tpl__meta {
+  margin: mt-space(1) 0 0;
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.tpl__actions {
+  display: flex;
+  gap: mt-space(1);
+  align-items: center;
+  justify-content: flex-end;
+  padding: mt-space(2) mt-space(3);
+
+  > :first-child:not(:only-child) {
+    margin-right: auto;
+  }
+}

@@ -1,0 +1,117 @@
+<div class="builder-page">
+  <app-page-header [title]="editando() ? 'Editar timbre' : 'Criar timbre'"
+    subtitle="Preencha os dados do escritório. A pré-visualização mostra como fica a primeira página."
+    [breadcrumbs]="[{ label: 'Meus Templates', link: '/matia/templates' }, { label: editando() ? 'Editar' : 'Novo' }]" />
+
+  @if (carregando()) {
+    <div class="loading"><app-spinner size="lg" label="Carregando template" /></div>
+  } @else {
+    <div class="builder">
+      <form class="form" (ngSubmit)="salvar()">
+        <fieldset class="layouts">
+          <legend>Layout</legend>
+          @for (l of layouts; track l.value) {
+            <label class="layout" [class.layout--on]="dados().layout === l.value">
+              <input type="radio" name="layout" [value]="l.value" [checked]="dados().layout === l.value"
+                (change)="campo('layout', l.value)" />
+              <span class="layout__thumb layout__thumb--{{ l.value }}" aria-hidden="true"></span>
+              <span class="layout__label">{{ l.label }}</span>
+              <span class="layout__hint">{{ l.hint }}</span>
+            </label>
+          }
+        </fieldset>
+
+        <app-form-field label="Nome do escritório" required inputId="b-office" [hint]="'Máx. ' + limits.office_name + ' caracteres.'">
+          <input pInputText id="b-office" name="office" type="text" [maxlength]="limits.office_name"
+            [ngModel]="dados().office_name" (ngModelChange)="campo('office_name', $event)" placeholder="Ex.: Silva & Souza Advocacia" />
+        </app-form-field>
+        @if (erros()['office_name'] && dados().office_name !== '') {
+          <small class="err">{{ erros()['office_name'] }}</small>
+        }
+
+        <app-form-field label="Lema ou descrição" inputId="b-tagline">
+          <input pInputText id="b-tagline" name="tagline" type="text" [maxlength]="limits.tagline"
+            [ngModel]="dados().tagline" (ngModelChange)="campo('tagline', $event)" placeholder="Ex.: Escritório de Advocacia · Cuiabá, MT · Desde 1987" />
+        </app-form-field>
+
+        <app-form-field label="Endereço" inputId="b-address">
+          <input pInputText id="b-address" name="address" type="text" [maxlength]="limits.address"
+            [ngModel]="dados().address" (ngModelChange)="campo('address', $event)" />
+        </app-form-field>
+
+        <div class="row">
+          <app-form-field label="Telefone" inputId="b-phone">
+            <input pInputText id="b-phone" name="phone" type="tel" [maxlength]="limits.phone"
+              [ngModel]="dados().phone" (ngModelChange)="campo('phone', $event)" />
+          </app-form-field>
+          <app-form-field label="E-mail" inputId="b-email">
+            <input pInputText id="b-email" name="email" type="email" maxlength="120"
+              [ngModel]="dados().email" (ngModelChange)="campo('email', $event)" [attr.aria-invalid]="!!erros()['email']" />
+          </app-form-field>
+        </div>
+        @if (erros()['email']) {
+          <small class="err">{{ erros()['email'] }}</small>
+        }
+
+        <div class="row">
+          <app-form-field label="Site" inputId="b-site">
+            <input pInputText id="b-site" name="site" type="text" [maxlength]="limits.website"
+              [ngModel]="dados().website" (ngModelChange)="campo('website', $event)" placeholder="silvasouza.adv.br" />
+          </app-form-field>
+          <app-form-field label="Cor principal" inputId="b-color">
+            <div class="color">
+              <input type="color" aria-label="Escolher cor" [value]="dados().primary_color" (input)="campo('primary_color', $any($event.target).value.toUpperCase())" />
+              <input pInputText id="b-color" name="color" type="text" maxlength="7"
+                [ngModel]="dados().primary_color" (ngModelChange)="campo('primary_color', $event)" />
+            </div>
+          </app-form-field>
+        </div>
+        @if (erros()['primary_color']) {
+          <small class="err">{{ erros()['primary_color'] }}</small>
+        }
+
+        <div class="logo">
+          <span class="logo__label">Logo (opcional)</span>
+          <div class="logo__row">
+            @if (logoUrl()) {
+              <img class="logo__img" [src]="logoUrl()" alt="Logo atual" />
+            }
+            <label class="logo__pick" for="b-logo"><i class="pi pi-image" aria-hidden="true"></i> {{ logoUrl() ? 'Trocar logo' : 'Escolher logo' }}</label>
+            <input id="b-logo" class="visually-hidden" type="file" accept="image/png,image/jpeg" (change)="escolherLogo($event)" />
+            @if (logoUrl()) {
+              <app-button variant="text" size="sm" icon="pi pi-times" (clicked)="tirarLogo()">Remover</app-button>
+            }
+          </div>
+          @if (erroLogo()) {
+            <small class="err" role="alert">{{ erroLogo() }}</small>
+          } @else if (avisoLogo()) {
+            <small class="warn" role="status"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ avisoLogo() }}</small>
+          } @else {
+            <small class="hint">PNG ou JPG, até 2 MB. De preferência com fundo transparente e pelo menos 300 px de largura.</small>
+          }
+        </div>
+
+        <app-form-field label="Nome do template" inputId="b-name" hint="Como ele aparece na lista e ao gerar. Se ficar em branco, usa o nome do escritório.">
+          <input pInputText id="b-name" name="name" type="text" [maxlength]="limits.name" [ngModel]="nome()" (ngModelChange)="nome.set($event)" />
+        </app-form-field>
+
+        @if (!editando()) {
+          <div class="check">
+            <p-checkbox inputId="b-default" name="default" [binary]="true" [ngModel]="padrao()" (ngModelChange)="padrao.set($event)" />
+            <label for="b-default">Usar como padrão nos documentos</label>
+          </div>
+        }
+
+        <div class="footer">
+          <app-button variant="secondary" (clicked)="cancelar()">Cancelar</app-button>
+          <app-button type="submit" icon="pi pi-check" [loading]="salvando()" [disabled]="!valido()">Salvar template</app-button>
+        </div>
+      </form>
+
+      <aside class="preview" aria-label="Pré-visualização">
+        <span class="preview__label">Pré-visualização</span>
+        <app-letterhead-preview class="preview__page" [data]="previewData()" [logoUrl]="logoUrl()" />
+      </aside>
+    </div>
+  }
+</div>

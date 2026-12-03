@@ -1,0 +1,18 @@
+@use 'styles/tokens' as *;
+
+.tpl-page {
+  font-family: mt-font(body);
+  color: mt-color(text-default);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: mt-space(4);
+}

@@ -1,0 +1,35 @@
+@use 'styles/tokens' as *;
+
+:host {
+  display: block;
+  position: relative;
+  min-height: 12rem;
+}
+
+.docx-viewer__loading,
+.docx-viewer__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: mt-space(6);
+  color: mt-color(text-muted);
+}
+
+.docx-viewer__page {
+  overflow: auto;
+
+  // docx-preview: fundo cinza e páginas com sombra
+  ::ng-deep .docx-wrapper {
+    padding: mt-space(4);
+    background: mt-color(bg-subtle);
+  }
+
+  ::ng-deep .docx-wrapper > section.docx {
+    margin-bottom: mt-space(4);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  }
+}
+
+.docx-viewer__page--scaled ::ng-deep .docx-wrapper > section.docx {
+  zoom: var(--docx-scale);
+}

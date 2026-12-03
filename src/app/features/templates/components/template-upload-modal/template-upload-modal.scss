@@ -1,0 +1,66 @@
+@use 'styles/tokens' as *;
+
+.intro {
+  margin: 0 0 mt-space(4);
+  font-size: mt-text(sm);
+  color: mt-color(text-muted);
+
+  code {
+    padding: 0 mt-space(1);
+    background: mt-color(bg-subtle);
+    border-radius: mt-radius(sm);
+  }
+}
+
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  margin-bottom: mt-space(4);
+}
+
+.file__pick {
+  display: flex;
+  gap: mt-space(3);
+  align-items: center;
+  padding: mt-space(4);
+  cursor: pointer;
+  border: 2px dashed mt-color(border-default);
+  border-radius: mt-radius(md);
+  transition: border-color mt-duration(fast) mt-easing();
+
+  .pi {
+    font-size: 1.5rem;
+    color: #2b579a;
+  }
+
+  &:hover,
+  &:focus-within {
+    border-color: mt-primary(400);
+  }
+}
+
+#tpl-arquivo:focus-visible + .file__pick,
+.file__pick:has(+ #tpl-arquivo:focus-visible) {
+  outline: 2px solid mt-primary(500);
+}
+
+.file__hint {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.file__error {
+  font-size: mt-text(xs);
+  color: mt-color(feedback-danger);
+}
+
+.check {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+
+  label {
+    cursor: pointer;
+  }
+}
