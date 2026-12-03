@@ -1,0 +1,118 @@
+<div class="assinatura-page">
+  <app-page-header title="Minha Assinatura"
+    subtitle="Ela aparece no fim dos documentos Word gerados pela MATIA, no lugar da assinatura genérica." />
+
+  @if (carregando()) {
+    <div class="loading"><app-spinner size="lg" label="Carregando assinatura" /></div>
+  } @else {
+    <div class="layout">
+      <form class="form" (ngSubmit)="salvar()" novalidate>
+        <app-form-field label="Nome completo" required inputId="s-nome">
+          <input pInputText id="s-nome" name="nome" type="text" [maxlength]="limits.display_name" autocomplete="name"
+            [ngModel]="dados().display_name" (ngModelChange)="campo('display_name', $event)"
+            [attr.aria-invalid]="tentouSalvar() && !!erros().display_name" placeholder="Ex.: Ana Souza" />
+        </app-form-field>
+        @if (tentouSalvar() && erros().display_name) {
+          <small class="err" role="alert">{{ erros().display_name }}</small>
+        }
+
+        <app-form-field label="Qualificação" required inputId="s-qualif" hint="Como você assina: Advogado, Advogada, Procurador do Estado…">
+          <input pInputText id="s-qualif" name="qualif" type="text" list="s-qualif-opcoes" [maxlength]="limits.qualification"
+            [ngModel]="dados().qualification" (ngModelChange)="campo('qualification', $event)"
+            [attr.aria-invalid]="tentouSalvar() && !!erros().qualification" />
+          <datalist id="s-qualif-opcoes">
+            @for (q of qualificacoes; track q) {
+              <option [value]="q"></option>
+            }
+          </datalist>
+        </app-form-field>
+        @if (tentouSalvar() && erros().qualification) {
+          <small class="err" role="alert">{{ erros().qualification }}</small>
+        }
+
+        <div class="row">
+          <app-form-field label="Número da OAB" required inputId="s-oab" hint="Até 7 dígitos; letra no fim se for suplementar.">
+            <input pInputText id="s-oab" name="oab" type="text" inputmode="text" [maxlength]="limits.oab_number + 2"
+              [ngModel]="dados().oab_number" (ngModelChange)="campo('oab_number', $event)"
+              [attr.aria-invalid]="(tentouSalvar() || dados().oab_number !== '') && !!erros().oab_number" placeholder="Ex.: 215876" />
+          </app-form-field>
+          <app-form-field label="UF da OAB" required inputId="s-uf">
+            <p-select inputId="s-uf" name="uf" [options]="ufs" optionLabel="label" optionValue="value" placeholder="UF"
+              [filter]="true" filterBy="label" [ngModel]="dados().oab_uf" (ngModelChange)="campo('oab_uf', $event)" appendTo="body" />
+          </app-form-field>
+        </div>
+        @if ((tentouSalvar() || dados().oab_number !== '') && erros().oab_number) {
+          <small class="err" role="alert">{{ erros().oab_number }}</small>
+        }
+        @if (tentouSalvar() && erros().oab_uf) {
+          <small class="err" role="alert">{{ erros().oab_uf }}</small>
+        }
+
+        <app-form-field label="Cidade" inputId="s-cidade" hint='Usada na linha "Cidade, data". Em branco, o documento sai só com a data.'>
+          <input pInputText id="s-cidade" name="cidade" type="text" [maxlength]="limits.city"
+            [ngModel]="dados().city" (ngModelChange)="campo('city', $event)" placeholder="Ex.: Cuiabá" />
+        </app-form-field>
+
+        <app-form-field label="Fecho preferido" inputId="s-fecho" hint="Entra antes da data quando a peça não tiver um fecho.">
+          <input pInputText id="s-fecho" name="fecho" type="text" list="s-fecho-opcoes" [maxlength]="limits.closing_text"
+            [ngModel]="dados().closing_text" (ngModelChange)="campo('closing_text', $event)" placeholder="Ex.: Termos em que, pede deferimento." />
+          <datalist id="s-fecho-opcoes">
+            @for (f of fechos; track f) {
+              <option [value]="f"></option>
+            }
+          </datalist>
+        </app-form-field>
+
+        <div class="imagem">
+          <span class="imagem__label">Imagem da assinatura (opcional)</span>
+          <div class="imagem__row">
+            @if (imagemUrl()) {
+              <img class="imagem__img" [src]="imagemUrl()" alt="Imagem da assinatura" />
+            }
+            <label class="imagem__pick" for="s-imagem"><i class="pi pi-pencil" aria-hidden="true"></i> {{ imagemUrl() ? 'Trocar imagem' : 'Escolher imagem' }}</label>
+            <input id="s-imagem" class="visually-hidden" type="file" accept="image/png,image/jpeg" (change)="escolherImagem($event)" />
+            @if (imagemUrl()) {
+              <app-button variant="text" size="sm" icon="pi pi-times" (clicked)="tirarImagem()">
+                {{ imagemArquivo() ? 'Descartar' : 'Remover' }}
+              </app-button>
+            }
+          </div>
+          @if (erroImagem()) {
+            <small class="err" role="alert">{{ erroImagem() }}</small>
+          } @else if (avisoImagem()) {
+            <small class="warn" role="status"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ avisoImagem() }}</small>
+          } @else {
+            <small class="hint">Assinatura escaneada ou fotografada, em PNG ou JPG até 1 MB, de preferência com fundo branco ou transparente. Sem imagem, o documento sai com uma linha para assinar à mão.</small>
+          }
+          @if (imagemArquivo()) {
+            <small class="hint">A nova imagem é enviada quando você salvar.</small>
+          }
+        </div>
+
+        <div class="check">
+          <p-checkbox inputId="s-nao-perguntar" name="naoPerguntar" [binary]="true"
+            [ngModel]="naoPerguntar()" (ngModelChange)="alterarNaoPerguntar($event)" />
+          <label for="s-nao-perguntar">Não perguntar antes de gerar o Word (gera direto com o template padrão e esta assinatura)</label>
+        </div>
+
+        <p class="note"><i class="pi pi-info-circle" aria-hidden="true"></i> Esta é uma assinatura visual. Ela não substitui a assinatura digital com certificado ICP-Brasil exigida para protocolar.</p>
+
+        <div class="footer">
+          @if (existente()) {
+            <app-button variant="text" icon="pi pi-trash" (clicked)="excluir()">Remover assinatura</app-button>
+          }
+          <span class="spacer"></span>
+          <app-button type="submit" icon="pi pi-check" [loading]="salvando()" [disabled]="salvando()">
+            {{ existente() ? 'Salvar alterações' : 'Cadastrar assinatura' }}
+          </app-button>
+        </div>
+      </form>
+
+      <aside class="preview" aria-label="Pré-visualização">
+        <span class="preview__label">Pré-visualização</span>
+        <app-signature-preview [displayName]="dados().display_name" [formattedLine]="linhaFormatada()" [city]="dados().city"
+          [closingText]="dados().closing_text" [imageUrl]="imagemUrl()" />
+      </aside>
+    </div>
+  }
+</div>

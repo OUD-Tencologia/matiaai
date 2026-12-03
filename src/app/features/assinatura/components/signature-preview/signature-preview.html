@@ -1,0 +1,16 @@
+<div class="page" role="img" [attr.aria-label]="'Como a assinatura aparece no fim do documento: ' + nome() + ', ' + linha()">
+  <p class="body faded">… e, ao final, requer a total improcedência dos pedidos.</p>
+  @if (closingText()?.trim()) {
+    <p class="body">{{ closingText() }}</p>
+  }
+  <p class="center date">{{ dataLinha() }}</p>
+  <div class="center sign">
+    @if (imageUrl()) {
+      <img [src]="imageUrl()" alt="" />
+    } @else {
+      <span class="line" aria-hidden="true"></span>
+    }
+  </div>
+  <p class="center name">{{ nome() }}</p>
+  <p class="center">{{ linha() }}</p>
+</div>
