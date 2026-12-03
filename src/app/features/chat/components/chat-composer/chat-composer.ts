@@ -3,30 +3,48 @@ import {
   Component,
   ElementRef,
   computed,
+  inject,
   input,
   model,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import { Button } from '@shared/ui/button/button';
 import { Spinner } from '@shared/ui/spinner/spinner';
 import { DocumentAttachment } from '../../data/document.models';
 import { AttachmentChip } from '../attachment-chip/attachment-chip';
 import { VoiceStatus } from '../../data/voice-input.service';
+import { SnippetItem, SnippetLookupService } from '../../data/snippet-lookup.service';
+import { SnippetPicker } from '../snippet-picker/snippet-picker';
 
-/** Área de digitação do chat: texto, gravação de áudio, anexo de documento e chips dos anexos. */
+/** "/termo" logo antes do cursor: "/" no início ou depois de espaço, até 40 caracteres, sem quebra de linha. */
+const GATILHO = /(^|\s)\/([^\s/][^/\n]{0,39}|)$/;
+
+/** Gatilho "/" ativo: onde começa a barra e o termo digitado. */
+export function findSlashTrigger(texto: string, cursor: number): { start: number; query: string } | null {
+  const m = texto.slice(0, cursor).match(GATILHO);
+  if (!m || m.index === undefined) return null;
+  return { start: m.index + m[1].length, query: m[2] };
+}
+
+/**
+ * Área de digitação do chat: texto (várias linhas; Enter envia, Shift+Enter quebra a linha),
+ * textos prontos ("/" ou botão), gravação de áudio, anexo de documento e chips dos anexos.
+ */
 @Component({
   selector: 'app-chat-composer',
-  imports: [FormsModule, InputTextModule, Button, Spinner, AttachmentChip],
+  imports: [FormsModule, TextareaModule, Button, Spinner, AttachmentChip, SnippetPicker],
   templateUrl: './chat-composer.html',
   styleUrl: './chat-composer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatComposer {
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
-  private readonly textInput = viewChild.required<ElementRef<HTMLInputElement>>('textInput');
+  private readonly textInput = viewChild.required<ElementRef<HTMLTextAreaElement>>('textInput');
+  protected readonly snippets = inject(SnippetLookupService);
 
   /** Texto da pergunta (two-way: `[(text)]`). */
   readonly text = model('');
@@ -43,6 +61,17 @@ export class ChatComposer {
   readonly toggleVoice = output<void>();
   readonly fileSelected = output<File>();
   readonly removeAttachment = output<DocumentAttachment>();
+
+  /** Seletor de textos prontos: aberto, termo digitado após "/", início da barra e opção ativa. */
+  protected readonly pickerOpen = signal(false);
+  protected readonly pickerQuery = signal('');
+  protected readonly pickerActive = signal(0);
+  private pickerStart = 0;
+  protected readonly pickerItems = computed(() => (this.pickerOpen() && this.snippets.loaded() ? this.snippets.search(this.pickerQuery()) : []));
+  /** Sem sugestão e já com espaço no termo, a pessoa provavelmente só está escrevendo: esconde. */
+  protected readonly pickerVisible = computed(
+    () => this.pickerOpen() && (this.pickerItems().length > 0 || !this.snippets.loaded() || !this.pickerQuery().includes(' ')),
+  );
 
   protected readonly hasDocuments = computed(() =>
     this.attachments().some((d) => d.status === 'completo'),
@@ -61,17 +90,109 @@ export class ChatComposer {
     return this.hasDocuments() ? 'Pergunte sobre o documento...' : 'Digite ou fale sua pergunta jurídica...';
   });
 
-  /** Coloca o cursor no fim do campo (ex.: depois de ditar a pergunta). */
+  /** Coloca o cursor no fim do campo (ex.: depois de ditar a pergunta ou de usar um atalho). */
   focus(): void {
     const el = this.textInput().nativeElement;
     setTimeout(() => {
       el.focus();
       el.setSelectionRange(el.value.length, el.value.length);
+      el.scrollTop = el.scrollHeight;
     });
   }
 
   protected submit(): void {
     if (this.canSend()) this.send.emit();
+  }
+
+  protected onInput(valor: string): void {
+    this.text.set(valor);
+    this.atualizarGatilho();
+  }
+
+  /** Abre/atualiza/fecha o seletor conforme o texto antes do cursor. */
+  protected atualizarGatilho(): void {
+    const el = this.textInput().nativeElement;
+    const g = el.selectionStart === el.selectionEnd ? findSlashTrigger(el.value, el.selectionStart ?? el.value.length) : null;
+    if (!g) {
+      this.fecharSeletor();
+      return;
+    }
+    this.snippets.ensureLoaded();
+    if (!this.pickerOpen() || this.pickerQuery() !== g.query) this.pickerActive.set(0);
+    this.pickerStart = g.start;
+    this.pickerQuery.set(g.query);
+    this.pickerOpen.set(true);
+  }
+
+  protected fecharSeletor(): void {
+    this.pickerOpen.set(false);
+    this.pickerQuery.set('');
+    this.pickerActive.set(0);
+  }
+
+  protected onKeydown(e: KeyboardEvent): void {
+    if (e.isComposing) return;
+    if (this.pickerVisible()) {
+      const n = this.pickerItems().length;
+      if (e.key === 'ArrowDown' && n) {
+        e.preventDefault();
+        this.pickerActive.set((this.pickerActive() + 1) % n);
+        return;
+      }
+      if (e.key === 'ArrowUp' && n) {
+        e.preventDefault();
+        this.pickerActive.set((this.pickerActive() - 1 + n) % n);
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === 'Tab') && n) {
+        e.preventDefault();
+        this.inserirTexto(this.pickerItems()[this.pickerActive()]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.fecharSeletor();
+        return;
+      }
+    }
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      this.submit();
+    }
+  }
+
+  /** Troca o "/termo" pelo conteúdo do texto pronto (variáveis preenchidas) e põe o cursor depois. */
+  protected inserirTexto(item: SnippetItem | undefined): void {
+    if (!item) return;
+    const el = this.textInput().nativeElement;
+    const texto = this.text();
+    const fim = el.selectionStart ?? texto.length;
+    const conteudo = this.snippets.render(item);
+    const novo = texto.slice(0, this.pickerStart) + conteudo + texto.slice(fim);
+    const cursor = this.pickerStart + conteudo.length;
+    this.text.set(novo);
+    this.fecharSeletor();
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(cursor, cursor);
+    });
+  }
+
+  /** Botão de textos prontos: escreve "/" no cursor e abre o seletor. */
+  protected abrirSeletor(): void {
+    const el = this.textInput().nativeElement;
+    const texto = this.text();
+    const ini = el.selectionStart ?? texto.length;
+    const fimSel = el.selectionEnd ?? texto.length;
+    const antes = texto.slice(0, ini);
+    const barra = antes && !/\s$/.test(antes) ? ' /' : '/';
+    this.text.set(antes + barra + texto.slice(fimSel));
+    const cursor = ini + barra.length;
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(cursor, cursor);
+      this.atualizarGatilho();
+    });
   }
 
   protected openFilePicker(): void {

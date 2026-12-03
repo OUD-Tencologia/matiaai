@@ -9,9 +9,17 @@
 <div class="chat-input-wrap" [class.drag-active]="dragActive()" [class.is-listening]="listening()">
   <input #fileInput type="file" hidden accept=".pdf,.txt,.png,.jpg,.jpeg" (change)="onFileChange($event)" />
 
-  <input #textInput pInputText type="text" class="chat-input" aria-label="Pergunta para o Matia"
-    [placeholder]="placeholder()" [ngModel]="shownText()" (ngModelChange)="text.set($event)"
-    (keyup.enter)="submit()" [disabled]="sending() || uploading()" [readonly]="voiceStatus() !== 'idle'" />
+  @if (pickerVisible()) {
+    <app-snippet-picker class="chat-picker" listId="chat-snippet-list" [items]="pickerItems()" [active]="pickerActive()"
+      [query]="pickerQuery()" [loading]="!snippets.loaded()" (pick)="inserirTexto($event)" (hover)="pickerActive.set($event)" />
+  }
+
+  <textarea #textInput pTextarea [autoResize]="true" rows="1" class="chat-input" aria-label="Pergunta para o Matia"
+    role="combobox" aria-autocomplete="list" [attr.aria-expanded]="pickerVisible()" aria-controls="chat-snippet-list"
+    [attr.aria-activedescendant]="pickerVisible() && pickerItems().length ? 'chat-snippet-list-opt-' + pickerActive() : null"
+    [placeholder]="placeholder()" [ngModel]="shownText()" (ngModelChange)="onInput($event)"
+    (keydown)="onKeydown($event)" (click)="atualizarGatilho()" (blur)="fecharSeletor()"
+    [disabled]="sending() || uploading()" [readonly]="voiceStatus() !== 'idle'"></textarea>
 
   <div class="chat-input-actions">
     @if (transcribing()) {
@@ -21,6 +29,9 @@
         [icon]="listening() ? 'pi pi-stop-circle' : 'pi pi-microphone'" [disabled]="sending() || uploading()"
         [ariaLabel]="listening() ? 'Parar e usar o texto falado' : 'Perguntar por voz'" (clicked)="toggleVoice.emit()" />
     }
+
+ <app-button variant="icon" icon="pi pi-align-left" [disabled]="sending() || uploading() || voiceStatus() !== 'idle'"
+      ariaLabel="Inserir texto pronto (ou digite /)" (clicked)="abrirSeletor()" />
 
     <app-button variant="icon" icon="pi pi-paperclip" [disabled]="uploading()"
       [ariaLabel]="uploading() ? 'Enviando documento...' : 'Anexar documento'" (clicked)="openFilePicker()" />
@@ -38,6 +49,7 @@
 </p>
 
 <p class="chat-input-hint">
+  Enter envia · Shift+Enter quebra a linha · <kbd>/</kbd> insere um texto pronto ·
   Suporte a texto e PDF · Máx. 50 MB por arquivo ·
   <span class="drag-hint"><i class="pi pi-upload" aria-hidden="true"></i> Arraste um arquivo para enviar</span>
 </p>

@@ -1,0 +1,54 @@
+<div class="tp-page">
+  <app-page-header title="Textos Prontos"
+    subtitle="Trechos que você usa sempre e roteiros de peças. No chat, digite / para inserir um texto ou use os atalhos.">
+    <div page-actions>
+      <app-button icon="pi pi-plus" (clicked)="novo()">{{ aba() === 'shortcut' ? 'Novo atalho' : 'Novo texto' }}</app-button>
+    </div>
+  </app-page-header>
+
+  <div class="tabs" role="tablist" aria-label="Tipo">
+    <button type="button" role="tab" class="tab" [class.tab--on]="aba() === 'snippet'" [attr.aria-selected]="aba() === 'snippet'" (click)="trocarAba('snippet')">
+      <i class="pi pi-align-left" aria-hidden="true"></i> Textos prontos <span class="tab__count">{{ contagem().snippet }}</span>
+    </button>
+    <button type="button" role="tab" class="tab" [class.tab--on]="aba() === 'shortcut'" [attr.aria-selected]="aba() === 'shortcut'" (click)="trocarAba('shortcut')">
+      <i class="pi pi-bolt" aria-hidden="true"></i> Atalhos de peças <span class="tab__count">{{ contagem().shortcut }}</span>
+    </button>
+  </div>
+
+  <div class="filters">
+    <span class="search">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input pInputText type="search" placeholder="Buscar no título ou no conteúdo" aria-label="Buscar textos" [ngModel]="busca()" (ngModelChange)="busca.set($event)" />
+    </span>
+    <p-select [options]="opcoesCategoria()" optionLabel="label" optionValue="value" placeholder="Todas as categorias" [showClear]="true"
+      ariaLabel="Filtrar por categoria" [ngModel]="categoria()" (ngModelChange)="categoria.set($event)" appendTo="body" />
+  </div>
+
+  @if (loading()) {
+    <div class="grid" aria-busy="true">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <app-skeleton [lines]="4" />
+      }
+    </div>
+  } @else if (!grupos().length) {
+    @if (busca() || categoria()) {
+      <app-empty-state icon="pi pi-search" title="Nada encontrado" message="Tente outra palavra ou limpe o filtro de categoria." />
+    } @else {
+      <app-empty-state icon="pi pi-align-left" title="Nenhum item ainda" message="Crie o primeiro e use no chat digitando /." />
+    }
+  } @else {
+    @for (g of grupos(); track g.categoria) {
+      <section class="group" [attr.aria-label]="g.categoria">
+        <h2 class="group__title">{{ g.categoria }} <span class="group__count">{{ g.itens.length }}</span></h2>
+        <div class="grid">
+          @for (s of g.itens; track s.id) {
+            <app-snippet-card [snippet]="s" [canEdit]="podeEditar(s)" [busy]="ocupado() === s.id" (action)="acao(s, $event)" />
+          }
+        </div>
+      </section>
+    }
+  }
+
+  <app-snippet-form-modal [(visible)]="formAberto" [snippet]="editando()" [kind]="aba()" [categories]="todasCategorias()"
+    [superAdmin]="superAdmin()" (saved)="aoSalvar($event)" />
+</div>

@@ -1,0 +1,25 @@
+<article class="snip" [attr.aria-label]="snippet().title">
+  <header class="snip__head">
+    <h3 class="snip__title" [attr.title]="snippet().title">{{ snippet().title }}</h3>
+    @if (snippet().is_platform) {
+      <app-badge severity="info" size="sm" tooltip="Item da MATIA: duplique para personalizar">Plataforma</app-badge>
+    }
+    @if (tipoPeca(); as tipo) {
+      <app-badge severity="accent" size="sm">{{ tipo }}</app-badge>
+    }
+  </header>
+  <p class="snip__content">{{ snippet().content }}</p>
+  <div class="snip__actions">
+    <app-button variant="text" size="sm" icon="pi pi-clone" [disabled]="busy()" (clicked)="action.emit('copy')">Copiar</app-button>
+    <span class="snip__spacer"></span>
+    @if (snippet().is_platform) {
+      <app-button variant="text" size="sm" icon="pi pi-copy" [disabled]="busy()" (clicked)="action.emit('duplicate')">Duplicar</app-button>
+    }
+    @if (canEdit()) {
+      <app-button variant="icon" size="sm" icon="pi pi-pencil" ariaLabel="Editar" [disabled]="busy()" (clicked)="action.emit('edit')" />
+      <app-button variant="icon" size="sm" icon="pi pi-trash" ariaLabel="Excluir" [disabled]="busy()" (clicked)="action.emit('delete')" />
+    } @else if (!snippet().is_platform) {
+      <app-button variant="icon" size="sm" icon="pi pi-copy" ariaLabel="Duplicar" [disabled]="busy()" (clicked)="action.emit('duplicate')" />
+    }
+  </div>
+</article>

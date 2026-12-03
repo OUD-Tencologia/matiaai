@@ -80,3 +80,30 @@
     font-weight: mt-weight(semibold);
   }
 }
+
+// Pedido de Word sem peça: atalhos acima do campo
+.no-piece {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  padding: mt-space(3) mt-space(10) mt-space(3) mt-space(4);
+  margin-top: mt-space(3);
+  background: mt-primary(50);
+  border: 1px solid mt-primary(200);
+  border-radius: mt-radius(md);
+}
+
+.no-piece__text {
+  display: flex;
+  gap: mt-space(2);
+  align-items: baseline;
+  margin: 0;
+  font-size: mt-text(sm);
+}
+
+.no-piece__close {
+  position: absolute;
+  top: mt-space(2);
+  right: mt-space(2);
+}

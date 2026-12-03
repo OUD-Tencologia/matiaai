@@ -26,12 +26,21 @@
       <app-spinner size="lg" label="Carregando conversa" />
     </div>
   } @else if (!chatIniciado()) {
-    <app-chat-empty-state [recentes]="recentes()" (pick)="iniciarConsulta($event)" />
+    <app-chat-empty-state [recentes]="recentes()" (pick)="iniciarConsulta($event)" [shortcuts]="snippets.shortcuts()"
+      (useShortcut)="usarAtalho($event)" />
   } @else {
     <app-message-list [messages]="mensagens()" [waiting]="enviando()" [waitingText]="mensagemEspera()"
       [userName]="usuario()?.nome ?? 'Você'" [userAvatar]="usuario()?.avatar_url"
       [olderCount]="mensagensAntigas()" [loadingOlder]="carregandoAnteriores()" (loadOlder)="carregarMensagensAnteriores()"
       [generatingId]="gerandoWordPara()" (generateWord)="gerarWord($event)" />
+  }
+
+  @if (atalhosSemPeca() && snippets.shortcuts().length) {
+    <div class="no-piece" role="region" aria-label="Atalhos de peças">
+      <p class="no-piece__text"><i class="pi pi-info-circle" aria-hidden="true"></i> Para gerar o Word, peça primeiro a peça. Escolha um atalho e complete os dados:</p>
+      <app-shortcut-chips [shortcuts]="snippets.shortcuts()" label="" (pick)="usarAtalho($event)" />
+      <app-button variant="icon" size="sm" icon="pi pi-times" ariaLabel="Fechar atalhos" class="no-piece__close" (clicked)="atalhosSemPeca.set(false)" />
+    </div>
   }
 
   <app-chat-composer [(text)]="pergunta" [attachments]="documentosAnexados()" [sending]="enviando()"

@@ -1,0 +1,40 @@
+@use 'styles/tokens' as *;
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+  align-items: center;
+}
+
+.chips__label {
+  display: inline-flex;
+  gap: mt-space(1);
+  align-items: center;
+  margin-right: mt-space(1);
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-color(text-muted);
+}
+
+.chip {
+  padding: mt-space(1) mt-space(3);
+  font: inherit;
+  font-size: mt-text(sm);
+  color: mt-primary(700);
+  cursor: pointer;
+  background: mt-color(bg-surface);
+  border: 1px solid mt-primary(200);
+  border-radius: 999px;
+  transition: background mt-duration(fast) mt-easing();
+
+  &:hover {
+    background: mt-primary(50);
+    border-color: mt-primary(400);
+  }
+
+  &:focus-visible {
+    outline: 2px solid mt-primary(500);
+    outline-offset: 2px;
+  }
+}

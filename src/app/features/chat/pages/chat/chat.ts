@@ -20,6 +20,8 @@ import { ChatComposer } from '../../components/chat-composer/chat-composer';
 import { ChatEmptyState } from '../../components/chat-empty-state/chat-empty-state';
 import { DocxGenerateDialog, mensagemDeErro } from '../../components/docx-generate-dialog/docx-generate-dialog';
 import { GeneratedDocumentService } from '../../data/generated-document.service';
+import { SnippetItem, SnippetLookupService } from '../../data/snippet-lookup.service';
+import { ShortcutChips } from '../../components/shortcut-chips/shortcut-chips';
 import { DocumentSuggestion, GenerateDocumentResult } from '@core/models';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -59,6 +61,11 @@ function paraMensagemDoChat(m: ConversationMessage): ChatMessage {
   };
 }
 
+/** Código de erro do backend ({ error: { code } }). */
+function codigoDoErro(err: unknown): string | undefined {
+  return (err as { error?: { error?: { code?: string } } })?.error?.error?.code;
+}
+
 /** Mensagem do RAG para o usuário quando ele recusa o pedido (422 RAG_REQUEST_REJECTED). */
 function recusaDoRag(err: unknown): string | null {
   if (!(err instanceof HttpErrorResponse) || err.status !== 422) return null;
@@ -75,7 +82,7 @@ const TAMANHO_MAXIMO = 50 * 1024 * 1024; // 50 MB
  */
 @Component({
   selector: 'app-chat',
-  imports: [Button, Spinner, ConversationList, MessageList, ChatComposer, ChatEmptyState, DocxGenerateDialog],
+  imports: [Button, Spinner, ConversationList, MessageList, ChatComposer, ChatEmptyState, DocxGenerateDialog, ShortcutChips],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
 })
@@ -83,6 +90,7 @@ export class Chat implements OnInit {
   private readonly chatService = inject(ChatService);
   private readonly documentService = inject(DocumentService);
   private readonly generatedDocuments = inject(GeneratedDocumentService);
+  protected readonly snippets = inject(SnippetLookupService);
   private readonly conversationService = inject(ConversationService);
   private readonly notify = inject(NotificationService);
   private readonly confirmService = inject(ConfirmService);
@@ -109,6 +117,8 @@ export class Chat implements OnInit {
   // Gerar Word (spec 001)
   readonly janelaWordAberta = signal(false);
   readonly sugestaoWord = signal<DocumentSuggestion | null>(null);
+  /** Pedido de Word sem peça na conversa: mostra os atalhos de peças acima do campo (FR-012). */
+  readonly atalhosSemPeca = signal(false);
   /** Mensagem com geração (ou carregamento da janela) em andamento */
   readonly gerandoWordPara = signal<string | null>(null);
   /** Mensagens antigas da conversa aberta que ainda não foram carregadas. */
@@ -155,6 +165,8 @@ export class Chat implements OnInit {
 
   ngOnInit() {
     this.carregarDados();
+    // Recarrega a cada visita: itens criados em Textos Prontos aparecem no "/" e nos atalhos
+    this.snippets.refresh();
 
     // Impede o navegador de abrir arquivos soltos fora da área do chat.
     const prevenir = (e: Event) => e.preventDefault();
@@ -332,6 +344,7 @@ export class Chat implements OnInit {
 
   novaConversa() {
     this.voice.cancel();
+    this.atalhosSemPeca.set(false);
     this.chatIniciado.set(false);
     this.mensagens.set([]);
     this.mensagensAntigas.set(0);
@@ -465,6 +478,7 @@ export class Chat implements OnInit {
     this.chatIniciado.set(true);
     this.enviando.set(true);
     this.pergunta.set('');
+    this.atalhosSemPeca.set(false);
     this.adicionarMensagem({ role: 'user', content: texto, createdAt: new Date() });
 
     if (this.ehSaudacao(texto) && !this.temDocumentosCompletos()) {
@@ -558,9 +572,21 @@ export class Chat implements OnInit {
       },
       error: (err: unknown) => {
         this.gerandoWordPara.set(null);
+        if (codigoDoErro(err) === 'NO_DOCUMENT_CONTENT') this.atalhosSemPeca.set(true);
         this.notify.httpError(err, mensagemDeErro(err), 'Não foi possível gerar o Word');
       },
     });
+  }
+
+  /**
+   * Atalho de peça: coloca o roteiro (variáveis preenchidas) no campo, sem enviar.
+   * Se já houver texto, o roteiro entra depois dele.
+   */
+  usarAtalho(item: SnippetItem) {
+    const roteiro = this.snippets.render(item);
+    this.pergunta.update((atual) => (atual.trim() ? `${atual.trimEnd()}\n\n${roteiro}` : roteiro));
+    this.atalhosSemPeca.set(false);
+    this.composer()?.focus();
   }
 
   /** Documento pronto: mostra o card na resposta de origem e inicia o download. */
@@ -578,6 +604,7 @@ export class Chat implements OnInit {
   /** Resposta do chat com pedido de Word: já gerado, abre a janela, ou só a orientação em texto. */
   private tratarOfertaDeWord(response: ChatResponse) {
     const oferta = response.document_offer;
+    if (oferta?.requested && !oferta.source_message_id) this.atalhosSemPeca.set(true);
     if (!oferta?.requested || !oferta.source_message_id) return;
     if (oferta.document && oferta.download_url) {
       this.documentoGerado({ document: oferta.document, download_url: oferta.download_url });

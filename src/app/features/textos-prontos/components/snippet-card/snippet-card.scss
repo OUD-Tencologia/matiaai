@@ -1,0 +1,53 @@
+@use 'styles/tokens' as *;
+
+.snip {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  height: 100%;
+  padding: mt-space(4);
+  background: mt-color(bg-surface);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(lg);
+}
+
+.snip__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+  align-items: center;
+}
+
+.snip__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: mt-text(sm);
+  font-weight: mt-weight(semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snip__content {
+  display: -webkit-box;
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-size: mt-text(xs);
+  line-height: 1.5;
+  color: mt-color(text-muted);
+  white-space: pre-line;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+.snip__actions {
+  display: flex;
+  gap: mt-space(1);
+  align-items: center;
+}
+
+.snip__spacer {
+  flex: 1;
+}

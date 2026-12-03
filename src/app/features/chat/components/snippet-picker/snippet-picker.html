@@ -1,0 +1,28 @@
+<div class="picker">
+  <div class="picker__head">
+    <span>Textos prontos e atalhos</span>
+    <span class="picker__keys" aria-hidden="true">↑↓ navegar · Enter inserir · Esc fechar</span>
+  </div>
+  @if (items().length) {
+    <ul class="picker__list" role="listbox" [id]="listId()" aria-label="Textos prontos">
+      @for (s of items(); track s.id; let i = $index) {
+        <li role="option" class="picker__opt" [id]="optionId(i)" [class.picker__opt--on]="i === active()" [attr.aria-selected]="i === active()"
+          (mousedown)="$event.preventDefault()" (click)="pick.emit(s)" (mouseenter)="hover.emit(i)">
+          <i [class]="s.kind === 'shortcut' ? 'pi pi-bolt' : 'pi pi-align-left'" aria-hidden="true"></i>
+          <span class="picker__title">{{ s.title }}</span>
+          <span class="picker__cat">{{ s.kind === 'shortcut' ? 'Atalho' : s.category }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="picker__empty" role="status">
+      @if (loading()) {
+        Carregando…
+      } @else if (query()) {
+        Nenhum texto com "{{ query() }}". Crie em <strong>Textos Prontos</strong>.
+      } @else {
+        Você ainda não tem textos prontos.
+      }
+    </p>
+  }
+</div>

@@ -1,0 +1,10 @@
+@if (shortcuts().length) {
+  <div class="chips" role="group" [attr.aria-label]="label() || 'Atalhos de peças'">
+    @if (label()) {
+      <span class="chips__label"><i class="pi pi-bolt" aria-hidden="true"></i> {{ label() }}</span>
+    }
+    @for (s of shortcuts(); track s.id) {
+      <button type="button" class="chip" [attr.title]="'Coloca o roteiro no campo de mensagem para você completar'" (click)="pick.emit(s)">{{ s.title }}</button>
+    }
+  </div>
+}

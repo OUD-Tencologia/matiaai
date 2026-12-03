@@ -1,5 +1,9 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChatComposer } from './chat-composer';
+import { SnippetItem, SnippetLookupService } from '../../data/snippet-lookup.service';
+import { ChatComposer, findSlashTrigger } from './chat-composer';
+
+const FECHO: SnippetItem = { id: 's1', kind: 'snippet', category: 'Fechos', title: 'Termos em que', content: 'Termos em que,\npede deferimento.', is_platform: true, sort_order: 0 };
 
 describe('ChatComposer', () => {
   let fixture: ComponentFixture<ChatComposer>;
@@ -7,7 +11,16 @@ describe('ChatComposer', () => {
   let sendButton: () => HTMLButtonElement;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [ChatComposer] }).compileComponents();
+    const lookup = {
+      loaded: signal(true),
+      ensureLoaded: jasmine.createSpy('ensureLoaded'),
+      search: (q: string) => ('termos em que'.startsWith(q.toLowerCase()) ? [FECHO] : []),
+      render: (s: SnippetItem) => s.content,
+    };
+    await TestBed.configureTestingModule({
+      imports: [ChatComposer],
+      providers: [{ provide: SnippetLookupService, useValue: lookup }],
+    }).compileComponents();
     fixture = TestBed.createComponent(ChatComposer);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -39,5 +52,64 @@ describe('ChatComposer', () => {
     ]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('app-attachment-chip').length).toBe(2);
+  });
+
+  const textarea = () => fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+  const digitar = async (valor: string) => {
+    const el = textarea();
+    el.value = valor;
+    el.setSelectionRange(valor.length, valor.length);
+    el.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const tecla = (key: string, extra: KeyboardEventInit = {}) => {
+    const ev = new KeyboardEvent('keydown', { key, cancelable: true, ...extra });
+    textarea().dispatchEvent(ev);
+    fixture.detectChanges();
+    return ev;
+  };
+
+  it('Enter envia; Shift+Enter não envia (quebra a linha)', () => {
+    const sent = jasmine.createSpy('send');
+    component.send.subscribe(sent);
+    component.text.set('Pergunta');
+    fixture.detectChanges();
+    expect(tecla('Enter', { shiftKey: true }).defaultPrevented).toBeFalse();
+    expect(sent).not.toHaveBeenCalled();
+    expect(tecla('Enter').defaultPrevented).toBeTrue();
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it('"/" + termo abre as sugestões; Enter insere o texto no lugar do "/termo" e não envia', async () => {
+    const sent = jasmine.createSpy('send');
+    component.send.subscribe(sent);
+    await digitar('Por fim, /term');
+    expect(fixture.nativeElement.querySelector('app-snippet-picker')).toBeTruthy();
+    expect(textarea().getAttribute('aria-expanded')).toBe('true');
+    tecla('Enter');
+    expect(sent).not.toHaveBeenCalled();
+    expect(component.text()).toBe('Por fim, Termos em que,\npede deferimento.');
+    expect(fixture.nativeElement.querySelector('app-snippet-picker')).toBeNull();
+  });
+
+  it('Esc fecha as sugestões', async () => {
+    await digitar('/ter');
+    tecla('Escape');
+    expect(fixture.nativeElement.querySelector('app-snippet-picker')).toBeNull();
+  });
+
+  it('sem sugestão e com espaço no termo, a lista some (a pessoa só está escrevendo)', async () => {
+    await digitar('/xyz abc');
+    expect(fixture.nativeElement.querySelector('app-snippet-picker')).toBeNull();
+  });
+
+  it('findSlashTrigger: só no início ou depois de espaço, sem quebra de linha', () => {
+    expect(findSlashTrigger('/ter', 4)).toEqual({ start: 0, query: 'ter' });
+    expect(findSlashTrigger('ok /', 4)).toEqual({ start: 3, query: '' });
+    expect(findSlashTrigger('http://x', 8)).toBeNull();
+    expect(findSlashTrigger('a/b', 3)).toBeNull();
+    expect(findSlashTrigger('/ter\nmais', 9)).toBeNull();
   });
 });

@@ -1,0 +1,61 @@
+<app-modal [(visible)]="visible" [title]="tituloModal()" size="lg" [dirty]="sujo()" [loading]="salvando()">
+  <form class="form" (ngSubmit)="salvar()" novalidate>
+    <app-form-field label="Título" required inputId="sn-titulo"
+      [hint]="tipo() === 'shortcut' ? 'Aparece no botão do atalho no chat (ex.: Gerar contestação).' : 'Digite / e parte do título no chat para inserir.'">
+      <input pInputText id="sn-titulo" name="titulo" type="text" [maxlength]="limits.title" [ngModel]="titulo()" (ngModelChange)="titulo.set($event)"
+        [attr.aria-invalid]="tentou() && !!erros()['titulo']" />
+    </app-form-field>
+    @if (tentou() && erros()['titulo']) {
+      <small class="err" role="alert">{{ erros()['titulo'] }}</small>
+    }
+
+    <div class="row">
+      <app-form-field label="Categoria" required inputId="sn-categoria">
+        <input pInputText id="sn-categoria" name="categoria" type="text" list="sn-categorias" [maxlength]="limits.category"
+          [ngModel]="categoria()" (ngModelChange)="categoria.set($event)" [attr.aria-invalid]="tentou() && !!erros()['categoria']" />
+        <datalist id="sn-categorias">
+          @for (c of sugestoesCategoria(); track c) {
+            <option [value]="c"></option>
+          }
+        </datalist>
+      </app-form-field>
+      @if (tipo() === 'shortcut') {
+        <app-form-field label="Tipo de peça" inputId="sn-tipo-peca" hint="Ajuda a sugerir o título do Word.">
+          <p-select inputId="sn-tipo-peca" name="tipoPeca" [options]="tiposPeca" optionLabel="label" optionValue="value" [showClear]="true"
+            placeholder="Não definido" [ngModel]="tipoPeca()" (ngModelChange)="tipoPeca.set($event)" appendTo="body" />
+        </app-form-field>
+      }
+    </div>
+    @if (tentou() && erros()['categoria']) {
+      <small class="err" role="alert">{{ erros()['categoria'] }}</small>
+    }
+
+    <app-form-field label="Conteúdo" required inputId="sn-conteudo">
+      <textarea #conteudoArea pTextarea id="sn-conteudo" name="conteudo" rows="12" [ngModel]="conteudo()" (ngModelChange)="conteudo.set($event)"
+        [attr.aria-invalid]="tentou() && !!erros()['conteudo']"
+        [placeholder]="tipo() === 'shortcut' ? 'Roteiro com os campos que a pessoa vai completar antes de enviar.' : 'Texto que será inserido na mensagem.'"></textarea>
+    </app-form-field>
+    <div class="vars">
+      <span class="vars__label">Inserir variável:</span>
+      @for (x of variaveis; track x.v) {
+        <button type="button" class="vars__chip" [attr.title]="'Substituída por ' + x.desc + ' ao inserir'" (click)="inserirVariavel(x.v)">{{ '{' + x.v + '}' }}</button>
+      }
+      <span class="vars__count" [class.vars__count--over]="conteudo().length > limits.content">{{ conteudo().length.toLocaleString('pt-BR') }} / {{ limits.content.toLocaleString('pt-BR') }}</span>
+    </div>
+    @if (tentou() && erros()['conteudo']) {
+      <small class="err" role="alert">{{ erros()['conteudo'] }}</small>
+    }
+    <small class="hint">As variáveis são trocadas pelos dados de Minha Assinatura quando você insere o texto no chat.</small>
+
+    @if (superAdmin() && !editando()) {
+      <div class="check">
+        <p-checkbox inputId="sn-plataforma" name="plataforma" [binary]="true" [ngModel]="plataforma()" (ngModelChange)="plataforma.set($event)" />
+        <label for="sn-plataforma">Item da plataforma (visível para todos os usuários)</label>
+      </div>
+    }
+  </form>
+  <div modal-footer>
+    <app-button variant="secondary" (clicked)="visible.set(false)">Cancelar</app-button>
+    <app-button icon="pi pi-check" [loading]="salvando()" (clicked)="salvar()">Salvar</app-button>
+  </div>
+</app-modal>

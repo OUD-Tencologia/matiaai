@@ -4,6 +4,8 @@
     <p class="welcome-subtitle">Faça uma pergunta, envie um documento ou escolha um dos atalhos abaixo</p>
   </div>
 
+  <app-shortcut-chips class="welcome-shortcuts" [shortcuts]="shortcuts()" label="Começar uma peça" (pick)="useShortcut.emit($event)" />
+
   <div class="welcome-cards">
     <app-card class="welcome-card">
       <h3 class="welcome-card-header">
