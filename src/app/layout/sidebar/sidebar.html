@@ -23,12 +23,15 @@
           <span>Consulta Jurídica</span>
         </a>
       </li>
+      <!-- As chaves de IA são da plataforma: só SUPER-ADMIN (a API recusa os demais com 403) -->
+      @if (isAdmin()) {
       <li>
         <a routerLink="/matia/llm-config" routerLinkActive="active" class="sidebar-item">
           <span class="material-symbols-outlined">memory</span>
           <span>Config. LLMs</span>
         </a>
       </li>
+      }
     </ul>
   </div>
 
