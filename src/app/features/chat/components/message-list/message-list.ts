@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal } from '@angular/core';
 import { Button } from '@shared/ui/button/button';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 import { Spinner } from '@shared/ui/spinner/spinner';
@@ -28,6 +28,22 @@ export class MessageList {
   /** Mensagem com geração de Word em andamento */
   readonly generatingId = input<string | null>(null);
   readonly generateWord = output<ChatMessage>();
+
+  /** Mensagem destacada (link "Abrir conversa" de Meus Documentos). */
+  readonly highlightedId = signal<string | null>(null);
+  private destaqueTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Rola até o início da mensagem e a destaca por alguns segundos. */
+  scrollToMessage(id: string): void {
+    this.highlightedId.set(id);
+    clearTimeout(this.destaqueTimer);
+    this.destaqueTimer = setTimeout(() => this.highlightedId.set(null), 4000);
+    setTimeout(() => {
+      const alvo = this.host.nativeElement.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`);
+      const reduzir = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      alvo?.scrollIntoView({ block: 'start', behavior: reduzir ? 'auto' : 'smooth' });
+    }, 50);
+  }
 
   /** Mantém a posição de leitura depois de inserir mensagens antigas no topo. */
   keepPositionAfterPrepend(): void {

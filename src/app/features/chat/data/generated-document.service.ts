@@ -10,6 +10,7 @@ import {
   GeneratedDocument,
   TemporaryUrl,
 } from '@core/models';
+import { saveFromUrl } from '@shared/utils/save-from-url';
 
 interface Envelope<T> {
   success: boolean;
@@ -50,12 +51,6 @@ export class GeneratedDocumentService {
 
   /** Baixa o arquivo a partir de uma URL assinada (o MinIO já responde como anexo, com o nome certo). */
   saveFromUrl(url: string, doc?: Pick<GeneratedDocument, 'filename'>): void {
-    const a = this.document.createElement('a');
-    a.href = url;
-    a.rel = 'noopener';
-    if (doc?.filename) a.download = doc.filename;
-    this.document.body.appendChild(a);
-    a.click();
-    a.remove();
+    saveFromUrl(this.document, url, doc?.filename);
   }
 }

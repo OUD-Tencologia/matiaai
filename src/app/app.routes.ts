@@ -25,6 +25,7 @@ export const routes: Routes = [
       { path: 'llm-config', loadChildren: () => import('@features/llm-config/llm-config.routes').then((m) => m.LLM_CONFIG_ROUTES) },
       { path: 'templates', loadChildren: () => import('@features/templates/templates.routes').then((m) => m.TEMPLATES_ROUTES) },
       { path: 'assinatura', loadChildren: () => import('@features/assinatura/assinatura.routes').then((m) => m.ASSINATURA_ROUTES) },
+      { path: 'documentos', loadChildren: () => import('@features/documentos/documentos.routes').then((m) => m.DOCUMENTOS_ROUTES) },
       { path: 'textos-prontos', loadChildren: () => import('@features/textos-prontos/textos-prontos.routes').then((m) => m.TEXTOS_PRONTOS_ROUTES) },
       { path: 'perfil', loadChildren: () => import('@features/perfil/perfil.routes').then((m) => m.PERFIL_ROUTES) },
     ],

@@ -1,0 +1,82 @@
+<div class="docs-page">
+  <app-page-header title="Meus Documentos" subtitle="Os documentos Word que você gerou no chat. Baixe de novo, renomeie ou volte à conversa de origem." />
+
+  <div class="filters" role="search" aria-label="Filtrar documentos">
+    <span class="search">
+      <i class="pi pi-search" aria-hidden="true"></i>
+      <input pInputText type="search" placeholder="Buscar pelo título" aria-label="Buscar pelo título" [ngModel]="busca()" (ngModelChange)="onBusca($event)" />
+    </span>
+    <p-select [options]="opcoesTipo" optionLabel="label" optionValue="value" placeholder="Todos os tipos" [showClear]="true"
+      ariaLabel="Filtrar por tipo de peça" [ngModel]="tipo()" (ngModelChange)="onFiltro('tipo', $event)" appendTo="body" />
+    <label class="date">
+      <span>De</span>
+      <input pInputText type="date" aria-label="Gerados a partir de" [max]="ate() || null" [ngModel]="de()" (ngModelChange)="onFiltro('de', $event)" />
+    </label>
+    <label class="date">
+      <span>Até</span>
+      <input pInputText type="date" aria-label="Gerados até" [min]="de() || null" [ngModel]="ate()" (ngModelChange)="onFiltro('ate', $event)" />
+    </label>
+    @if (temFiltro()) {
+      <app-button variant="text" size="sm" icon="pi pi-filter-slash" (clicked)="limparFiltros()">Limpar filtros</app-button>
+    }
+  </div>
+  @if (periodoInvalido()) {
+    <p class="period-error" role="alert">A data inicial precisa ser anterior à final.</p>
+  }
+
+  <app-data-table [rows]="itens()" [columns]="colunas" [loading]="loading()" [paginator]="false" caption="Documentos gerados"
+    emptyIcon="pi pi-file-word"
+    [emptyTitle]="temFiltro() ? 'Nenhum documento encontrado' : 'Nenhum documento ainda'"
+    [emptyMessage]="temFiltro() ? 'Tente outra busca ou limpe os filtros.' : 'No chat, clique em &quot;Gerar Word&quot; numa resposta para criar o primeiro.'">
+
+    <ng-template appCell="title" let-d>
+      <div class="doc-cell">
+        <i class="pi pi-file-word doc-cell__icon" aria-hidden="true"></i>
+        <div class="doc-cell__text">
+          <div class="doc-cell__title">{{ d.title }}</div>
+          <div class="doc-cell__meta">
+            {{ d.filename }} · {{ tamanho(d.file_size) }}
+            @if (d.conversation_title) {
+              · <span class="doc-cell__conv">Conversa: {{ d.conversation_title }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template appCell="legal_doc_type" let-d>
+      <app-badge size="sm" [severity]="d.legal_doc_type && d.legal_doc_type !== 'outro' ? 'info' : 'neutral'">{{ tipoLabel(d.legal_doc_type) }}</app-badge>
+    </ng-template>
+
+    <ng-template appCell="template_name_snapshot" let-d>
+      <span class="muted">{{ d.template_name_snapshot }}</span>
+      @if (d.included_signature) {
+        <i class="pi pi-pen-to-square sig" title="Com assinatura" aria-label="Com assinatura"></i>
+      }
+    </ng-template>
+
+    <ng-template appCell="created_at" let-d>{{ d.created_at | date: 'dd/MM/yyyy HH:mm' }}</ng-template>
+
+    <ng-template appCell="acoes" let-d>
+      <div class="actions-cell">
+        <app-button variant="icon" size="sm" icon="pi pi-download" [ariaLabel]="'Baixar ' + d.title" [loading]="ocupado() === d.id" (clicked)="baixar(d)" />
+        <app-button variant="icon" size="sm" icon="pi pi-comments" [ariaLabel]="'Abrir a conversa de ' + d.title" (clicked)="abrirConversa(d)" />
+        <app-button variant="icon" size="sm" icon="pi pi-pencil" [ariaLabel]="'Renomear ' + d.title" (clicked)="renomear(d)" />
+        <app-button variant="icon" size="sm" icon="pi pi-trash" [ariaLabel]="'Excluir ' + d.title" [disabled]="ocupado() === d.id" (clicked)="excluir(d)" />
+      </div>
+    </ng-template>
+  </app-data-table>
+
+  @if (total() > 0) {
+    <nav class="pager" aria-label="Páginas">
+      <span class="pager__info">{{ resumo() }}</span>
+      @if (totalPaginas() > 1) {
+        <app-button variant="secondary" size="sm" icon="pi pi-angle-left" [disabled]="pagina() <= 1 || loading()" (clicked)="irParaPagina(pagina() - 1)">Anterior</app-button>
+        <span class="pager__page">Página {{ pagina() }} de {{ totalPaginas() }}</span>
+        <app-button variant="secondary" size="sm" icon="pi pi-angle-right" [disabled]="pagina() >= totalPaginas() || loading()" (clicked)="irParaPagina(pagina() + 1)">Próxima</app-button>
+      }
+    </nav>
+  }
+</div>
+
+<app-rename-document-modal [(visible)]="renomearAberto" [doc]="renomeando()" (renamed)="aoRenomear($event)" />

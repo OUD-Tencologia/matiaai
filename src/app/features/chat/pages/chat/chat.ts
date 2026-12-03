@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ChatService } from '../../data/chat.service';
 import { DocumentService } from '../../data/document.service';
@@ -45,6 +45,8 @@ const MENSAGENS_ESPERA = [
 /** Conversas por página no histórico e mensagens por página ao abrir uma conversa. */
 const CONVERSAS_POR_PAGINA = 20;
 const MENSAGENS_POR_PAGINA = 50;
+/** Link de "Meus Documentos": quantas páginas antigas buscar atrás da mensagem de origem. */
+const MAX_PAGINAS_BUSCA_MENSAGEM = 20;
 
 /** Converte a mensagem salva no banco para a bolha do chat (com fontes e PDF, se houver). */
 function paraMensagemDoChat(m: ConversationMessage): ChatMessage {
@@ -103,6 +105,7 @@ export class Chat implements OnInit {
 
   private readonly messageList = viewChild(MessageList);
   private readonly composer = viewChild(ChatComposer);
+  private readonly injector = inject(Injector);
 
   readonly loading = signal(true);
   readonly chatIniciado = signal(false);
@@ -179,11 +182,14 @@ export class Chat implements OnInit {
       this.voice.cancel();
     });
 
-    // Atalhos vindos do menu lateral: ?c=<id> abre a conversa; ?historico=<texto> abre a busca
+    // Atalhos vindos do menu lateral: ?c=<id> abre a conversa; ?historico=<texto> abre a busca.
+    // "Meus Documentos": ?conversation=<id>&message=<id> abre a conversa e destaca a mensagem de origem.
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const id = params.get('c');
+      const id = params.get('c') ?? params.get('conversation');
+      const mensagem = params.get('message');
       const historico = params.get('historico');
-      if (id && id !== this.currentConversationId()) this.abrirConversaPorId(id);
+      if (id && mensagem) this.abrirConversaPorId(id, mensagem);
+      else if (id && id !== this.currentConversationId()) this.abrirConversaPorId(id);
       if (historico !== null) {
         this.busca.set(historico);
         this.soFavoritas.set(false);
@@ -254,8 +260,11 @@ export class Chat implements OnInit {
     this.abrirConversaPorId(conversa.id);
   }
 
-  /** Abre a conversa com as mensagens mais recentes; as antigas vêm por "Carregar mensagens anteriores". */
-  abrirConversaPorId(id: string) {
+  /**
+   * Abre a conversa com as mensagens mais recentes; as antigas vêm por "Carregar mensagens anteriores".
+   * Com `mensagemId`, carrega as anteriores até achar a mensagem e a destaca.
+   */
+  abrirConversaPorId(id: string, mensagemId?: string) {
     this.voice.cancel();
     this.loading.set(true);
     this.conversationService.getMessages(id, 1, MENSAGENS_POR_PAGINA).subscribe({
@@ -269,7 +278,8 @@ export class Chat implements OnInit {
         this.mensagensAntigas.set(Math.max(0, (dados?.total ?? 0) - this.mensagens().length));
         this.loading.set(false);
         this.sidebarAberta.set(false);
-        this.scrollParaBaixo();
+        if (mensagemId) this.irParaMensagem(mensagemId);
+        else this.scrollParaBaixo();
       },
       error: (err: unknown) => {
         this.loading.set(false);
@@ -278,7 +288,22 @@ export class Chat implements OnInit {
     });
   }
 
-  carregarMensagensAnteriores() {
+  /** Rola até a mensagem e a destaca, buscando páginas antigas se ela ainda não foi carregada. */
+  private irParaMensagem(mensagemId: string, paginasBuscadas = 0) {
+    if (this.mensagens().some((m) => m.id === mensagemId)) {
+      // A lista pode ainda não existir (vindo de outra tela): espera a renderização
+      afterNextRender(() => this.messageList()?.scrollToMessage(mensagemId), { injector: this.injector });
+      return;
+    }
+    if (this.mensagensAntigas() > 0 && paginasBuscadas < MAX_PAGINAS_BUSCA_MENSAGEM) {
+      this.carregarMensagensAnteriores(() => this.irParaMensagem(mensagemId, paginasBuscadas + 1));
+      return;
+    }
+    this.scrollParaBaixo();
+    this.notify.info('A mensagem que deu origem ao documento não está mais na conversa.', 'Abrir conversa');
+  }
+
+  carregarMensagensAnteriores(depois?: () => void) {
     const id = this.currentConversationId();
     if (!id) return;
     this.carregandoAnteriores.set(true);
@@ -289,8 +314,9 @@ export class Chat implements OnInit {
         const antigas = (res.data?.messages || []).map(paraMensagemDoChat);
         this.messageList()?.keepPositionAfterPrepend();
         this.mensagens.update((lista) => [...antigas, ...lista]);
-        this.mensagensAntigas.update((n) => Math.max(0, n - antigas.length));
+        this.mensagensAntigas.update((n) => Math.max(0, antigas.length ? n - antigas.length : 0));
         this.carregandoAnteriores.set(false);
+        depois?.();
       },
       error: (err: unknown) => {
         this.carregandoAnteriores.set(false);
@@ -640,6 +666,7 @@ export class Chat implements OnInit {
   }
 
   private scrollParaBaixo() {
-    this.messageList()?.scrollToBottom();
+    // Depois da renderização: ao abrir uma conversa, a lista de mensagens ainda pode não existir
+    afterNextRender(() => this.messageList()?.scrollToBottom(), { injector: this.injector });
   }
 }
