@@ -122,6 +122,8 @@ export class Chat implements OnInit {
   readonly sugestaoWord = signal<DocumentSuggestion | null>(null);
   /** Pedido de Word sem peça na conversa: mostra os atalhos de peças acima do campo (FR-012). */
   readonly atalhosSemPeca = signal(false);
+  /** Tipo de peça do último atalho usado: vai como dica ao RAG na próxima pergunta (US6). */
+  readonly tipoDoAtalho = signal<string | null>(null);
   /** Mensagem com geração (ou carregamento da janela) em andamento */
   readonly gerandoWordPara = signal<string | null>(null);
   /** Mensagens antigas da conversa aberta que ainda não foram carregadas. */
@@ -148,6 +150,10 @@ export class Chat implements OnInit {
   );
 
   constructor() {
+    // Campo esvaziado pela pessoa: a dica do atalho não vale mais
+    effect(() => {
+      if (!this.pergunta().trim()) untracked(() => this.tipoDoAtalho.set(null));
+    });
     // Busca/filtro do histórico: recarrega (com uma pequena espera enquanto digita)
     let espera: ReturnType<typeof setTimeout> | undefined;
     effect(() => {
@@ -370,6 +376,7 @@ export class Chat implements OnInit {
 
   novaConversa() {
     this.voice.cancel();
+    this.tipoDoAtalho.set(null);
     this.atalhosSemPeca.set(false);
     this.chatIniciado.set(false);
     this.mensagens.set([]);
@@ -503,6 +510,8 @@ export class Chat implements OnInit {
 
     this.chatIniciado.set(true);
     this.enviando.set(true);
+    const tipoDoAtalho = this.tipoDoAtalho();
+    this.tipoDoAtalho.set(null);
     this.pergunta.set('');
     this.atalhosSemPeca.set(false);
     this.adicionarMensagem({ role: 'user', content: texto, createdAt: new Date() });
@@ -537,7 +546,7 @@ export class Chat implements OnInit {
       return;
     }
 
-    this.chatService.ask(texto, conversationId || undefined).subscribe({
+    this.chatService.ask(texto, conversationId || undefined, 'equilibrada', tipoDoAtalho).subscribe({
       next: (response: ChatResponse) => {
         this.registrarConversa(response.conversation_id);
         this.responder({
@@ -611,8 +620,14 @@ export class Chat implements OnInit {
   usarAtalho(item: SnippetItem) {
     const roteiro = this.snippets.render(item);
     this.pergunta.update((atual) => (atual.trim() ? `${atual.trimEnd()}\n\n${roteiro}` : roteiro));
+    this.lembrarAtalho(item);
     this.atalhosSemPeca.set(false);
     this.composer()?.focus();
+  }
+
+  /** Guarda o tipo de peça do atalho (chip ou "/") para a próxima pergunta. */
+  lembrarAtalho(item: SnippetItem) {
+    this.tipoDoAtalho.set(item.kind === 'shortcut' ? (item.legal_doc_type ?? null) : null);
   }
 
   /** Documento pronto: mostra o card na resposta de origem e inicia o download. */

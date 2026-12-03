@@ -12,6 +12,8 @@ export interface SnippetItem {
   category: string;
   title: string;
   content: string;
+  /** Tipo de peça do atalho (vai como dica ao perguntar) */
+  legal_doc_type?: string | null;
   is_platform: boolean;
   sort_order: number;
 }

@@ -31,3 +31,18 @@ describe('ChatService.transcribe', () => {
     http.verify();
   });
 });
+
+describe('ChatService.ask', () => {
+  it('manda a dica document_type só quando há atalho', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const service = TestBed.inject(ChatService);
+    const http = TestBed.inject(HttpTestingController);
+    service.ask('Elabore um recurso...', undefined, 'equilibrada', 'recurso').subscribe();
+    expect(http.expectOne((r) => r.url.endsWith('/api/matia/ask')).request.body).toEqual(
+      jasmine.objectContaining({ question: 'Elabore um recurso...', document_type: 'recurso' }),
+    );
+    service.ask('Qual o prazo?').subscribe();
+    expect(http.expectOne((r) => r.url.endsWith('/api/matia/ask')).request.body).not.toEqual(jasmine.objectContaining({ document_type: jasmine.anything() }));
+    http.verify();
+  });
+});

@@ -25,7 +25,8 @@ export class ChatService {
   ask(
     question: string,
     conversationId?: string,
-    style: 'objetiva' | 'equilibrada' | 'detalhada' = 'equilibrada'
+    style: 'objetiva' | 'equilibrada' | 'detalhada' = 'equilibrada',
+    documentType?: string | null,
   ): Observable<ChatResponse> {
 
     // Montamos o payload seguindo o nosso DTO do Backend
@@ -34,6 +35,7 @@ export class ChatService {
       conversation_id: conversationId,
       response_style: style
     };
+    if (documentType) payload.document_type = documentType;
 
     return this.http.post<ChatResponse>(`${this.BASE_URL}/matia/ask`, payload);
   }

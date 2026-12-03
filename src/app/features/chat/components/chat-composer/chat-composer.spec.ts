@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SnippetItem, SnippetLookupService } from '../../data/snippet-lookup.service';
 import { ChatComposer, findSlashTrigger } from './chat-composer';
 
+const ATALHO: SnippetItem = { id: 'a1', kind: 'shortcut', category: 'Peças', title: 'Gerar recurso', content: 'Elabore um recurso...', legal_doc_type: 'recurso', is_platform: true, sort_order: 0 };
 const FECHO: SnippetItem = { id: 's1', kind: 'snippet', category: 'Fechos', title: 'Termos em que', content: 'Termos em que,\npede deferimento.', is_platform: true, sort_order: 0 };
 
 describe('ChatComposer', () => {
@@ -14,7 +15,7 @@ describe('ChatComposer', () => {
     const lookup = {
       loaded: signal(true),
       ensureLoaded: jasmine.createSpy('ensureLoaded'),
-      search: (q: string) => ('termos em que'.startsWith(q.toLowerCase()) ? [FECHO] : []),
+      search: (q: string) => ('termos em que'.startsWith(q.toLowerCase()) ? [FECHO] : 'gerar recurso'.startsWith(q.toLowerCase()) ? [ATALHO] : []),
       render: (s: SnippetItem) => s.content,
     };
     await TestBed.configureTestingModule({
@@ -92,6 +93,17 @@ describe('ChatComposer', () => {
     expect(sent).not.toHaveBeenCalled();
     expect(component.text()).toBe('Por fim, Termos em que,\npede deferimento.');
     expect(fixture.nativeElement.querySelector('app-snippet-picker')).toBeNull();
+  });
+
+  it('atalho inserido pelo "/" avisa a página (para mandar o tipo de peça); texto pronto não', async () => {
+    const usados: SnippetItem[] = [];
+    component.shortcutUsed.subscribe((s) => usados.push(s));
+    await digitar('/term');
+    tecla('Enter');
+    expect(usados).toEqual([]);
+    await digitar('/gerar');
+    tecla('Enter');
+    expect(usados.map((s) => s.legal_doc_type)).toEqual(['recurso']);
   });
 
   it('Esc fecha as sugestões', async () => {

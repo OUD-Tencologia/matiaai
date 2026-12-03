@@ -45,6 +45,8 @@ export class ChatComposer {
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
   private readonly textInput = viewChild.required<ElementRef<HTMLTextAreaElement>>('textInput');
   protected readonly snippets = inject(SnippetLookupService);
+  /** Atalho de peça inserido pelo "/": a página guarda o tipo para mandar como dica. */
+  readonly shortcutUsed = output<SnippetItem>();
 
   /** Texto da pergunta (two-way: `[(text)]`). */
   readonly text = model('');
@@ -172,6 +174,7 @@ export class ChatComposer {
     const cursor = this.pickerStart + conteudo.length;
     this.text.set(novo);
     this.fecharSeletor();
+    if (item.kind === 'shortcut') this.shortcutUsed.emit(item);
     setTimeout(() => {
       el.focus();
       el.setSelectionRange(cursor, cursor);

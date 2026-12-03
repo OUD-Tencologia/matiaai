@@ -59,6 +59,8 @@ export interface AskQuestionDTO {
   question: string;
   conversation_id?: string; // Se for nulo, o backend cria uma conversa nova
   response_style?: 'objetiva' | 'equilibrada' | 'detalhada';
+  /** Dica do tipo de peça quando a pergunta nasce de um atalho (spec 001, US6) */
+  document_type?: string | null;
 }
 
 // 5. Atalho exibido na tela inicial do chat (conversas recentes)
