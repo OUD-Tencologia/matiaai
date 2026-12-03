@@ -1,3 +1,5 @@
+import type { GeneratedDocument, LegalDocType } from '@core/models';
+
 // 1. A fonte da lei (RAG ou MCP)
 export interface ChatSource {
   titulo: string;
@@ -20,6 +22,20 @@ export interface ChatResponse {
   risk_level?: string;
   usage?: any;
   pdf_url?: string | null;
+  // Spec 001 (contracts/api.md §6)
+  /** id da resposta do assistente salva no banco */
+  message_id?: string;
+  legal_doc_type?: LegalDocType | null;
+  document_offer?: DocumentOffer | null;
+}
+
+/** Oferta de Word na resposta do chat. Com `document`, o Word já foi gerado ("não perguntar novamente"). */
+export interface DocumentOffer {
+  requested: true;
+  /** null → ainda não há peça na conversa */
+  source_message_id: string | null;
+  document?: GeneratedDocument;
+  download_url?: string;
 }
 
 // 3. O que o Angular exibe na tela (Bolhas de Chat)
@@ -31,6 +47,11 @@ export interface ChatMessage {
   createdAt?: Date;
   interaction_id?: string;
   pdf_url?: string | null;
+  legal_doc_type?: LegalDocType | null;
+  /** Documentos Word gerados a partir desta resposta */
+  documents?: GeneratedDocument[];
+  /** 'docx_offer' = resposta curta a um pedido só de Word (sem botão "Gerar Word") */
+  kind?: 'docx_offer';
 }
 
 // 4. O que o Angular envia para o Backend

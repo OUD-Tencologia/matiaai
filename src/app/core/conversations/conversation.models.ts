@@ -1,3 +1,5 @@
+import type { GeneratedDocument, LegalDocType } from '@core/models/generated-document.models';
+
 // 1. Conversa resumida (listagem)
 export interface Conversation {
   id: string;
@@ -23,8 +25,12 @@ export interface ConversationMessage {
     sources?: unknown[];
     pdf_object?: string | null;
     interaction_id?: string;
+    legal_doc_type?: LegalDocType | null;
+    kind?: 'docx_offer';
   } | null;
   pdf_url?: string;
+  /** Documentos Word gerados a partir desta mensagem (spec 001) */
+  documents?: GeneratedDocument[];
   created_at: string;
 }
 

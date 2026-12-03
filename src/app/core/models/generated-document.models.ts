@@ -50,3 +50,28 @@ export interface TemporaryUrl {
   url: string;
   expires_at: string;
 }
+
+/** GET /api/generated-documents/suggestion — dados da janela "Gerar Word". */
+export interface DocumentSuggestion {
+  candidates: Array<{ message_id: string; excerpt: string; legal_doc_type: LegalDocType | null; created_at: string }>;
+  selected_message_id: string;
+  suggested_title: string;
+  templates: Array<{ id: string; name: string; is_default: boolean }>;
+  default_template_id: string | null;
+  has_signature: boolean;
+  skip_confirmation: boolean;
+}
+
+/** POST /api/generated-documents. `template_id`: ausente = padrão do usuário; null = Modelo MATIA. */
+export interface GenerateDocumentPayload {
+  conversation_id: string;
+  message_id?: string;
+  title?: string;
+  template_id?: string | null;
+  include_signature?: boolean;
+}
+
+export interface GenerateDocumentResult {
+  document: GeneratedDocument;
+  download_url: string;
+}

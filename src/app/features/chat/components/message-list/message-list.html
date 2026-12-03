@@ -8,7 +8,8 @@
 
 <div class="messages" role="log" aria-live="polite" aria-label="Mensagens da conversa">
   @for (msg of messages(); track $index) {
-    <app-message-bubble [message]="msg" [userName]="userName()" [userAvatar]="userAvatar()" />
+    <app-message-bubble [message]="msg" [userName]="userName()" [userAvatar]="userAvatar()"
+      [generating]="!!msg.id && msg.id === generatingId()" (generateWord)="generateWord.emit($event)" />
   }
 </div>
 

@@ -18,6 +18,10 @@ import { MessageList } from '../../components/message-list/message-list';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ChatComposer } from '../../components/chat-composer/chat-composer';
 import { ChatEmptyState } from '../../components/chat-empty-state/chat-empty-state';
+import { DocxGenerateDialog, mensagemDeErro } from '../../components/docx-generate-dialog/docx-generate-dialog';
+import { GeneratedDocumentService } from '../../data/generated-document.service';
+import { DocumentSuggestion, GenerateDocumentResult } from '@core/models';
+import { HttpErrorResponse } from '@angular/common/http';
 
 const SAUDACOES = ['oi', 'olá', 'ola', 'bom dia', 'boa tarde', 'boa noite', 'hey', 'hello', 'hi', 'tudo bem', 'tudo bom'];
 
@@ -49,7 +53,17 @@ function paraMensagemDoChat(m: ConversationMessage): ChatMessage {
     createdAt: new Date(m.created_at),
     sources: (m.metadata?.sources as ChatMessage['sources']) ?? undefined,
     pdf_url: m.pdf_url ?? null,
+    legal_doc_type: m.metadata?.legal_doc_type ?? null,
+    kind: m.metadata?.kind,
+    documents: m.documents ?? [],
   };
+}
+
+/** Mensagem do RAG para o usuário quando ele recusa o pedido (422 RAG_REQUEST_REJECTED). */
+function recusaDoRag(err: unknown): string | null {
+  if (!(err instanceof HttpErrorResponse) || err.status !== 422) return null;
+  const corpo = err.error as { code?: string; error?: unknown } | null;
+  return corpo?.code === 'RAG_REQUEST_REJECTED' && typeof corpo.error === 'string' ? corpo.error : null;
 }
 
 const TIPOS_PERMITIDOS = ['application/pdf', 'text/plain', 'image/png', 'image/jpeg'];
@@ -61,13 +75,14 @@ const TAMANHO_MAXIMO = 50 * 1024 * 1024; // 50 MB
  */
 @Component({
   selector: 'app-chat',
-  imports: [Button, Spinner, ConversationList, MessageList, ChatComposer, ChatEmptyState],
+  imports: [Button, Spinner, ConversationList, MessageList, ChatComposer, ChatEmptyState, DocxGenerateDialog],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
 })
 export class Chat implements OnInit {
   private readonly chatService = inject(ChatService);
   private readonly documentService = inject(DocumentService);
+  private readonly generatedDocuments = inject(GeneratedDocumentService);
   private readonly conversationService = inject(ConversationService);
   private readonly notify = inject(NotificationService);
   private readonly confirmService = inject(ConfirmService);
@@ -90,6 +105,12 @@ export class Chat implements OnInit {
   private intervaloEspera: ReturnType<typeof setInterval> | null = null;
 
   readonly currentConversationId = signal<string | null>(null);
+
+  // Gerar Word (spec 001)
+  readonly janelaWordAberta = signal(false);
+  readonly sugestaoWord = signal<DocumentSuggestion | null>(null);
+  /** Mensagem com geração (ou carregamento da janela) em andamento */
+  readonly gerandoWordPara = signal<string | null>(null);
   /** Mensagens antigas da conversa aberta que ainda não foram carregadas. */
   readonly mensagensAntigas = signal(0);
   readonly carregandoAnteriores = signal(false);
@@ -480,15 +501,24 @@ export class Chat implements OnInit {
       next: (response: ChatResponse) => {
         this.registrarConversa(response.conversation_id);
         this.responder({
+          id: response.message_id,
           role: 'assistant',
           content: response.answer,
           sources: response.sources,
           interaction_id: response.interaction_id,
           pdf_url: response.pdf_url,
+          legal_doc_type: response.legal_doc_type ?? null,
+          kind: response.interaction_id === 'docx-offer' ? 'docx_offer' : undefined,
           createdAt: new Date(),
         });
+        this.tratarOfertaDeWord(response);
       },
       error: (err: unknown) => {
+        const recusa = recusaDoRag(err);
+        if (recusa) {
+          this.responder({ role: 'assistant', content: recusa, createdAt: new Date() });
+          return;
+        }
         this.responder({
           role: 'assistant',
           content: 'Desculpe, tive um problema técnico ao acessar a base jurídica. Pode repetir?',
@@ -497,6 +527,63 @@ export class Chat implements OnInit {
         this.notify.httpError(err, 'Não foi possível acessar a base jurídica. Tente novamente.', 'Erro na consulta');
       },
     });
+  }
+
+  // ── GERAR WORD (spec 001) ──────────────────────────
+  /** "Gerar Word" numa resposta: gera direto ("não perguntar novamente") ou abre a janela. */
+  gerarWord(mensagem: { id?: string }) {
+    const conversa = this.currentConversationId();
+    if (!conversa || !mensagem.id || this.gerandoWordPara()) return;
+    this.gerandoWordPara.set(mensagem.id);
+    this.generatedDocuments.suggestion(conversa, mensagem.id).subscribe({
+      next: (s) => {
+        if (s.skip_confirmation) {
+          this.generatedDocuments
+            .generate({ conversation_id: conversa, message_id: s.selected_message_id, include_signature: s.has_signature })
+            .subscribe({
+              next: (res) => {
+                this.gerandoWordPara.set(null);
+                this.documentoGerado(res);
+              },
+              error: (err: unknown) => {
+                this.gerandoWordPara.set(null);
+                this.notify.httpError(err, mensagemDeErro(err), 'Não foi possível gerar o Word');
+              },
+            });
+          return;
+        }
+        this.gerandoWordPara.set(null);
+        this.sugestaoWord.set(s);
+        this.janelaWordAberta.set(true);
+      },
+      error: (err: unknown) => {
+        this.gerandoWordPara.set(null);
+        this.notify.httpError(err, mensagemDeErro(err), 'Não foi possível gerar o Word');
+      },
+    });
+  }
+
+  /** Documento pronto: mostra o card na resposta de origem e inicia o download. */
+  documentoGerado(res: GenerateDocumentResult) {
+    const doc = res.document;
+    this.mensagens.update((lista) =>
+      lista.map((m) =>
+        m.id && m.id === doc.source_message_id ? { ...m, documents: [...(m.documents ?? []), doc] } : m,
+      ),
+    );
+    this.generatedDocuments.saveFromUrl(res.download_url, doc);
+    this.notify.success(`"${doc.title}" foi gerado.`, 'Documento Word pronto');
+  }
+
+  /** Resposta do chat com pedido de Word: já gerado, abre a janela, ou só a orientação em texto. */
+  private tratarOfertaDeWord(response: ChatResponse) {
+    const oferta = response.document_offer;
+    if (!oferta?.requested || !oferta.source_message_id) return;
+    if (oferta.document && oferta.download_url) {
+      this.documentoGerado({ document: oferta.document, download_url: oferta.download_url });
+      return;
+    }
+    this.gerarWord({ id: oferta.source_message_id });
   }
 
   // ── VOZ ────────────────────────────────────────────

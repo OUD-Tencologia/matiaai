@@ -1,0 +1,12 @@
+<div class="doc-card">
+  <i class="pi pi-file-word doc-card__icon" aria-hidden="true"></i>
+  <div class="doc-card__info">
+    <span class="doc-card__title" [attr.title]="document().title">{{ document().title }}</span>
+    <span class="doc-card__meta">
+      <app-badge size="sm" severity="info">{{ tipo() }}</app-badge>
+      <span>{{ document().template_name_snapshot }} · {{ document().created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+    </span>
+  </div>
+  <app-button variant="secondary" size="sm" icon="pi pi-download" [loading]="baixando()"
+    [ariaLabel]="'Baixar ' + document().filename" (clicked)="download()">Baixar</app-button>
+</div>

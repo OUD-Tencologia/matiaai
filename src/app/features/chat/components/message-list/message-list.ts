@@ -25,6 +25,9 @@ export class MessageList {
   readonly olderCount = input(0);
   readonly loadingOlder = input(false);
   readonly loadOlder = output<void>();
+  /** Mensagem com geração de Word em andamento */
+  readonly generatingId = input<string | null>(null);
+  readonly generateWord = output<ChatMessage>();
 
   /** Mantém a posição de leitura depois de inserir mensagens antigas no topo. */
   keepPositionAfterPrepend(): void {

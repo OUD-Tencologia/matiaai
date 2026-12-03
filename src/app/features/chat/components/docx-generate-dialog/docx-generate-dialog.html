@@ -1,0 +1,46 @@
+<app-modal [(visible)]="visible" title="Gerar documento Word" size="md" [loading]="!suggestion()">
+  @if (suggestion(); as s) {
+    @if (s.candidates.length > 1) {
+      <app-form-field label="Resposta que vira documento" inputId="docx-resposta">
+        <p-select inputId="docx-resposta" [options]="opcoesResposta()" optionLabel="label" optionValue="value"
+          [ngModel]="mensagemId()" (ngModelChange)="trocarResposta($event)" appendTo="body" styleClass="docx-select" />
+      </app-form-field>
+    }
+
+    <app-form-field label="Título do documento" required inputId="docx-titulo"
+      [hint]="titulo().length + '/' + tituloMax + ' caracteres. Também vira o nome do arquivo.'">
+      <input pInputText id="docx-titulo" type="text" [maxlength]="tituloMax" [disabled]="carregandoTitulo()"
+        [ngModel]="titulo()" (ngModelChange)="editarTitulo($event)" (keydown.enter)="gerar()" />
+    </app-form-field>
+
+    <app-form-field label="Modelo" inputId="docx-modelo"
+      [hint]="s.templates.length ? '' : 'Modelo padrão da MATIA: A4, margens ABNT, Arial 12 e numeração de páginas.'">
+      <p-select inputId="docx-modelo" [options]="opcoesTemplate()" optionLabel="label" optionValue="value"
+        [ngModel]="template()" (ngModelChange)="template.set($event)" appendTo="body" />
+    </app-form-field>
+
+    <div class="docx-check">
+      <p-checkbox inputId="docx-assinatura" [binary]="true" [disabled]="!temAssinatura()"
+        [ngModel]="incluirAssinatura()" (ngModelChange)="incluirAssinatura.set($event)" />
+      <label for="docx-assinatura" [class.disabled]="!temAssinatura()">Incluir minha assinatura</label>
+    </div>
+    @if (!temAssinatura()) {
+      <p class="docx-hint">
+        Você ainda não cadastrou uma assinatura.
+        <a routerLink="/matia/perfil" (click)="visible.set(false)">Cadastrar em Meu perfil</a>
+      </p>
+    }
+
+    <div class="docx-check">
+      <p-checkbox inputId="docx-nao-perguntar" [binary]="true"
+        [ngModel]="naoPerguntar()" (ngModelChange)="naoPerguntar.set($event)" />
+      <label for="docx-nao-perguntar">Não perguntar novamente (gerar direto com estas opções padrão)</label>
+    </div>
+  }
+
+  <div modal-footer>
+    <app-button variant="secondary" (clicked)="visible.set(false)">Cancelar</app-button>
+    <app-button icon="pi pi-file-word" [loading]="gerando()" [disabled]="!suggestion() || !tituloValido()"
+      (clicked)="gerar()">Gerar Word</app-button>
+  </div>
+</app-modal>

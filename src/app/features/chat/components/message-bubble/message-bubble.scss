@@ -219,3 +219,15 @@
   line-height: 1.4;
   color: mt-color(text-muted);
 }
+
+// Spec 001: documentos Word gerados e ação "Gerar Word"
+.msg-documents {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+}
+
+.msg-actions {
+  display: flex;
+  align-self: flex-start;
+}

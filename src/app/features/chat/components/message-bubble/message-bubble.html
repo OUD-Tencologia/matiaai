@@ -18,6 +18,21 @@
     </a>
   }
 
+  @if (message().documents?.length) {
+    <div class="msg-documents">
+      @for (doc of message().documents; track doc.id) {
+        <app-document-card [document]="doc" />
+      }
+    </div>
+  }
+
+  @if (podeGerarWord()) {
+    <div class="msg-actions">
+      <app-button variant="text" size="sm" icon="pi pi-file-word" [loading]="generating()"
+        (clicked)="generateWord.emit(message())">Gerar Word</app-button>
+    </div>
+  }
+
   @if (message().role === 'assistant' && message().sources?.length) {
     <div class="msg-sources">
       <span class="sources-title"><i class="pi pi-book" aria-hidden="true"></i> Fontes fundamentadoras:</span>
