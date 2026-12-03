@@ -68,8 +68,27 @@ describe('TemplateBuilder', () => {
     expect(nome).toBe('Silva  Adv');
     expect(padrao).toBeFalse();
     expect(logo).toBeNull();
-    expect(data).toEqual(jasmine.objectContaining({ office_name: 'Silva  Adv', tagline: undefined, primary_color: '#1E3A5F' }));
+    expect(data).toEqual(jasmine.objectContaining({ office_name: 'Silva  Adv', tagline: undefined, primary_color: '#1E3A5F', heading_font: 'Georgia', body_font: 'Arial' }));
     expect(data as object).not.toEqual(jasmine.objectContaining({ has_logo: jasmine.anything() }));
+  });
+
+  it('novo layout e fontes escolhidas vão para a API', async () => {
+    const c = await setup(null);
+    c.campo('office_name', 'Silva');
+    c.campo('layout', 'footer_band');
+    c.campo('heading_font', 'Garamond');
+    c.campo('body_font', 'Times New Roman');
+    c.salvar();
+    const [data] = service.createFromBuilder.calls.mostRecent().args;
+    expect(data).toEqual(jasmine.objectContaining({ layout: 'footer_band', heading_font: 'Garamond', body_font: 'Times New Roman' }));
+  });
+
+  it('mostra os cinco layouts para escolher', async () => {
+    await setup(null);
+    const f = TestBed.createComponent(TemplateBuilder);
+    f.detectChanges();
+    const labels = Array.from((f.nativeElement as HTMLElement).querySelectorAll('.layout__label')).map((e) => e.textContent?.trim());
+    expect(labels).toEqual(['Cabeçalho clássico', 'Faixa lateral', 'Centralizado', 'Faixa superior', 'Rodapé destacado']);
   });
 
   it('editar: carrega os dados e envia update; remover logo manda remove_logo', async () => {

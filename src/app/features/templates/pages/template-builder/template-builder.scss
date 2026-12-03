@@ -36,7 +36,7 @@
 
 .layouts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: mt-space(3);
   padding: 0;
   margin: 0 0 mt-space(2);
@@ -88,6 +88,37 @@
 
 .layout__thumb--side_band {
   background: linear-gradient(mt-primary(600), mt-primary(600)) 0 0 / 22% 100% no-repeat, linear-gradient(#ccd, #ccd) 34% 12px / 50% 3px no-repeat, #fff;
+}
+
+.layout__thumb--centered {
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 50% 8px / 40% 4px no-repeat, linear-gradient(mt-primary(600), mt-primary(600)) 50% 18px / 70% 1px no-repeat,
+    linear-gradient(#ccd, #ccd) 50% 26px / 80% 2px no-repeat, linear-gradient(#ccd, #ccd) 50% 48px / 40% 2px no-repeat, #fff;
+}
+
+.layout__thumb--top_band {
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 0 0 / 100% 16px no-repeat, linear-gradient(#ccd, #ccd) 8px 26px / 80% 2px no-repeat,
+    linear-gradient(#ccd, #ccd) 8px 32px / 70% 2px no-repeat, #fff;
+}
+
+.layout__thumb--footer_band {
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 8px 7px / 35% 4px no-repeat, linear-gradient(#ccd, #ccd) 8px 20px / 80% 2px no-repeat,
+    linear-gradient(#ccd, #ccd) 8px 26px / 70% 2px no-repeat, linear-gradient(mt-primary(600), mt-primary(600)) 0 100% / 100% 12px no-repeat, #fff;
+}
+
+.font-group {
+  margin-left: mt-space(2);
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.font-sample {
+  margin: calc(-1 * mt-space(1)) 0 0;
+  font-size: mt-text(sm);
+  color: mt-color(text-muted);
+}
+
+.row p-select {
+  width: 100%;
 }
 
 .layout__label {

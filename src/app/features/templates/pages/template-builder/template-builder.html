@@ -70,6 +70,24 @@
           <small class="err">{{ erros()['primary_color'] }}</small>
         }
 
+        <div class="row">
+          <app-form-field label="Fonte do timbre" inputId="b-heading-font" hint="Nome do escritório, lema e contatos.">
+            <p-select inputId="b-heading-font" name="headingFont" [options]="fontes" optionLabel="label" optionValue="value"
+              [ngModel]="dados().heading_font ?? fontePadrao.heading" (ngModelChange)="campo('heading_font', $event)" appendTo="body">
+              <ng-template let-f #item><span [style.font-family]="cssFont(f.value, fontePadrao.heading)">{{ f.label }}</span> <small class="font-group">{{ f.group }}</small></ng-template>
+            </p-select>
+          </app-form-field>
+          <app-form-field label="Fonte do texto" inputId="b-body-font" hint="Texto das peças geradas com este timbre.">
+            <p-select inputId="b-body-font" name="bodyFont" [options]="fontes" optionLabel="label" optionValue="value"
+              [ngModel]="dados().body_font ?? fontePadrao.body" (ngModelChange)="campo('body_font', $event)" appendTo="body">
+              <ng-template let-f #item><span [style.font-family]="cssFont(f.value, fontePadrao.body)">{{ f.label }}</span> <small class="font-group">{{ f.group }}</small></ng-template>
+            </p-select>
+          </app-form-field>
+        </div>
+        <p class="font-sample" [style.font-family]="cssFont(dados().body_font, fontePadrao.body)">
+          Exemplo do texto: “Trata-se de ação em que a parte autora pleiteia a condenação da ré ao pagamento de indenização.”
+        </p>
+
         <div class="logo">
           <span class="logo__label">Logo (opcional)</span>
           <div class="logo__row">

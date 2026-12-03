@@ -3,13 +3,24 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { NotificationService } from '@core/notification/notification.service';
 import { Button } from '@shared/ui/button/button';
 import { FormField } from '@shared/ui/form-field/form-field';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Spinner } from '@shared/ui/spinner/spinner';
 import { LetterheadPreview } from '../../components/letterhead-preview/letterhead-preview';
-import { BuilderData, BuilderLayout, LAYOUT_LABELS, TEMPLATE_LIMITS, emptyBuilderData } from '../../data/document-template.models';
+import {
+  BuilderData,
+  BuilderLayout,
+  DEFAULT_BODY_FONT,
+  DEFAULT_HEADING_FONT,
+  FONT_OPTIONS,
+  LAYOUT_LABELS,
+  TEMPLATE_LIMITS,
+  cssFontFamily,
+  emptyBuilderData,
+} from '../../data/document-template.models';
 import { DocumentTemplateService, templateErrorMessage } from '../../data/document-template.service';
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -18,7 +29,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Criar/editar timbre pelo formulário guiado, com pré-visualização ao vivo (spec 001, T060). */
 @Component({
   selector: 'app-template-builder',
-  imports: [FormsModule, CheckboxModule, InputTextModule, Button, FormField, PageHeader, Spinner, LetterheadPreview],
+  imports: [FormsModule, CheckboxModule, InputTextModule, SelectModule, Button, FormField, PageHeader, Spinner, LetterheadPreview],
   templateUrl: './template-builder.html',
   styleUrl: './template-builder.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +46,13 @@ export class TemplateBuilder implements OnInit {
   protected readonly layouts: { value: BuilderLayout; label: string; hint: string }[] = [
     { value: 'classic', label: LAYOUT_LABELS.classic, hint: 'Logo e nome no topo, contatos no rodapé' },
     { value: 'side_band', label: LAYOUT_LABELS.side_band, hint: 'Faixa colorida à esquerda com logo e contatos' },
+    { value: 'centered', label: LAYOUT_LABELS.centered, hint: 'Logo e nome centralizados, o mais tradicional' },
+    { value: 'top_band', label: LAYOUT_LABELS.top_band, hint: 'Faixa colorida no topo com o nome por cima' },
+    { value: 'footer_band', label: LAYOUT_LABELS.footer_band, hint: 'Topo limpo, contatos numa faixa no rodapé' },
   ];
+  protected readonly fontes = FONT_OPTIONS;
+  protected readonly cssFont = cssFontFamily;
+  protected readonly fontePadrao = { heading: DEFAULT_HEADING_FONT, body: DEFAULT_BODY_FONT };
 
   readonly carregando = signal(false);
   readonly salvando = signal(false);
@@ -154,6 +171,8 @@ export class TemplateBuilder implements OnInit {
       email: limpar(d.email),
       website: limpar(d.website),
       primary_color: d.primary_color.toUpperCase(),
+      heading_font: d.heading_font ?? DEFAULT_HEADING_FONT,
+      body_font: d.body_font ?? DEFAULT_BODY_FONT,
     };
   }
 
