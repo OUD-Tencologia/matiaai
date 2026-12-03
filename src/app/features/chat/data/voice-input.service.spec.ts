@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { VoiceInputService } from './voice-input.service';
+import { VoiceInputService, mensagemDeTranscricao } from './voice-input.service';
 
 /** Reconhecimento de fala falso: o teste dispara os eventos à mão. */
 class FakeRecognition {
@@ -28,12 +28,24 @@ class FakeRecognition {
   }
 }
 
+describe('mensagemDeTranscricao', () => {
+  it('mostra o motivo vindo do servidor e trata sem conexão, excesso e áudio longo', () => {
+    const servidor = { status: 503, error: { success: false, error: { code: 'TRANSCRIPTION_UNAVAILABLE', message: 'O limite de uso do serviço de transcrição (Gemini) acabou.' } } };
+    expect(mensagemDeTranscricao(servidor)).toContain('limite de uso');
+    expect(mensagemDeTranscricao({ status: 0 })).toContain('Sem conexão');
+    expect(mensagemDeTranscricao({ status: 429 })).toContain('Aguarde');
+    expect(mensagemDeTranscricao({ status: 413 })).toContain('longo');
+    expect(mensagemDeTranscricao({ status: 500 })).toContain('Não foi possível transcrever');
+  });
+});
+
 describe('VoiceInputService', () => {
   let service: VoiceInputService;
   const w = window as unknown as { SpeechRecognition?: unknown };
   let original: unknown;
 
   beforeEach(() => {
+    localStorage.removeItem('matia_voz_servidor');
     original = w.SpeechRecognition;
     w.SpeechRecognition = FakeRecognition;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
@@ -43,6 +55,17 @@ describe('VoiceInputService', () => {
   afterEach(() => {
     service.cancel();
     w.SpeechRecognition = original;
+    localStorage.removeItem('matia_voz_servidor');
+  });
+
+  it('falha de rede do serviço do navegador: lembra de usar o servidor neste navegador', async () => {
+    const erros: string[] = [];
+    await service.start({ onResult: () => undefined, onError: (m) => erros.push(m) });
+    const rec = FakeRecognition.ultimo;
+    rec.onerror?.({ error: 'network' });
+    rec.onend?.();
+    expect(erros[0]).toContain('pelo servidor');
+    expect(localStorage.getItem('matia_voz_servidor')).toBe('1');
   });
 
   it('mostra o texto parcial e entrega o texto final ao parar', async () => {

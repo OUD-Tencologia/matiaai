@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SKIP_GLOBAL_ERROR } from '@core/http/http-context';
 import { environment } from '@env/environment';
 import { Observable, map } from 'rxjs';
 import { ChatResponse, AskQuestionDTO } from './chat.models';
@@ -46,7 +47,10 @@ export class ChatService {
     const ext = audio.type.includes('mp4') ? 'mp4' : audio.type.includes('ogg') ? 'ogg' : 'webm';
     form.append('file', audio, `pergunta.${ext}`);
     return this.http
-      .post<{ success: boolean; data: { text: string } }>(`${this.BASE_URL}/chat/transcribe`, form)
+      // O erro é explicado pela própria tela de voz (motivo vindo do servidor): sem aviso genérico
+      .post<{ success: boolean; data: { text: string } }>(`${this.BASE_URL}/chat/transcribe`, form, {
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
       .pipe(map((r) => r.data?.text ?? ''));
   }
 }

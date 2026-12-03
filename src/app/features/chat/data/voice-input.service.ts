@@ -41,6 +41,34 @@ const MENSAGENS_ERRO: Record<string, string> = {
   'no-speech': 'Não ouvi nada. Toque no microfone e fale sua pergunta.',
 };
 
+const CHAVE_VOZ_SERVIDOR = 'matia_voz_servidor';
+
+function lerPreferenciaServidor(): boolean {
+  try {
+    return localStorage.getItem(CHAVE_VOZ_SERVIDOR) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function gravarPreferenciaServidor(): void {
+  try {
+    localStorage.setItem(CHAVE_VOZ_SERVIDOR, '1');
+  } catch {
+    // modo privado: vale só nesta sessão
+  }
+}
+
+/** Mensagem para a falha da transcrição no servidor (o motivo vem em `{ error: { message } }`). */
+export function mensagemDeTranscricao(err: unknown): string {
+  const status = (err as { status?: number })?.status;
+  if (status === 0) return 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
+  if (status === 429) return 'Muitas gravações seguidas. Aguarde um minuto e tente de novo.';
+  if (status === 413) return 'O áudio ficou longo demais. Grave uma pergunta mais curta.';
+  const mensagem = (err as { error?: { error?: { message?: string } } })?.error?.error?.message;
+  return mensagem || 'Não foi possível transcrever o áudio. Tente novamente ou digite a pergunta.';
+}
+
 /**
  * Pergunta por voz.
  *
@@ -62,8 +90,11 @@ export class VoiceInputService {
   private reconhecimento: Reconhecimento | null = null;
   private gravador: MediaRecorder | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  /** Depois de uma falha de rede do serviço do navegador, passa a usar o servidor. */
-  private usarServidor = false;
+  /**
+   * Depois de uma falha de rede do serviço do navegador (Chromium/Brave não têm o serviço do
+   * Google), passa a usar o servidor — e lembra neste navegador para não falhar de novo.
+   */
+  private usarServidor = lerPreferenciaServidor();
 
   /** Há algum jeito de capturar voz neste navegador/contexto? */
   get disponivel(): boolean {
@@ -142,7 +173,10 @@ export class VoiceInputService {
     rec.onerror = (e) => {
       erro = e.error;
       // Serviço do navegador indisponível (ex.: Brave, rede bloqueada): tenta pelo servidor
-      if (e.error === 'network' && this.podeGravar) this.usarServidor = true;
+      if (e.error === 'network' && this.podeGravar) {
+        this.usarServidor = true;
+        gravarPreferenciaServidor();
+      }
     };
     rec.onend = () => {
       this.limparTimer();
@@ -193,8 +227,7 @@ export class VoiceInputService {
         const audio = new Blob(partes, { type: gravador.mimeType || 'audio/webm' });
         cb.onResult(audio.size ? await firstValueFrom(this.chatService.transcribe(audio)) : '');
       } catch (err) {
-        const mensagem = (err as { error?: { message?: string } })?.error?.message;
-        cb.onError(mensagem || 'Não foi possível transcrever o áudio. Tente novamente ou digite a pergunta.');
+        cb.onError(mensagemDeTranscricao(err));
       } finally {
         this.status.set('idle');
       }
