@@ -71,7 +71,7 @@
   max-height: 56px;
   padding: mt-space(1);
   object-fit: contain;
-  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0 / 12px 12px;
+  background: repeating-conic-gradient(mt-color(paper-check) 0% 25%, mt-color(paper-bg) 0% 50%) 0 0 / 12px 12px;
   border: 1px solid mt-color(border-default);
   border-radius: mt-radius(sm);
 }

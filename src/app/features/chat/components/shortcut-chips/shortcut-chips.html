@@ -4,7 +4,7 @@
       <span class="chips__label"><i class="pi pi-bolt" aria-hidden="true"></i> {{ label() }}</span>
     }
     @for (s of shortcuts(); track s.id) {
-      <button type="button" class="chip" [attr.title]="'Coloca o roteiro no campo de mensagem para você completar'" (click)="pick.emit(s)">{{ s.title }}</button>
+      <app-button variant="secondary" size="sm" tooltip="Coloca o roteiro no campo de mensagem para você completar" (clicked)="pick.emit(s)">{{ s.title }}</app-button>
     }
   </div>
 }

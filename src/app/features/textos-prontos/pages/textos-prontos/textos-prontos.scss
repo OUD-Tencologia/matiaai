@@ -14,43 +14,6 @@
   border-bottom: 1px solid mt-color(border-default);
 }
 
-.tab {
-  display: inline-flex;
-  gap: mt-space(2);
-  align-items: center;
-  padding: mt-space(2) mt-space(4);
-  margin-bottom: -1px;
-  font: inherit;
-  font-size: mt-text(sm);
-  color: mt-color(text-muted);
-  cursor: pointer;
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-
-  &:hover {
-    color: mt-color(text-default);
-  }
-
-  &:focus-visible {
-    outline: 2px solid mt-primary(500);
-    outline-offset: -2px;
-  }
-}
-
-.tab--on {
-  font-weight: mt-weight(semibold);
-  color: mt-primary(700);
-  border-bottom-color: mt-primary(600);
-}
-
-.tab__count {
-  padding: 0 mt-space(2);
-  font-size: mt-text(xs);
-  background: mt-color(bg-subtle);
-  border-radius: 999px;
-}
-
 .filters {
   display: flex;
   flex-wrap: wrap;

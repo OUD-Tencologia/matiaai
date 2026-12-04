@@ -38,7 +38,7 @@
     <div class="vars">
       <span class="vars__label">Inserir variável:</span>
       @for (x of variaveis; track x.v) {
-        <button type="button" class="vars__chip" [attr.title]="'Substituída por ' + x.desc + ' ao inserir'" (click)="inserirVariavel(x.v)">{{ '{' + x.v + '}' }}</button>
+        <app-button variant="secondary" size="sm" [tooltip]="'Substituída por ' + x.desc + ' ao inserir'" (clicked)="inserirVariavel(x.v)">{{ '{' + x.v + '}' }}</app-button>
       }
       <span class="vars__count" [class.vars__count--over]="conteudo().length > limits.content">{{ conteudo().length.toLocaleString('pt-BR') }} / {{ limits.content.toLocaleString('pt-BR') }}</span>
     </div>

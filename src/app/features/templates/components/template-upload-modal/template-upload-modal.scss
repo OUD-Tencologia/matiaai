@@ -30,8 +30,8 @@
   transition: border-color mt-duration(fast) mt-easing();
 
   .pi {
-    font-size: 1.5rem;
-    color: #2b579a;
+    font-size: mt-text('2xl');
+    color: mt-color(file-docx);
   }
 
   &:hover,

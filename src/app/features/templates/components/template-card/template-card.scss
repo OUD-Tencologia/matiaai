@@ -55,8 +55,8 @@
   overflow-wrap: anywhere;
 
   .pi {
-    font-size: 2.5rem;
-    color: #2b579a;
+    font-size: mt-text('4xl');
+    color: mt-color(file-docx);
   }
 }
 

@@ -6,13 +6,9 @@
     </div>
   </app-page-header>
 
-  <div class="tabs" role="tablist" aria-label="Tipo">
-    <button type="button" role="tab" class="tab" [class.tab--on]="aba() === 'snippet'" [attr.aria-selected]="aba() === 'snippet'" (click)="trocarAba('snippet')">
-      <i class="pi pi-align-left" aria-hidden="true"></i> Textos prontos <span class="tab__count">{{ contagem().snippet }}</span>
-    </button>
-    <button type="button" role="tab" class="tab" [class.tab--on]="aba() === 'shortcut'" [attr.aria-selected]="aba() === 'shortcut'" (click)="trocarAba('shortcut')">
-      <i class="pi pi-bolt" aria-hidden="true"></i> Atalhos de peças <span class="tab__count">{{ contagem().shortcut }}</span>
-    </button>
+  <div class="tabs" role="group" aria-label="Tipo">
+    <app-button variant="text" size="sm" icon="pi pi-align-left" [pressed]="aba() === 'snippet'" (clicked)="trocarAba('snippet')">Textos prontos ({{ contagem().snippet }})</app-button>
+    <app-button variant="text" size="sm" icon="pi pi-bolt" [pressed]="aba() === 'shortcut'" (clicked)="trocarAba('shortcut')">Atalhos de peças ({{ contagem().shortcut }})</app-button>
   </div>
 
   <div class="filters">

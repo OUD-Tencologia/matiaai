@@ -9,7 +9,7 @@
   background: mt-color(bg-surface);
   border: 1px solid mt-color(border-default);
   border-radius: mt-radius(md);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  box-shadow: mt-shadow(lg);
 }
 
 .picker__head {

@@ -9,13 +9,13 @@
   max-width: 100%;
   padding: 28px 32px 36px;
   font-family: 'Times New Roman', Times, serif;
-  font-size: 13px;
+  font-size: mt-text(paper-lg);
   line-height: 1.5;
-  color: #111;
-  background: #fff;
+  color: mt-color(paper-ink);
+  background: mt-color(paper-bg);
   border: 1px solid mt-color(border-default);
   border-radius: mt-radius(sm);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
+  box-shadow: mt-shadow(paper);
 
   p {
     margin: 0 0 6px;
@@ -28,7 +28,7 @@
 }
 
 .faded {
-  color: #888;
+  color: mt-color(paper-faint);
 }
 
 .center {
@@ -56,7 +56,7 @@
 .line {
   display: block;
   width: 200px;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid mt-color(paper-ink-soft);
 }
 
 .name {

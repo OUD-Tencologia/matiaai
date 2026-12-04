@@ -1,17 +1,19 @@
+@use 'styles/tokens' as *;
+
 .doc-card {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid var(--p-content-border-color, #e2e8f0);
-  border-radius: 0.5rem;
-  background: var(--p-content-background, #fff);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(md);
+  background: mt-color(bg-surface);
   max-width: 32rem;
 }
 
 .doc-card__icon {
-  font-size: 1.5rem;
-  color: #2b579a; // azul do Word
+  font-size: mt-text('2xl');
+  color: mt-color(file-docx);
 }
 
 .doc-card__info {
@@ -34,6 +36,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--p-text-muted-color, #64748b);
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
 }

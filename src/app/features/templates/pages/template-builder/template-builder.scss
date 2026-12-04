@@ -77,32 +77,32 @@
   display: block;
   height: 56px;
   margin-bottom: mt-space(1);
-  background: #fff;
+  background: mt-color(paper-bg);
   border: 1px solid mt-color(border-default);
   border-radius: mt-radius(sm);
 }
 
 .layout__thumb--classic {
-  background: linear-gradient(mt-primary(600), mt-primary(600)) 8px 10px / 60% 4px no-repeat, linear-gradient(#ccd, #ccd) 8px 22px / 80% 2px no-repeat, #fff;
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 8px 10px / 60% 4px no-repeat, linear-gradient(mt-color(paper-sketch), mt-color(paper-sketch)) 8px 22px / 80% 2px no-repeat, mt-color(paper-bg);
 }
 
 .layout__thumb--side_band {
-  background: linear-gradient(mt-primary(600), mt-primary(600)) 0 0 / 22% 100% no-repeat, linear-gradient(#ccd, #ccd) 34% 12px / 50% 3px no-repeat, #fff;
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 0 0 / 22% 100% no-repeat, linear-gradient(mt-color(paper-sketch), mt-color(paper-sketch)) 34% 12px / 50% 3px no-repeat, mt-color(paper-bg);
 }
 
 .layout__thumb--centered {
   background: linear-gradient(mt-primary(600), mt-primary(600)) 50% 8px / 40% 4px no-repeat, linear-gradient(mt-primary(600), mt-primary(600)) 50% 18px / 70% 1px no-repeat,
-    linear-gradient(#ccd, #ccd) 50% 26px / 80% 2px no-repeat, linear-gradient(#ccd, #ccd) 50% 48px / 40% 2px no-repeat, #fff;
+    linear-gradient(mt-color(paper-sketch), mt-color(paper-sketch)) 50% 26px / 80% 2px no-repeat, linear-gradient(mt-color(paper-sketch), mt-color(paper-sketch)) 50% 48px / 40% 2px no-repeat, mt-color(paper-bg);
 }
 
 .layout__thumb--top_band {
-  background: linear-gradient(mt-primary(600), mt-primary(600)) 0 0 / 100% 16px no-repeat, linear-gradient(#ccd, #ccd) 8px 26px / 80% 2px no-repeat,
-    linear-gradient(#ccd, #ccd) 8px 32px / 70% 2px no-repeat, #fff;
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 0 0 / 100% 16px no-repeat, linear-gradient(mt-color(paper-sketch), mt-color(paper-sketch)) 8px 26px / 80% 2px no-repeat,
+    linear-gradient(mt-color(paper-sketch), mt-color(paper-sketch)) 8px 32px / 70% 2px no-repeat, mt-color(paper-bg);
 }
 
 .layout__thumb--footer_band {
-  background: linear-gradient(mt-primary(600), mt-primary(600)) 8px 7px / 35% 4px no-repeat, linear-gradient(#ccd, #ccd) 8px 20px / 80% 2px no-repeat,
-    linear-gradient(#ccd, #ccd) 8px 26px / 70% 2px no-repeat, linear-gradient(mt-primary(600), mt-primary(600)) 0 100% / 100% 12px no-repeat, #fff;
+  background: linear-gradient(mt-primary(600), mt-primary(600)) 8px 7px / 35% 4px no-repeat, linear-gradient(mt-color(paper-sketch), mt-color(paper-sketch)) 8px 20px / 80% 2px no-repeat,
+    linear-gradient(mt-color(paper-sketch), mt-color(paper-sketch)) 8px 26px / 70% 2px no-repeat, linear-gradient(mt-primary(600), mt-primary(600)) 0 100% / 100% 12px no-repeat, mt-color(paper-bg);
 }
 
 .font-group {
@@ -183,7 +183,7 @@
   max-height: 56px;
   padding: mt-space(1);
   object-fit: contain;
-  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 0 / 12px 12px;
+  background: repeating-conic-gradient(mt-color(paper-check) 0% 25%, mt-color(paper-bg) 0% 50%) 0 0 / 12px 12px;
   border: 1px solid mt-color(border-default);
   border-radius: mt-radius(sm);
 }

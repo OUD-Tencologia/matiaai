@@ -110,6 +110,22 @@ export const matiaTokens = {
       purpleMid: '#2d0060',
       night: '#00122e', // fundo das telas de autenticação
     },
+    /**
+     * Folha impressa simulada (prévias do papel timbrado, da assinatura e miniaturas de layout):
+     * cores do documento Word, independentes do tema da interface.
+     */
+    paper: {
+      bg: '#ffffff',
+      ink: '#1a1a1a',
+      inkSoft: '#333333',
+      muted: '#555555',
+      faint: '#777777',
+      rule: '#e4e7eb',
+      sketch: '#ccccdd',
+      check: '#eeeeee',
+    },
+    /** Ícones de tipo de arquivo (azul do Word). */
+    file: { docx: '#2b579a' },
     /** Cores de identidade dos provedores de IA (badges na Config. LLMs). */
     provider: {
       anthropic: '#cc785c',
@@ -173,6 +189,14 @@ export const matiaTokens = {
     '6xl': '3.75rem', // 60px
     '7xl': '5rem', // 80px
     '8xl': '7rem', // 112px
+    // Folha simulada (prévias): tamanhos em px da página A4 de 595 × 842 px, escalada pelo componente
+    paperTiny: '7px',
+    paperXs: '7.5px',
+    paperSm: '8px',
+    paperMd: '9px',
+    paperLg: '13px',
+    paperXl: '15px',
+    paperXxl: '17px',
   },
   weight: { regular: '400', medium: '500', semibold: '600' },
   leading: { tight: '1.25', normal: '1.5', relaxed: '1.7' },
@@ -188,12 +212,16 @@ export const matiaTokens = {
     10: '2.5rem',
     12: '3rem',
   },
-  radius: { sm: '4px', md: '8px', lg: '12px', xl: '16px', full: '9999px' },
+  radius: { xs: '2px', sm: '4px', md: '8px', lg: '12px', xl: '16px', full: '9999px' },
   shadow: {
     sm: '0 1px 2px rgba(0, 22, 48, 0.06)',
     md: '0 4px 12px rgba(0, 22, 48, 0.08)',
     lg: '0 12px 32px rgba(0, 22, 48, 0.16)',
     focus: '0 0 0 3px rgba(254, 198, 1, 0.55)',
+    /** Folha de papel sobre a tela (prévias de documento) */
+    paper: '0 2px 10px rgba(0, 0, 0, 0.12)',
+    /** Destaque temporário (mensagem aberta por "Meus Documentos") */
+    highlight: '0 0 0 6px var(--p-primary-50), 0 0 0 8px var(--p-primary-300)',
   },
   /** Camadas — mantém os valores já usados pelas telas para não alterar o empilhamento. */
   z: {

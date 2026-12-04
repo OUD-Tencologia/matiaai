@@ -56,15 +56,15 @@
   right: 0;
   bottom: calc(100% + #{mt-space(2)});
   left: 0;
-  z-index: 5;
+  z-index: mt-z(local);
 }
 
 kbd {
   padding: 0 4px;
   font-family: ui-monospace, monospace;
-  font-size: 0.9em;
+  font-size: mt-text(xs);
   border: 1px solid mt-color(border-default);
-  border-radius: 3px;
+  border-radius: mt-radius(xs);
 }
 
 .chat-input-actions {
@@ -145,7 +145,7 @@ kbd {
   flex: 0 0 3px;
   min-height: 3px;
   background: mt-primary(600);
-  border-radius: 2px;
+  border-radius: mt-radius(xs);
   transition: height 70ms linear;
 }
 

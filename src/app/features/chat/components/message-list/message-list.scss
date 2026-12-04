@@ -22,18 +22,15 @@
   gap: mt-space(4);
 
   app-message-bubble {
+    scroll-margin-top: mt-space(4);
     border-radius: mt-radius(lg);
     transition: box-shadow mt-duration(slow) mt-easing(), background mt-duration(slow) mt-easing();
   }
 
   // Mensagem de origem aberta por "Meus Documentos"
-  app-message-bubble {
-    scroll-margin-top: mt-space(4);
-  }
-
   app-message-bubble.is-highlighted {
     background: mt-primary(50);
-    box-shadow: 0 0 0 6px mt-primary(50), 0 0 0 8px mt-primary(300);
+    box-shadow: mt-shadow(highlight);
   }
 }
 
