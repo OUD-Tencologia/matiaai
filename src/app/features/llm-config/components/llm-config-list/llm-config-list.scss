@@ -18,6 +18,32 @@
   letter-spacing: 0.06em;
 }
 
+// ── PARA QUE SERVE CADA MODELO ─────────────────────────
+.roles {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  padding: mt-space(3) mt-space(4);
+  font-size: mt-text(sm);
+  line-height: mt-leading(normal);
+  color: mt-color(text-default);
+  background: mt-color(feedback-info-bg);
+  border-radius: mt-radius(md);
+
+  p { margin: 0; }
+
+  .pi {
+    margin-right: mt-space(1);
+    color: mt-color(feedback-info);
+  }
+}
+
+.roles__warn {
+  color: mt-color(feedback-warn);
+
+  .pi { color: mt-color(feedback-warn); }
+}
+
 // ── CARD DE MODELO ─────────────────────────────────────
 .model-card-top {
   display: flex;

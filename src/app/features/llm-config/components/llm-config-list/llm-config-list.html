@@ -1,6 +1,18 @@
 <section class="models-list" aria-labelledby="modelos-titulo">
   <h2 class="section-label" id="modelos-titulo">Modelos configurados</h2>
 
+  @if (!loading() && models().length) {
+    <div class="roles" role="note">
+      <p><i class="pi pi-comments" aria-hidden="true"></i> <strong>Respostas do chat:</strong> usam o modelo marcado como <em>padrão</em>.</p>
+      <p><i class="pi pi-microphone" aria-hidden="true"></i> <strong>Gravação de voz:</strong> no Chrome e no Edge, o próprio navegador transcreve, sem chave.
+        Nos outros navegadores, usa o modelo marcado com <em>Gravação de voz</em>, que precisa ser OpenAI ou Gemini (Claude não transcreve áudio).
+        Se o padrão for OpenAI ou Gemini, uma chave só serve para tudo.</p>
+      @if (!vozId()) {
+        <p class="roles__warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Nenhum modelo OpenAI ou Gemini ativo: fora do Chrome e do Edge, a gravação de voz não vai funcionar.</p>
+      }
+    </div>
+  }
+
   @if (loading()) {
     @for (i of [1, 2]; track i) {
       <app-card><app-skeleton [lines]="3" /></app-card>
@@ -18,7 +30,10 @@
           </div>
           <div class="model-badges">
             @if (m.padrao) {
-              <app-badge size="sm" severity="warn"><i class="pi pi-star-fill" aria-hidden="true"></i> Padrão</app-badge>
+              <app-badge size="sm" severity="warn" tooltip="Modelo padrão: gera as respostas do chat"><i class="pi pi-star-fill" aria-hidden="true"></i> Padrão · respostas do chat</app-badge>
+            }
+            @if (m.id === vozId()) {
+              <app-badge size="sm" severity="info" tooltip="Transcreve a gravação de voz quando o navegador não faz isso sozinho"><i class="pi pi-microphone" aria-hidden="true"></i> Gravação de voz</app-badge>
             }
             <app-badge size="sm" [severity]="m.ativo ? 'success' : 'neutral'">{{ m.ativo ? 'Ativo' : 'Inativo' }}</app-badge>
           </div>
