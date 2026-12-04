@@ -9,8 +9,8 @@ describe('SilenceDetector', () => {
 
   it('para depois de ~2 s de silêncio que seguem a fala', () => {
     const d = new SilenceDetector();
-    expect(rodar(d, 0, 400, 0.004)).toBeNull(); // calibra com o ruído do ambiente
-    expect(rodar(d, 450, 3000, 0.12)).toBeNull(); // falando
+    expect(rodar(d, 0, 450, 0.004)).toBeNull(); // calibra com o ruído do ambiente
+    expect(rodar(d, 500, 3000, 0.12)).toBeNull(); // falando
     expect(d.houveFala).toBeTrue();
     const parou = rodar(d, 3050, 8000, 0.005);
     expect(parou).toBe(3000 + SILENCIO_PARA_PARAR_MS);
@@ -18,10 +18,10 @@ describe('SilenceDetector', () => {
 
   it('pausas curtas no meio da fala não encerram', () => {
     const d = new SilenceDetector();
-    rodar(d, 0, 400, 0.004);
-    rodar(d, 450, 1500, 0.1);
-    expect(rodar(d, 1550, 2500, 0.005)).toBeNull(); // pausa de 1 s
-    expect(rodar(d, 2550, 3500, 0.1)).toBeNull();
+    rodar(d, 0, 450, 0.004);
+    rodar(d, 500, 1500, 0.1);
+    expect(rodar(d, 1550, 3500, 0.005)).toBeNull(); // pausa de 2 s
+    expect(rodar(d, 3550, 4500, 0.1)).toBeNull();
   });
 
   it('ninguém falou: encerra depois da espera máxima', () => {
@@ -30,12 +30,43 @@ describe('SilenceDetector', () => {
     expect(d.houveFala).toBeFalse();
   });
 
-  it('ambiente barulhento sobe o limiar (o ruído não conta como fala)', () => {
+  it('ambiente barulhento sobe o limiar (o ruído não conta como fala), mas com teto', () => {
     const d = new SilenceDetector();
-    rodar(d, 0, 400, 0.03);
-    expect(d.limiar).toBeCloseTo(0.09, 2);
-    rodar(d, 450, 2000, 0.035);
+    rodar(d, 0, 450, 0.012);
+    expect(d.limiar).toBeCloseTo(0.03, 3);
+    rodar(d, 500, 2000, 0.02);
     expect(d.houveFala).toBeFalse();
+    const alto = new SilenceDetector();
+    rodar(alto, 0, 450, 0.2);
+    expect(alto.limiar).toBe(0.04);
+  });
+
+  it('começar a falar logo ao clicar não confunde a voz com ruído', () => {
+    const d = new SilenceDetector();
+    // 100 ms de silêncio e já fala durante a calibração
+    rodar(d, 0, 100, 0.004);
+    rodar(d, 150, 450, 0.08);
+    expect(d.limiar).toBeLessThan(0.02);
+    expect(rodar(d, 500, 6000, 0.06)).toBeNull(); // fala mais baixa que o começo continua valendo
+    expect(d.houveFala).toBeTrue();
+  });
+
+  it('estalo curto não conta como fala (não encerra em 2,5 s)', () => {
+    const d = new SilenceDetector();
+    rodar(d, 0, 450, 0.004);
+    rodar(d, 500, 550, 0.3); // estalo de 100 ms
+    expect(rodar(d, 600, 5000, 0.004)).toBeNull();
+    expect(d.houveFala).toBeFalse();
+  });
+
+  it('texto do reconhecimento (markSpeech) mantém a gravação aberta', () => {
+    const d = new SilenceDetector();
+    rodar(d, 0, 450, 0.004);
+    for (let t = 500; t <= 6000; t += 50) {
+      if (t % 1000 === 0) d.markSpeech(t); // fala baixa, mas o navegador reconhece palavras
+      expect(d.sample(0.004, t)).toBe('continue');
+    }
+    expect(rodar(d, 6050, 9000, 0.004)).toBe(6000 + SILENCIO_PARA_PARAR_MS);
   });
 
   it('rmsFromBytes: silêncio (128) = 0; sinal cheio ≈ 1', () => {

@@ -98,7 +98,7 @@ export class VoiceInputService {
   readonly elapsed = signal(0);
 
   private relogio: ReturnType<typeof setInterval> | null = null;
-  private medidor: { ctx: AudioContext; raf: number; stream: MediaStream; proprio: boolean } | null = null;
+  private medidor: { ctx: AudioContext; raf: number; stream: MediaStream; proprio: boolean; marcarFala: () => void } | null = null;
   /** Invalida aberturas de microfone que terminam depois de parar/cancelar. */
   private sessao = 0;
 
@@ -186,6 +186,8 @@ export class VoiceInputService {
         else parcial += r[0].transcript;
       }
       this.interim.set((final + parcial).trim());
+      // Palavras reconhecidas = a pessoa ainda está falando (mesmo com volume baixo)
+      this.medidor?.marcarFala();
     };
     rec.onerror = (e) => {
       erro = e.error;
@@ -310,7 +312,13 @@ export class VoiceInputService {
       }
       this.medidor.raf = requestAnimationFrame(quadro);
     };
-    this.medidor = { ctx, stream, proprio, raf: requestAnimationFrame(quadro) };
+    this.medidor = {
+      ctx,
+      stream,
+      proprio,
+      raf: requestAnimationFrame(quadro),
+      marcarFala: () => detector.markSpeech(performance.now() - inicio),
+    };
   }
 
   private iniciarRelogio(): void {
