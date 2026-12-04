@@ -655,7 +655,10 @@ export class Chat implements OnInit {
   }
 
   // ── VOZ ────────────────────────────────────────────
-  /** Liga/desliga a pergunta por voz. O texto reconhecido vai para o campo, para revisar antes de enviar. */
+  /**
+   * Começa a pergunta por voz. Para sozinha no silêncio, no ✓ (concluir) ou no ✕ (cancelar);
+   * o texto reconhecido vai para o campo, para revisar antes de enviar.
+   */
   toggleVoz() {
     if (this.voice.status() === 'listening') {
       this.voice.stop();

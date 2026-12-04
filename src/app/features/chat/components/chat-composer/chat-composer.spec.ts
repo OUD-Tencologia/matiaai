@@ -124,4 +124,33 @@ describe('ChatComposer', () => {
     expect(findSlashTrigger('a/b', 3)).toBeNull();
     expect(findSlashTrigger('/ter\nmais', 9)).toBeNull();
   });
+
+  it('gravando: barra com onda, cronômetro, ✓ conclui e Esc cancela', () => {
+    const confirmou = jasmine.createSpy('confirm');
+    const cancelou = jasmine.createSpy('cancel');
+    component.voiceConfirm.subscribe(confirmou);
+    component.voiceCancel.subscribe(cancelou);
+    fixture.componentRef.setInput('voiceStatus', 'listening');
+    fixture.componentRef.setInput('voiceLevels', [0, 0.5, 1]);
+    fixture.componentRef.setInput('voiceElapsed', 67);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.rec-bar')).toBeTruthy();
+    expect(textarea().classList).toContain('is-hidden');
+    expect(el.querySelectorAll('.rec-wave__bar').length).toBe(3);
+    expect(el.querySelector('.rec-time')?.textContent?.trim()).toBe('1:07');
+
+    (el.querySelector('.rec-confirm button') as HTMLButtonElement).click();
+    expect(confirmou).toHaveBeenCalledTimes(1);
+    el.querySelector('.rec-bar')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(cancelou).toHaveBeenCalledTimes(1);
+  });
+
+  it('transcrevendo: mostra o aviso e bloqueia o cancelar', () => {
+    fixture.componentRef.setInput('voiceStatus', 'transcribing');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.rec-transcribing')?.textContent).toContain('Transcrevendo');
+    expect((el.querySelector('app-button[icon="pi pi-times"] button') as HTMLButtonElement).disabled).toBeTrue();
+  });
 });

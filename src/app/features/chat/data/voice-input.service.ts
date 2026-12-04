@@ -1,6 +1,12 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ChatService } from './chat.service';
+import { SilenceDetector, rmsFromBytes } from './audio-meter';
+
+/** Barras da onda na barra de gravação. */
+export const BARRAS_ONDA = 80;
+/** Intervalo entre barras novas (ms). */
+const PASSO_ONDA_MS = 70;
 
 export type VoiceStatus = 'idle' | 'listening' | 'transcribing';
 
@@ -86,6 +92,15 @@ export class VoiceInputService {
   readonly status = signal<VoiceStatus>('idle');
   /** Texto parcial enquanto a pessoa fala (só no reconhecimento do navegador). */
   readonly interim = signal('');
+  /** Volume recente (0 a 1), da barra mais antiga para a mais nova: desenha a onda. */
+  readonly levels = signal<number[]>(new Array(BARRAS_ONDA).fill(0));
+  /** Segundos desde o início da gravação. */
+  readonly elapsed = signal(0);
+
+  private relogio: ReturnType<typeof setInterval> | null = null;
+  private medidor: { ctx: AudioContext; raf: number; stream: MediaStream; proprio: boolean } | null = null;
+  /** Invalida aberturas de microfone que terminam depois de parar/cancelar. */
+  private sessao = 0;
 
   private reconhecimento: Reconhecimento | null = null;
   private gravador: MediaRecorder | null = null;
@@ -129,6 +144,7 @@ export class VoiceInputService {
   /** Para de ouvir; o texto chega por `onResult`. */
   stop(): void {
     this.limparTimer();
+    this.encerrarVisual();
     this.reconhecimento?.stop();
     if (this.gravador?.state === 'recording') this.gravador.stop();
   }
@@ -136,6 +152,7 @@ export class VoiceInputService {
   /** Para sem usar o que foi dito (ex.: saiu da tela). */
   cancel(): void {
     this.limparTimer();
+    this.encerrarVisual();
     if (this.reconhecimento) {
       this.reconhecimento.onend = null;
       this.reconhecimento.abort();
@@ -180,6 +197,7 @@ export class VoiceInputService {
     };
     rec.onend = () => {
       this.limparTimer();
+      this.encerrarVisual();
       this.reconhecimento = null;
       const texto = (final || this.interim()).trim();
       this.interim.set('');
@@ -198,7 +216,9 @@ export class VoiceInputService {
     this.reconhecimento = rec;
     this.interim.set('');
     this.status.set('listening');
+    this.iniciarRelogio();
     rec.start();
+    void this.abrirMedidor();
     this.timer = setTimeout(() => this.stop(), DURACAO_MAXIMA_MS);
   }
 
@@ -220,6 +240,7 @@ export class VoiceInputService {
     const partes: Blob[] = [];
     gravador.ondataavailable = (e) => e.data.size && partes.push(e.data);
     gravador.onstop = async () => {
+      this.encerrarVisual();
       stream.getTracks().forEach((t) => t.stop());
       this.gravador = null;
       this.status.set('transcribing');
@@ -235,8 +256,92 @@ export class VoiceInputService {
 
     this.gravador = gravador;
     this.status.set('listening');
+    this.iniciarRelogio();
     gravador.start();
+    this.iniciarMedidor(stream, false);
     this.timer = setTimeout(() => this.stop(), DURACAO_MAXIMA_MS);
+  }
+
+  // ── Onda e parada automática no silêncio ───────────
+  /** Reconhecimento do navegador: abre o microfone só para medir o volume (falha = sem onda). */
+  private async abrirMedidor(): Promise<void> {
+    const sessao = ++this.sessao;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (sessao !== this.sessao || this.status() !== 'listening') {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      this.iniciarMedidor(stream, true);
+    } catch {
+      // sem medidor: a gravação continua; para pelo botão ✓
+    }
+  }
+
+  private iniciarMedidor(stream: MediaStream, proprio: boolean): void {
+    this.pararMedidor();
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const analisador = ctx.createAnalyser();
+    analisador.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(analisador);
+    const dados = new Uint8Array(analisador.fftSize);
+    const detector = new SilenceDetector();
+    const inicio = performance.now();
+    let ultimoPasso = 0;
+    let pico = 0;
+
+    const quadro = (agora: number) => {
+      if (!this.medidor) return;
+      analisador.getByteTimeDomainData(dados);
+      const rms = rmsFromBytes(dados);
+      pico = Math.max(pico, rms);
+      if (agora - ultimoPasso >= PASSO_ONDA_MS) {
+        ultimoPasso = agora;
+        // Escala perceptiva: fala normal fica entre 30% e 90% da altura
+        const nivel = Math.min(1, Math.sqrt(pico * 6));
+        pico = 0;
+        this.levels.update((l) => [...l.slice(1), nivel]);
+      }
+      if (detector.sample(rms, agora - inicio) === 'stop') {
+        this.stop();
+        return;
+      }
+      this.medidor.raf = requestAnimationFrame(quadro);
+    };
+    this.medidor = { ctx, stream, proprio, raf: requestAnimationFrame(quadro) };
+  }
+
+  private iniciarRelogio(): void {
+    this.pararRelogio();
+    const inicio = Date.now();
+    this.elapsed.set(0);
+    this.relogio = setInterval(() => this.elapsed.set(Math.floor((Date.now() - inicio) / 1000)), 250);
+  }
+
+  private pararRelogio(): void {
+    if (this.relogio) clearInterval(this.relogio);
+    this.relogio = null;
+    this.elapsed.set(0);
+  }
+
+  private pararMedidor(): void {
+    this.sessao++;
+    const m = this.medidor;
+    this.medidor = null;
+    if (m) {
+      cancelAnimationFrame(m.raf);
+      void m.ctx.close().catch(() => undefined);
+      if (m.proprio) m.stream.getTracks().forEach((t) => t.stop());
+    }
+    this.levels.set(new Array(BARRAS_ONDA).fill(0));
+  }
+
+  /** Fim da gravação (concluída, cancelada ou com erro): some a onda e o cronômetro. */
+  private encerrarVisual(): void {
+    this.pararMedidor();
+    this.pararRelogio();
   }
 
   private limparTimer(): void {

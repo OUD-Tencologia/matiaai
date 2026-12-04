@@ -115,3 +115,60 @@ kbd {
   gap: mt-space(1);
   align-items: center;
 }
+
+// ── Gravação por voz (barra no lugar do campo) ─────────
+.is-hidden {
+  display: none !important;
+}
+
+.rec-bar {
+  display: flex;
+  flex: 1;
+  gap: mt-space(3);
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+}
+
+.rec-wave {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 32px;
+  overflow: hidden;
+}
+
+.rec-wave__bar {
+  flex: 0 0 3px;
+  min-height: 3px;
+  background: mt-primary(600);
+  border-radius: 2px;
+  transition: height 70ms linear;
+}
+
+.rec-time {
+  flex-shrink: 0;
+  min-width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  font-size: mt-text(sm);
+  color: mt-color(text-muted);
+  text-align: right;
+}
+
+.rec-transcribing {
+  display: inline-flex;
+  flex: 1;
+  gap: mt-space(2);
+  align-items: center;
+  font-size: mt-text(sm);
+  color: mt-color(text-muted);
+}
+
+.voice-interim {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

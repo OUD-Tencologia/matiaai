@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   inject,
   input,
   model,
@@ -44,6 +45,7 @@ export function findSlashTrigger(texto: string, cursor: number): { start: number
 export class ChatComposer {
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
   private readonly textInput = viewChild.required<ElementRef<HTMLTextAreaElement>>('textInput');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly snippets = inject(SnippetLookupService);
   /** Atalho de peça inserido pelo "/": a página guarda o tipo para mandar como dica. */
   readonly shortcutUsed = output<SnippetItem>();
@@ -61,6 +63,13 @@ export class ChatComposer {
 
   readonly send = output<void>();
   readonly toggleVoice = output<void>();
+  /** Barra de gravação: volume recente (onda) e segundos gravados. */
+  readonly voiceLevels = input<number[]>([]);
+  readonly voiceElapsed = input(0);
+  /** ✓ (ou Enter): para e usa o texto. */
+  readonly voiceConfirm = output<void>();
+  /** ✕ (ou Esc): descarta a gravação. */
+  readonly voiceCancel = output<void>();
   readonly fileSelected = output<File>();
   readonly removeAttachment = output<DocumentAttachment>();
 
@@ -79,6 +88,11 @@ export class ChatComposer {
     this.attachments().some((d) => d.status === 'completo'),
   );
   protected readonly listening = computed(() => this.voiceStatus() === 'listening');
+  protected readonly recording = computed(() => this.voiceStatus() !== 'idle');
+  protected readonly tempo = computed(() => {
+    const s = this.voiceElapsed();
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  });
   protected readonly transcribing = computed(() => this.voiceStatus() === 'transcribing');
   protected readonly blocked = computed(() => this.sending() || this.uploading() || this.voiceStatus() !== 'idle');
   protected readonly canSend = computed(() => !!this.text().trim() && !this.blocked());
@@ -91,6 +105,20 @@ export class ChatComposer {
     if (this.transcribing()) return 'Transcrevendo o áudio…';
     return this.hasDocuments() ? 'Pergunte sobre o documento...' : 'Digite ou fale sua pergunta jurídica...';
   });
+
+  constructor() {
+    // Gravando: o foco vai para o ✓, então Enter conclui e Esc cancela sem pegar o mouse
+    effect(() => {
+      if (this.listening()) setTimeout(() => this.host.nativeElement.querySelector<HTMLButtonElement>('.rec-confirm button')?.focus());
+    });
+  }
+
+  protected onRecKey(e: KeyboardEvent): void {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.voiceCancel.emit();
+    }
+  }
 
   /** Coloca o cursor no fim do campo (ex.: depois de ditar a pergunta ou de usar um atalho). */
   focus(): void {

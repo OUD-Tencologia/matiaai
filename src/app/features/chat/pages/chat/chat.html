@@ -45,6 +45,7 @@
 
   <app-chat-composer (shortcutUsed)="lembrarAtalho($event)" [(text)]="pergunta" [attachments]="documentosAnexados()" [sending]="enviando()"
     [uploading]="uploadEmAndamento()" [voiceStatus]="voice.status()" [voiceInterim]="voice.interim()"
+    [voiceLevels]="voice.levels()" [voiceElapsed]="voice.elapsed()" (voiceConfirm)="voice.stop()" (voiceCancel)="voice.cancel()"
     [dragActive]="isDragOver()" (send)="enviarPergunta()" (toggleVoice)="toggleVoz()" (fileSelected)="processarArquivo($event)"
     (removeAttachment)="removerDocumento($event)" />
 

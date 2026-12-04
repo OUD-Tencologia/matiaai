@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { VoiceInputService, mensagemDeTranscricao } from './voice-input.service';
@@ -103,4 +103,36 @@ describe('VoiceInputService', () => {
     expect(onResult).not.toHaveBeenCalled();
     expect(service.status()).toBe('idle');
   });
+});
+
+describe('VoiceInputService (cronômetro)', () => {
+  it('conta os segundos enquanto ouve e zera ao parar', fakeAsync(() => {
+    const w = window as unknown as { SpeechRecognition?: unknown };
+    const original = w.SpeechRecognition;
+    w.SpeechRecognition = class {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      onresult = null;
+      onerror = null;
+      onend: (() => void) | null = null;
+      start() {}
+      stop() {
+        this.onend?.();
+      }
+      abort() {}
+    };
+    localStorage.removeItem('matia_voz_servidor');
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const service = TestBed.inject(VoiceInputService);
+    spyOn(navigator.mediaDevices, 'getUserMedia').and.returnValue(new Promise(() => undefined));
+    void service.start({ onResult: () => undefined, onError: () => undefined });
+    tick(3100);
+    expect(service.elapsed()).toBe(3);
+    service.stop();
+    expect(service.elapsed()).toBe(0);
+    expect(service.status()).toBe('idle');
+    w.SpeechRecognition = original;
+    discardPeriodicTasks();
+  }));
 });
