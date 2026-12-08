@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { serverMessage } from '@core/http/server-message';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PasswordModule } from 'primeng/password';
@@ -89,7 +90,7 @@ export class Login implements OnInit {
       error: (error) => {
         this.isLoading.set(false);
         this.errorMessage.set(
-          error.error?.message || 'Erro ao tentar fazer login. Verifique suas credenciais.'
+          serverMessage(error) ?? 'Erro ao tentar fazer login. Verifique suas credenciais.'
         );
       }
     });
