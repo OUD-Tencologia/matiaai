@@ -26,9 +26,19 @@
     </div>
   }
 
+  @if (message().failure; as falha) {
+    <div class="msg-failure" role="status">
+      <app-badge size="sm" [severity]="falha.state === 'falhou' ? 'danger' : 'warn'">{{ rotuloFalha() }}</app-badge>
+      @if (restante() > 0) {
+        <span class="msg-failure__wait">Aguarde {{ restante() }} s para tentar de novo.</span>
+      }
+    </div>
+  }
+
   @if (message().pendingSend) {
     <div class="msg-actions">
-      <app-button variant="text" size="sm" icon="pi pi-refresh" (clicked)="retry.emit(message())">Tentar novamente</app-button>
+      <app-button variant="text" size="sm" icon="pi pi-refresh" [disabled]="restante() > 0"
+        (clicked)="retry.emit(message())">{{ rotuloReenvio() }}</app-button>
     </div>
   }
 

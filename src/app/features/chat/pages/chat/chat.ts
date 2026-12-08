@@ -11,6 +11,8 @@ import { AuthService } from '@core/auth/auth.service';
 
 import { ChatMessage, ChatResponse, ConsultaItem, PendingSend } from '../../data/chat.models';
 import { newIdempotencyKey } from '@core/http/idempotency-key';
+import { classificarFalha } from '../../data/rag-failure';
+import { avisoDaOperacao } from '../../data/restore-failures';
 import { DocumentAttachment } from '../../data/document.models';
 import { Button } from '@shared/ui/button/button';
 import { Spinner } from '@shared/ui/spinner/spinner';
@@ -64,16 +66,17 @@ function paraMensagemDoChat(m: ConversationMessage): ChatMessage {
   };
 }
 
+/** Mensagens salvas → bolhas, com o aviso de cada pergunta que não concluiu (spec 003). */
+function paraBolhas(msgs: ConversationMessage[], conversationId: string): ChatMessage[] {
+  return msgs.flatMap((m) => {
+    const aviso = avisoDaOperacao(m, conversationId);
+    return aviso ? [paraMensagemDoChat(m), aviso] : [paraMensagemDoChat(m)];
+  });
+}
+
 /** Código de erro do backend ({ error: { code } }). */
 function codigoDoErro(err: unknown): string | undefined {
   return (err as { error?: { error?: { code?: string } } })?.error?.error?.code;
-}
-
-/** Mensagem do RAG para o usuário quando ele recusa o pedido (422 RAG_REQUEST_REJECTED). */
-function recusaDoRag(err: unknown): string | null {
-  if (!(err instanceof HttpErrorResponse) || err.status !== 422) return null;
-  const erro = (err.error as { error?: { code?: string; message?: unknown } } | null)?.error;
-  return erro?.code === 'RAG_REQUEST_REJECTED' && typeof erro.message === 'string' ? erro.message : null;
 }
 
 const TIPOS_PERMITIDOS = ['application/pdf', 'text/plain', 'image/png', 'image/jpeg'];
@@ -280,9 +283,10 @@ export class Chat implements OnInit {
         this.chatIniciado.set(true);
         this.currentConversationId.set(id);
         this.documentosAnexados.set([]);
-        this.mensagens.set((dados?.messages || []).map(paraMensagemDoChat));
+        const salvas = dados?.messages || [];
+        this.mensagens.set(paraBolhas(salvas, id));
         this.paginaMensagens = 1;
-        this.mensagensAntigas.set(Math.max(0, (dados?.total ?? 0) - this.mensagens().length));
+        this.mensagensAntigas.set(Math.max(0, (dados?.total ?? 0) - salvas.length));
         this.loading.set(false);
         this.sidebarAberta.set(false);
         if (mensagemId) this.irParaMensagem(mensagemId);
@@ -318,10 +322,11 @@ export class Chat implements OnInit {
     this.conversationService.getMessages(id, proxima, MENSAGENS_POR_PAGINA).subscribe({
       next: (res) => {
         this.paginaMensagens = proxima;
-        const antigas = (res.data?.messages || []).map(paraMensagemDoChat);
+        const salvas = res.data?.messages || [];
+        const antigas = paraBolhas(salvas, id);
         this.messageList()?.keepPositionAfterPrepend();
         this.mensagens.update((lista) => [...antigas, ...lista]);
-        this.mensagensAntigas.update((n) => Math.max(0, antigas.length ? n - antigas.length : 0));
+        this.mensagensAntigas.update((n) => Math.max(0, salvas.length ? n - salvas.length : 0));
         this.carregandoAnteriores.set(false);
         depois?.();
       },
@@ -564,7 +569,7 @@ export class Chat implements OnInit {
               createdAt: new Date(),
             });
           },
-          error: (err: unknown) => this.falhaNoEnvio(envio, err, 'Desculpe, tive um problema ao consultar o documento.'),
+          error: (err: unknown) => this.falhaNoEnvio(envio, err),
         });
       return;
     }
@@ -592,28 +597,29 @@ export class Chat implements OnInit {
           });
           this.tratarOfertaDeWord(response);
         },
-        error: (err: unknown) => {
-          const recusa = recusaDoRag(err);
-          if (recusa) {
-            // Recusa definitiva do RAG: reenviar não muda o resultado
-            this.responder({ role: 'assistant', content: recusa, createdAt: new Date() });
-            return;
-          }
-          this.falhaNoEnvio(envio, err, 'Desculpe, tive um problema técnico ao acessar a base jurídica.');
-        },
+        error: (err: unknown) => this.falhaNoEnvio(envio, err),
       });
   }
 
-  /** Aviso de falha na conversa, com "Tentar novamente" que reutiliza a chave do envio. */
-  private falhaNoEnvio(envio: PendingSend, err: unknown, padrao: string) {
-    const motivo = err instanceof HttpErrorResponse ? (err.error as { error?: { message?: string } } | null)?.error?.message : undefined;
+  /**
+   * Falha de uma pergunta, tratada na própria conversa (sem aviso global e sem reenvio automático):
+   * incerta → "Verificar novamente"; limite/indisponível → "Tentar novamente" após a espera;
+   * definitiva → só a mensagem. Os botões reenviam o MESMO envio, com a mesma chave.
+   */
+  private falhaNoEnvio(envio: PendingSend, err: unknown) {
+    const falha = classificarFalha(err);
+    // Conversa nova criada no servidor antes da falha: a pergunta já está nela
+    const conversa = (err as { error?: { error?: { details?: { operation?: { conversation_id?: string } } } } })?.error?.error?.details?.operation?.conversation_id;
+    if (conversa && !this.currentConversationId()) this.registrarConversa(conversa);
     this.responder({
       role: 'assistant',
-      content: motivo ? `${padrao} ${motivo}` : `${padrao} Você pode tentar novamente.`,
-      pendingSend: envio,
+      content: falha.message,
+      failure: falha,
+      pendingSend: falha.state === 'falhou' ? undefined : envio,
       createdAt: new Date(),
     });
   }
+
 
   // ── GERAR WORD (spec 001) ──────────────────────────
   /** "Gerar Word" numa resposta: gera direto ("não perguntar novamente") ou abre a janela. */

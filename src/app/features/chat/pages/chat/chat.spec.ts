@@ -54,6 +54,7 @@ describe('Chat — chave de idempotência por envio', () => {
     expect(ask).toHaveBeenCalledTimes(1);
 
     const aviso = chat.mensagens().at(-1)!;
+    expect(aviso.failure?.state).toBe('verificar');
     expect(aviso.pendingSend).toEqual(jasmine.objectContaining<PendingSend>({ question: 'Qual o prazo do recurso?', idempotencyKey: chaveDaChamada(0) }));
     expect(chat.mensagens().filter((m) => m.role === 'user').length).toBe(1);
 
@@ -77,5 +78,27 @@ describe('Chat — chave de idempotência por envio', () => {
     expect(ask).toHaveBeenCalledTimes(1);
     pendente.next(resposta('ok'));
     pendente.complete();
+  });
+
+  it('falha definitiva (422) mostra a recusa sem botão de reenvio', () => {
+    ask.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 422, error: { error: { code: 'RAG_REQUEST_REJECTED', message: 'Peças ainda não são suportadas.' } } })),
+    );
+    enviar('Elabore uma contestação');
+    const aviso = chat.mensagens().at(-1)!;
+    expect(aviso.content).toBe('Peças ainda não são suportadas.');
+    expect(aviso.failure?.state).toBe('falhou');
+    expect(aviso.pendingSend).toBeUndefined();
+  });
+
+  it('falha numa conversa nova adota a conversa criada no servidor; o reenvio mantém o pedido original', () => {
+    ask.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 504, error: { error: { code: 'OPERATION_UNCERTAIN', details: { operation: { id: 'op', status: 'uncertain', conversation_id: 'conv-nova' } } } } })),
+    );
+    enviar('Primeira pergunta');
+    expect(chat.currentConversationId()).toBe('conv-nova');
+    ask.and.returnValue(of(resposta('ok')));
+    chat.reenviar(chat.mensagens().at(-1)!);
+    expect((ask.calls.argsFor(1)[0] as { conversationId?: string }).conversationId).toBeUndefined();
   });
 });

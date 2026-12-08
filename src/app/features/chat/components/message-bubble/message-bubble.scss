@@ -231,3 +231,20 @@
   display: flex;
   align-self: flex-start;
 }
+
+// Aviso de falha de uma pergunta (spec 003, US2)
+.msg-failure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+  align-items: center;
+}
+
+.msg-failure__wait {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+:host(.is-failure) .msg-bubble {
+  border-style: dashed;
+}

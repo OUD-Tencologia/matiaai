@@ -27,11 +27,26 @@ export interface ConversationMessage {
     interaction_id?: string;
     legal_doc_type?: LegalDocType | null;
     kind?: 'docx_offer';
+    /** pergunta: operação que a enviou ao RAG e o pedido original (spec 003) */
+    operation_id?: string;
+    request?: { conversation_id: string | null; response_style?: string | null; document_type?: string | null };
   } | null;
+  /** Estado da operação desta pergunta (só nas perguntas do próprio usuário, spec 003 A.5) */
+  operation?: MessageOperation;
   pdf_url?: string;
   /** Documentos Word gerados a partir desta mensagem (spec 001) */
   documents?: GeneratedDocument[];
   created_at: string;
+}
+
+/** Operação de uma pergunta no histórico (spec 003, contracts A.5). */
+export interface MessageOperation {
+  id: string;
+  idempotency_key: string;
+  kind: 'ask' | 'document_ask' | 'upload';
+  status: 'processing' | 'completed' | 'failed' | 'retryable' | 'uncertain';
+  error_code: string | null;
+  error_message: string | null;
 }
 
 /** Filtros da listagem de conversas (GET /conversations/me). */

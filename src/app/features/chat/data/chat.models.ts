@@ -1,4 +1,5 @@
 import type { GeneratedDocument, LegalDocType } from '@core/models';
+import type { RagFailure } from './rag-failure';
 
 // 1. A fonte da lei (RAG ou MCP)
 export interface ChatSource {
@@ -85,7 +86,9 @@ export interface ChatMessage {
   documents?: GeneratedDocument[];
   /** 'docx_offer' = resposta curta a um pedido só de Word (sem botão "Gerar Word") */
   kind?: 'docx_offer';
-  /** Aviso de falha com "Tentar novamente": reenvia este envio com a mesma chave */
+  /** Aviso de falha (spec 003): estado, mensagem e espera sugerida */
+  failure?: RagFailure;
+  /** Envio a repetir com a mesma chave ("Verificar novamente"/"Tentar novamente"); ausente se a falha é definitiva */
   pendingSend?: PendingSend;
 }
 
