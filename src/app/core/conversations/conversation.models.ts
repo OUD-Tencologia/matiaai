@@ -31,6 +31,10 @@ export interface ConversationMessage {
     operation_id?: string;
     request?: { conversation_id: string | null; response_style?: string | null; document_type?: string | null };
   } | null;
+  /** Resposta da IA: validação e risco (null nas antigas) — spec 003 */
+  confidence?: number | null;
+  validation_status?: string | null;
+  risk_level?: string | null;
   /** Estado da operação desta pergunta (só nas perguntas do próprio usuário, spec 003 A.5) */
   operation?: MessageOperation;
   pdf_url?: string;

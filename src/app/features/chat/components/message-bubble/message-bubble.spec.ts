@@ -50,3 +50,41 @@ describe('MessageBubble — aviso de falha (spec 003, US2)', () => {
     discardPeriodicTasks();
   }));
 });
+
+describe('MessageBubble — fontes, validação e risco (spec 003, US6)', () => {
+  const montar = (m: ChatMessage) => {
+    const fixture = TestBed.createComponent(MessageBubble);
+    fixture.componentRef.setInput('message', m);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  it('mostra validação e risco quando existem', () => {
+    const el = montar({ role: 'assistant', content: 'Resposta.', validation_status: 'validado', risk_level: 'alto' });
+    expect(el.textContent).toContain('Validação: validado');
+    expect(el.textContent).toContain('Risco: alto');
+    expect(el.querySelector('.app-badge--danger')).not.toBeNull();
+  });
+
+  it('mensagem antiga sem esses campos: nada aparece', () => {
+    const el = montar({ role: 'assistant', content: 'Antiga.' });
+    expect(el.querySelector('.msg-quality')).toBeNull();
+  });
+
+  it('fonte documental mostra o arquivo e as páginas, sem link; fonte de lei continua com link', () => {
+    const el = montar({
+      role: 'assistant', content: 'R.',
+      sources: [
+        { document_id: 'd1', filename: 'contrato.pdf', page_start: 2, page_end: 3, trecho: 'cláusula de multa', score: 0.9 },
+        { document_id: 'd1', filename: 'contrato.pdf', page_start: 5, page_end: 5, trecho: 'foro', score: 0.8 },
+        { titulo: 'CPC', numero_norma: '13.105', url_oficial: 'https://planalto', trecho: 'art. 335', score: 0.7 },
+      ],
+    });
+    const docs = el.querySelectorAll('.source-card--doc');
+    expect(docs.length).toBe(2);
+    expect(docs[0]!.textContent).toContain('contrato.pdf · p. 2–3');
+    expect(docs[1]!.textContent).toContain('p. 5');
+    expect(docs[1]!.textContent).not.toContain('5–5');
+    expect(el.querySelectorAll('a.source-card').length).toBe(1);
+  });
+});

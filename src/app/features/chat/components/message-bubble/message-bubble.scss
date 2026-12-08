@@ -248,3 +248,15 @@
 :host(.is-failure) .msg-bubble {
   border-style: dashed;
 }
+
+// Validação e risco da resposta (spec 003, US6)
+.msg-quality {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+}
+
+// Fonte documental: sem link, cursor normal
+.source-card--doc {
+  cursor: default;
+}

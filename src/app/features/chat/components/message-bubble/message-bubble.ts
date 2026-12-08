@@ -4,7 +4,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { MarkdownPipe } from '@shared/pipes/markdown-pipe';
 import { Avatar } from '@shared/ui/avatar/avatar';
 import { Button } from '@shared/ui/button/button';
-import { Badge } from '@shared/ui/badge/badge';
+import { Badge, type BadgeSeverity } from '@shared/ui/badge/badge';
 import { DocumentCard } from '../document-card/document-card';
 import { ChatMessage } from '../../data/chat.models';
 
@@ -63,6 +63,21 @@ export class MessageBubble {
         if (this.restante() === 0) clearInterval(timer);
       }, 1000);
     });
+  }
+
+  /** Cor do nível de risco (valores do RAG: baixo/médio/alto; outro valor = neutro). */
+  protected readonly severidadeRisco = computed<BadgeSeverity>(() => {
+    const r = (this.message().risk_level ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (r === 'baixo' || r === 'low') return 'success';
+    if (r === 'medio' || r === 'medium') return 'warn';
+    if (r === 'alto' || r === 'high') return 'danger';
+    return 'neutral';
+  });
+
+  /** "p. 2" ou "p. 2–3" de uma fonte documental. */
+  protected paginas(f: { page_start?: number | null; page_end?: number | null }): string | null {
+    if (f.page_start == null) return null;
+    return f.page_end != null && f.page_end !== f.page_start ? `p. ${f.page_start}–${f.page_end}` : `p. ${f.page_start}`;
   }
 
   protected readonly podeGerarWord = computed(() => {

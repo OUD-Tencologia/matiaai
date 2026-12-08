@@ -1,12 +1,17 @@
 import type { GeneratedDocument, LegalDocType } from '@core/models';
 import type { RagFailure } from './rag-failure';
 
-// 1. A fonte da lei (RAG ou MCP)
+// 1. A fonte: lei (RAG ou MCP) ou trecho de documento enviado (document_id = ID LOCAL)
 export interface ChatSource {
-  titulo: string;
-  numero_norma: string;
+  titulo?: string;
+  numero_norma?: string;
   artigo?: string | null;
-  url_oficial: string;
+  url_oficial?: string;
+  /** fonte documental (spec 003) */
+  document_id?: string | null;
+  filename?: string | null;
+  page_start?: number | null;
+  page_end?: number | null;
   trecho: string;
   ano_norma?: number;
   source_type?: 'rag' | 'mcp'; // Adicionado para sabermos se veio do banco ou do agente externo
@@ -84,6 +89,9 @@ export interface ChatMessage {
   legal_doc_type?: LegalDocType | null;
   /** Documentos Word gerados a partir desta resposta */
   documents?: GeneratedDocument[];
+  /** Validação e risco da resposta, como vieram do motor de IA (spec 003) */
+  validation_status?: string | null;
+  risk_level?: string | null;
   /** 'docx_offer' = resposta curta a um pedido só de Word (sem botão "Gerar Word") */
   kind?: 'docx_offer';
   /** Aviso de falha (spec 003): estado, mensagem e espera sugerida */

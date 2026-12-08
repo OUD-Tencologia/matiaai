@@ -64,6 +64,8 @@ function paraMensagemDoChat(m: ConversationMessage): ChatMessage {
     legal_doc_type: m.metadata?.legal_doc_type ?? null,
     kind: m.metadata?.kind,
     documents: m.documents ?? [],
+    validation_status: m.validation_status ?? null,
+    risk_level: m.risk_level ?? null,
   };
 }
 
@@ -562,8 +564,11 @@ export class Chat implements OnInit {
               id: data.message_id,
               role: 'assistant',
               content: data.answer,
+              sources: data.sources as ChatMessage['sources'],
               pdf_url: data.pdf_url,
               interaction_id: data.interaction_id,
+              validation_status: data.validation_status,
+              risk_level: data.risk_level,
               createdAt: new Date(),
             });
           },
@@ -591,6 +596,8 @@ export class Chat implements OnInit {
             pdf_url: response.pdf_url,
             legal_doc_type: response.legal_doc_type ?? null,
             kind: response.kind,
+            validation_status: response.validation_status ?? null,
+            risk_level: response.risk_level ?? null,
             createdAt: new Date(),
           });
           this.tratarOfertaDeWord(response);
