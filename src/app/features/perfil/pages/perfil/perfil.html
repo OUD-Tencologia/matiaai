@@ -40,7 +40,14 @@
           </div>
           <div class="profile-stat">
             <dt>Custo</dt>
-            <dd>{{ (userProfile()?.total_custo_brl || 0) | brlCurrency }}</dd>
+            @if (custo().conhecidoBrl !== null) {
+              <dd>{{ custo().conhecidoBrl | brlCurrency }}</dd>
+            } @else {
+              <dd>{{ custo().semValor }}</dd>
+            }
+            @if (custo().notaPendentes) {
+              <small class="profile-stat__note">{{ custo().notaPendentes }}</small>
+            }
           </div>
         </dl>
 

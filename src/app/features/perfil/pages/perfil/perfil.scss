@@ -149,3 +149,10 @@
     position: static;
   }
 }
+
+// Custo ainda não informado pelo motor de IA (spec 003)
+.profile-stat__note {
+  display: block;
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}

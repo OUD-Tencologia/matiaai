@@ -8,6 +8,7 @@ import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Button } from '@shared/ui/button/button';
 import { ConfirmService } from '@core/confirm/confirm.service';
 import { prepararAvatar } from '../../data/avatar-image';
+import { resumoDeCusto } from '../../data/cost-summary';
 import { Card } from '@shared/ui/card/card';
 import { Badge } from '@shared/ui/badge/badge';
 import { Avatar } from '@shared/ui/avatar/avatar';
@@ -63,6 +64,9 @@ export class Perfil implements OnInit {
   });
 
   /** Dias desde a criação da conta (nunca negativo). */
+  /** Custo conhecido e consultas com custo pendente (spec 003): pendente nunca aparece como R$ 0,00. */
+  readonly custo = computed(() => resumoDeCusto(this.userProfile()));
+
   readonly diasAtivo = computed(() => {
     const criacao = this.userProfile()?.creation_time;
     if (!criacao) return 0;

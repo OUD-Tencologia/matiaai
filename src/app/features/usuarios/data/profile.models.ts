@@ -19,6 +19,7 @@ export interface ProfileData {
   total_consultas?: number;
   total_tokens?: number;
   total_custo_brl?: number;
+  consultas_custo_pendente?: number;
   two_factor_enabled?: boolean;
   ultimo_acesso?: string;
   primeiro_acesso?: boolean;

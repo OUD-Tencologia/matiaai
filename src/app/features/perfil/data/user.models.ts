@@ -23,6 +23,8 @@ export interface UserProfile {
   total_consultas?: number;
   total_tokens?: number;
   total_custo_brl?: number;
+  /** consultas cujo custo o motor de IA ainda não informou (fora de total_custo_brl) — spec 003 */
+  consultas_custo_pendente?: number;
 }
 
 // O que enviamos ao salvar o formulário de "Dados Pessoais"
