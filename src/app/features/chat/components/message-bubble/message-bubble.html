@@ -26,6 +26,12 @@
     </div>
   }
 
+  @if (message().pendingSend) {
+    <div class="msg-actions">
+      <app-button variant="text" size="sm" icon="pi pi-refresh" (clicked)="retry.emit(message())">Tentar novamente</app-button>
+    </div>
+  }
+
   @if (podeGerarWord()) {
     <div class="msg-actions">
       <app-button variant="text" size="sm" icon="pi pi-file-word" [loading]="generating()"

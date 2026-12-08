@@ -29,6 +29,9 @@ export class MessageBubble {
   /** "Gerar Word" (spec 001): só em respostas da IA já salvas e que não são a oferta curta. */
   readonly generateWord = output<ChatMessage>();
 
+  /** "Tentar novamente" num aviso de falha: reenvia o mesmo envio (mesma chave). */
+  readonly retry = output<ChatMessage>();
+
   protected readonly podeGerarWord = computed(() => {
     const m = this.message();
     return m.role === 'assistant' && !!m.id && m.kind !== 'docx_offer' && !!m.content?.trim();

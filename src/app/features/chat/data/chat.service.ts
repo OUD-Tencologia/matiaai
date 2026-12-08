@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { SKIP_GLOBAL_ERROR } from '@core/http/http-context';
+import { IDEMPOTENCY_HEADER } from '@core/http/idempotency-key';
 import { environment } from '@env/environment';
 import { Observable, map } from 'rxjs';
 import { ChatResponse, AskQuestionDTO } from './chat.models';
@@ -17,27 +18,29 @@ export class ChatService {
   private http = inject(HttpClient);
 
   /**
-   * Envia uma pergunta para o Matia Legal AI (RAG Jurídico)
-   * @param question Texto da pergunta
-   * @param conversationId Opcional: ID da conversa atual para manter o contexto
-   * @param style Opcional: Estilo da resposta
+   * Envia uma pergunta para o Matia Legal AI (RAG jurídico).
+   * `idempotencyKey` identifica ESTE envio do usuário: um reenvio do mesmo envio usa a mesma chave,
+   * e o backend devolve o mesmo resultado sem nova consulta nem nova cobrança (spec 003).
+   * Sem aviso genérico: a tela trata cada erro (incerto, em andamento, recusa...).
    */
-  ask(
-    question: string,
-    conversationId?: string,
-    style: 'objetiva' | 'equilibrada' | 'detalhada' = 'equilibrada',
-    documentType?: string | null,
-  ): Observable<ChatResponse> {
-
-    // Montamos o payload seguindo o nosso DTO do Backend
+  ask(pedido: {
+    question: string;
+    idempotencyKey: string;
+    conversationId?: string;
+    style?: 'objetiva' | 'equilibrada' | 'detalhada';
+    documentType?: string | null;
+  }): Observable<ChatResponse> {
     const payload: AskQuestionDTO = {
-      question: question,
-      conversation_id: conversationId,
-      response_style: style
+      question: pedido.question,
+      conversation_id: pedido.conversationId,
+      response_style: pedido.style ?? 'equilibrada',
     };
-    if (documentType) payload.document_type = documentType;
+    if (pedido.documentType) payload.document_type = pedido.documentType;
 
-    return this.http.post<ChatResponse>(`${this.BASE_URL}/matia/ask`, payload);
+    return this.http.post<ChatResponse>(`${this.BASE_URL}/matia/ask`, payload, {
+      headers: { [IDEMPOTENCY_HEADER]: pedido.idempotencyKey },
+      context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+    });
   }
 
   /**

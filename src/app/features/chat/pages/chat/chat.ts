@@ -9,7 +9,8 @@ import { VoiceInputService } from '../../data/voice-input.service';
 import { NotificationService } from '@core/notification/notification.service';
 import { AuthService } from '@core/auth/auth.service';
 
-import { ChatMessage, ChatResponse, ConsultaItem } from '../../data/chat.models';
+import { ChatMessage, ChatResponse, ConsultaItem, PendingSend } from '../../data/chat.models';
+import { newIdempotencyKey } from '@core/http/idempotency-key';
 import { DocumentAttachment } from '../../data/document.models';
 import { Button } from '@shared/ui/button/button';
 import { Spinner } from '@shared/ui/spinner/spinner';
@@ -71,8 +72,8 @@ function codigoDoErro(err: unknown): string | undefined {
 /** Mensagem do RAG para o usuário quando ele recusa o pedido (422 RAG_REQUEST_REJECTED). */
 function recusaDoRag(err: unknown): string | null {
   if (!(err instanceof HttpErrorResponse) || err.status !== 422) return null;
-  const corpo = err.error as { code?: string; error?: unknown } | null;
-  return corpo?.code === 'RAG_REQUEST_REJECTED' && typeof corpo.error === 'string' ? corpo.error : null;
+  const erro = (err.error as { error?: { code?: string; message?: unknown } } | null)?.error;
+  return erro?.code === 'RAG_REQUEST_REJECTED' && typeof erro.message === 'string' ? erro.message : null;
 }
 
 const TIPOS_PERMITIDOS = ['application/pdf', 'text/plain', 'image/png', 'image/jpeg'];
@@ -509,7 +510,6 @@ export class Chat implements OnInit {
     if (!texto || this.enviando() || this.uploadEmAndamento()) return;
 
     this.chatIniciado.set(true);
-    this.enviando.set(true);
     const tipoDoAtalho = this.tipoDoAtalho();
     this.tipoDoAtalho.set(null);
     this.pergunta.set('');
@@ -517,6 +517,7 @@ export class Chat implements OnInit {
     this.adicionarMensagem({ role: 'user', content: texto, createdAt: new Date() });
 
     if (this.ehSaudacao(texto) && !this.temDocumentosCompletos()) {
+      this.enviando.set(true);
       setTimeout(
         () => this.responder({ role: 'assistant', content: this.obterRespostaPadrao(texto), createdAt: new Date() }),
         600,
@@ -524,57 +525,93 @@ export class Chat implements OnInit {
       return;
     }
 
-    this.iniciarMensagensEspera();
-    const conversationId = this.currentConversationId();
+    // Uma chave por envio do usuário (spec 003): texto idêntico enviado de novo é outra pergunta
+    const conversationId = this.currentConversationId() || undefined;
+    this.executarEnvio({
+      question: texto,
+      idempotencyKey: newIdempotencyKey(),
+      conversationId,
+      documentType: tipoDoAtalho,
+      documental: this.temDocumentosCompletos() && !!conversationId,
+    });
+  }
 
-    if (this.temDocumentosCompletos() && conversationId) {
-      this.documentService.ask(texto, conversationId).subscribe({
-        next: (res) => {
-          const data = (res as any).data || res;
-          this.registrarConversa(data.conversation_id);
-          this.responder({ role: 'assistant', content: data.answer, pdf_url: data.pdf_url, createdAt: new Date() });
-        },
-        error: (err: unknown) => {
-          this.responder({
-            role: 'assistant',
-            content: 'Desculpe, tive um problema ao consultar o documento. Pode tentar novamente?',
-            createdAt: new Date(),
-          });
-          this.notify.httpError(err, 'Não foi possível processar sua pergunta sobre o documento.', 'Erro na consulta');
-        },
-      });
+  /** "Tentar novamente" num aviso de falha: o mesmo envio, com a mesma chave (sem duplicar a pergunta). */
+  reenviar(aviso: ChatMessage) {
+    const envio = aviso.pendingSend;
+    if (!envio || this.enviando()) return;
+    this.mensagens.update((lista) => lista.filter((m) => m !== aviso));
+    this.executarEnvio(envio);
+  }
+
+  /** Envia (ou reenvia) uma pergunta. Sem repetição automática: só o usuário decide reenviar. */
+  private executarEnvio(envio: PendingSend) {
+    this.enviando.set(true);
+    this.iniciarMensagensEspera();
+
+    if (envio.documental && envio.conversationId) {
+      this.documentService
+        .ask({ question: envio.question, conversationId: envio.conversationId, idempotencyKey: envio.idempotencyKey })
+        .subscribe({
+          next: (data) => {
+            this.registrarConversa(data.conversation_id);
+            this.responder({
+              id: data.message_id,
+              role: 'assistant',
+              content: data.answer,
+              pdf_url: data.pdf_url,
+              interaction_id: data.interaction_id,
+              createdAt: new Date(),
+            });
+          },
+          error: (err: unknown) => this.falhaNoEnvio(envio, err, 'Desculpe, tive um problema ao consultar o documento.'),
+        });
       return;
     }
 
-    this.chatService.ask(texto, conversationId || undefined, 'equilibrada', tipoDoAtalho).subscribe({
-      next: (response: ChatResponse) => {
-        this.registrarConversa(response.conversation_id);
-        this.responder({
-          id: response.message_id,
-          role: 'assistant',
-          content: response.answer,
-          sources: response.sources,
-          interaction_id: response.interaction_id,
-          pdf_url: response.pdf_url,
-          legal_doc_type: response.legal_doc_type ?? null,
-          kind: response.interaction_id === 'docx-offer' ? 'docx_offer' : undefined,
-          createdAt: new Date(),
-        });
-        this.tratarOfertaDeWord(response);
-      },
-      error: (err: unknown) => {
-        const recusa = recusaDoRag(err);
-        if (recusa) {
-          this.responder({ role: 'assistant', content: recusa, createdAt: new Date() });
-          return;
-        }
-        this.responder({
-          role: 'assistant',
-          content: 'Desculpe, tive um problema técnico ao acessar a base jurídica. Pode repetir?',
-          createdAt: new Date(),
-        });
-        this.notify.httpError(err, 'Não foi possível acessar a base jurídica. Tente novamente.', 'Erro na consulta');
-      },
+    this.chatService
+      .ask({
+        question: envio.question,
+        idempotencyKey: envio.idempotencyKey,
+        conversationId: envio.conversationId,
+        documentType: envio.documentType,
+      })
+      .subscribe({
+        next: (response: ChatResponse) => {
+          this.registrarConversa(response.conversation_id);
+          this.responder({
+            id: response.message_id,
+            role: 'assistant',
+            content: response.answer,
+            sources: response.sources,
+            interaction_id: response.interaction_id,
+            pdf_url: response.pdf_url,
+            legal_doc_type: response.legal_doc_type ?? null,
+            kind: response.kind,
+            createdAt: new Date(),
+          });
+          this.tratarOfertaDeWord(response);
+        },
+        error: (err: unknown) => {
+          const recusa = recusaDoRag(err);
+          if (recusa) {
+            // Recusa definitiva do RAG: reenviar não muda o resultado
+            this.responder({ role: 'assistant', content: recusa, createdAt: new Date() });
+            return;
+          }
+          this.falhaNoEnvio(envio, err, 'Desculpe, tive um problema técnico ao acessar a base jurídica.');
+        },
+      });
+  }
+
+  /** Aviso de falha na conversa, com "Tentar novamente" que reutiliza a chave do envio. */
+  private falhaNoEnvio(envio: PendingSend, err: unknown, padrao: string) {
+    const motivo = err instanceof HttpErrorResponse ? (err.error as { error?: { message?: string } } | null)?.error?.message : undefined;
+    this.responder({
+      role: 'assistant',
+      content: motivo ? `${padrao} ${motivo}` : `${padrao} Você pode tentar novamente.`,
+      pendingSend: envio,
+      createdAt: new Date(),
     });
   }
 

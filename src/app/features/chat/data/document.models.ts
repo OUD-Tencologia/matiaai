@@ -1,3 +1,5 @@
+import type { RagCost, RagOperationRef } from './chat.models';
+
 // 1. Resposta do upload de documento
 export interface UploadDocumentResponse {
   document_id: string;       // ID interno do banco
@@ -19,44 +21,30 @@ export interface UploadDocumentResponse {
   };
 }
 
-// 2. Fonte de um trecho do documento
+// 2. Fonte de um trecho do documento (document_id = ID LOCAL do documento)
 export interface DocumentSource {
-  document_id: string;
-  chunk_id?: string;
-  filename: string;
-  page_start?: number;
-  page_end?: number;
+  document_id: string | null;
+  filename: string | null;
+  page_start?: number | null;
+  page_end?: number | null;
   trecho: string;
-  score: number;
+  score: number | null;
 }
 
-// 3. Resposta do ask sobre documento
+// 3. Resposta do ask sobre documento (spec 003, contracts A.3)
 export interface AskDocumentResponse {
   answer: string;
   conversation_id: string;
+  message_id?: string;
+  interaction_id: string | null;
   sources: DocumentSource[];
-  confidence: number;
-  validation_status: string;
-  risk_level: string;
-  usage: {
-    llm: {
-      total_tokens: number;
-      input_tokens: number;
-      output_tokens: number;
-    };
-    embedding: {
-      total_tokens: number;
-    };
-  };
-  cost: {
-    total: {
-      brl: number;
-      usd: number;
-    };
-    exchange_rate: {
-      usd_brl: number;
-    };
-  };
+  confidence: number | null;
+  validation_status: string | null;
+  risk_level: string | null;
+  pdf_url?: string | null;
+  operation: RagOperationRef;
+  usage: Record<string, unknown> | null;
+  cost: RagCost | null;
 }
 
 // 4. DTO enviado para o ask de documento

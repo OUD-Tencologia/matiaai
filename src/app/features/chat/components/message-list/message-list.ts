@@ -28,6 +28,8 @@ export class MessageList {
   /** Mensagem com geração de Word em andamento */
   readonly generatingId = input<string | null>(null);
   readonly generateWord = output<ChatMessage>();
+  /** "Tentar novamente" num aviso de falha (spec 003) */
+  readonly retry = output<ChatMessage>();
 
   /** Mensagem destacada (link "Abrir conversa" de Meus Documentos). */
   readonly highlightedId = signal<string | null>(null);

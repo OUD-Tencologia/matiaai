@@ -12,15 +12,34 @@ export interface ChatSource {
   score?: number | null;
 }
 
+/** Operação idempotente que gerou a resposta (spec 003). replayed = devolvida do registro, sem nova consulta. */
+export interface RagOperationRef {
+  id: string;
+  status: 'completed';
+  replayed: boolean;
+}
+
+/** Custo da consulta. `null` = pendente/indisponível (diferente de zero). */
+export interface RagCost {
+  total: { usd: number | null; brl: number | null; pricing_status: string | null };
+  exchange_rate: { usd_brl: number | null; exchange_status: string | null } | null;
+}
+
 // 2. A resposta completa do Backend (DTO)
 export interface ChatResponse {
   answer: string;
   sources: ChatSource[];
-  interaction_id: string;
+  /** id da interação no RAG; null quando não houve consulta ao RAG */
+  interaction_id: string | null;
+  /** 'docx_offer' = resposta curta a um pedido só de Word */
+  kind?: 'docx_offer';
   conversation_id: string; //Para manter o histórico no Angular
-  confidence?: number;
-  risk_level?: string;
-  usage?: any;
+  confidence?: number | null;
+  risk_level?: string | null;
+  validation_status?: string | null;
+  usage?: Record<string, unknown> | null;
+  cost?: RagCost | null;
+  operation?: RagOperationRef;
   pdf_url?: string | null;
   // Spec 001 (contracts/api.md §6)
   /** id da resposta do assistente salva no banco */
@@ -38,6 +57,20 @@ export interface DocumentOffer {
   download_url?: string;
 }
 
+/**
+ * Um envio do usuário que pode ser repetido (spec 003). A chave é gerada UMA vez por envio:
+ * "Tentar novamente" reenvia o mesmo pedido com a mesma chave, e o backend não duplica nada.
+ */
+export interface PendingSend {
+  question: string;
+  idempotencyKey: string;
+  /** conversa no momento do envio (undefined = conversa nova) */
+  conversationId?: string;
+  documentType?: string | null;
+  /** pergunta sobre os documentos da conversa (/documents/ask) */
+  documental: boolean;
+}
+
 // 3. O que o Angular exibe na tela (Bolhas de Chat)
 export interface ChatMessage {
   id?: string;
@@ -45,13 +78,15 @@ export interface ChatMessage {
   content: string;
   sources?: ChatSource[];
   createdAt?: Date;
-  interaction_id?: string;
+  interaction_id?: string | null;
   pdf_url?: string | null;
   legal_doc_type?: LegalDocType | null;
   /** Documentos Word gerados a partir desta resposta */
   documents?: GeneratedDocument[];
   /** 'docx_offer' = resposta curta a um pedido só de Word (sem botão "Gerar Word") */
   kind?: 'docx_offer';
+  /** Aviso de falha com "Tentar novamente": reenvia este envio com a mesma chave */
+  pendingSend?: PendingSend;
 }
 
 // 4. O que o Angular envia para o Backend

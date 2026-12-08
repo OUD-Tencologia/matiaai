@@ -37,12 +37,25 @@ describe('ChatService.ask', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const service = TestBed.inject(ChatService);
     const http = TestBed.inject(HttpTestingController);
-    service.ask('Elabore um recurso...', undefined, 'equilibrada', 'recurso').subscribe();
+    service.ask({ question: 'Elabore um recurso...', idempotencyKey: 'k'.repeat(32), documentType: 'recurso' }).subscribe();
     expect(http.expectOne((r) => r.url.endsWith('/api/matia/ask')).request.body).toEqual(
       jasmine.objectContaining({ question: 'Elabore um recurso...', document_type: 'recurso' }),
     );
-    service.ask('Qual o prazo?').subscribe();
+    service.ask({ question: 'Qual o prazo?', idempotencyKey: 'j'.repeat(32) }).subscribe();
     expect(http.expectOne((r) => r.url.endsWith('/api/matia/ask')).request.body).not.toEqual(jasmine.objectContaining({ document_type: jasmine.anything() }));
+    http.verify();
+  });
+});
+
+describe('ChatService.ask — idempotência (spec 003)', () => {
+  it('envia a chave no cabeçalho Idempotency-Key e deixa a tela tratar o erro', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const service = TestBed.inject(ChatService);
+    const http = TestBed.inject(HttpTestingController);
+    service.ask({ question: 'Prazo?', idempotencyKey: 'abc'.repeat(11) }).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/api/matia/ask'));
+    expect(req.request.headers.get('Idempotency-Key')).toBe('abc'.repeat(11));
+    expect(req.request.context.get(SKIP_GLOBAL_ERROR)).toBeTrue();
     http.verify();
   });
 });
