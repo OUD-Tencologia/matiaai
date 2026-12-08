@@ -72,6 +72,7 @@ export class ChatComposer {
   readonly voiceCancel = output<void>();
   readonly fileSelected = output<File>();
   readonly removeAttachment = output<DocumentAttachment>();
+  readonly retryAttachment = output<DocumentAttachment>();
 
   /** Seletor de textos prontos: aberto, termo digitado após "/", início da barra e opção ativa. */
   protected readonly pickerOpen = signal(false);

@@ -4,11 +4,15 @@
   } @else {
     <i [class]="icon()" class="attachment-icon" aria-hidden="true"></i>
   }
-  <span class="attachment-name" [title]="doc().filename">{{ doc().filename }}</span>
+  <span class="attachment-name" [title]="doc().erro ?? doc().filename">{{ doc().filename }}</span>
   @if (doc().status === 'erro') {
-    <span class="visually-hidden">(falha no envio)</span>
+    <span class="attachment-error" role="alert">{{ doc().erro ?? 'Falha no envio.' }}</span>
+    @if (doc().podeTentarDeNovo) {
+      <app-button variant="icon" size="sm" icon="pi pi-refresh" [ariaLabel]="'Tentar enviar ' + doc().filename + ' de novo'"
+        (clicked)="retry.emit(doc())" />
+    }
   }
-  @if (doc().status === 'completo') {
+  @if (doc().status === 'completo' || doc().status === 'erro') {
     <app-button variant="icon" size="sm" icon="pi pi-times" [ariaLabel]="'Remover ' + doc().filename"
       (clicked)="remove.emit(doc())" />
   }

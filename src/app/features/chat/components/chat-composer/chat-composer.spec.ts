@@ -48,8 +48,8 @@ describe('ChatComposer', () => {
 
   it('mostra um chip por documento anexado', () => {
     fixture.componentRef.setInput('attachments', [
-      { document_id: '1', rag_document_id: 'r1', filename: 'contrato.pdf', status: 'completo' },
-      { document_id: '', rag_document_id: '', filename: 'parecer.pdf', status: 'enviando' },
+      { localId: 'a1', document_id: '1', filename: 'contrato.pdf', status: 'completo' },
+      { localId: 'a2', document_id: '', filename: 'parecer.pdf', status: 'enviando' },
     ]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('app-attachment-chip').length).toBe(2);

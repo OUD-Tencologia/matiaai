@@ -47,7 +47,7 @@
     [uploading]="uploadEmAndamento()" [voiceStatus]="voice.status()" [voiceInterim]="voice.interim()"
     [voiceLevels]="voice.levels()" [voiceElapsed]="voice.elapsed()" (voiceConfirm)="voice.stop()" (voiceCancel)="voice.cancel()"
     [dragActive]="isDragOver()" (send)="enviarPergunta()" (toggleVoice)="toggleVoz()" (fileSelected)="processarArquivo($event)"
-    (removeAttachment)="removerDocumento($event)" />
+    (removeAttachment)="removerDocumento($event)" (retryAttachment)="enviarAnexo($event)" />
 
   @if (currentConversationId(); as conversa) {
     <app-docx-generate-dialog [(visible)]="janelaWordAberta" [conversationId]="conversa" [suggestion]="sugestaoWord()"

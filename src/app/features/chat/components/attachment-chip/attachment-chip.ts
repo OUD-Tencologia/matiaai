@@ -14,6 +14,8 @@ import { DocumentAttachment } from '../../data/document.models';
 export class AttachmentChip {
   readonly doc = input.required<DocumentAttachment>();
   readonly remove = output<DocumentAttachment>();
+  /** "Tentar novamente": reenvia o mesmo arquivo com a mesma chave (spec 003) */
+  readonly retry = output<DocumentAttachment>();
 
   protected readonly icon = computed(() => {
     const status = this.doc().status;

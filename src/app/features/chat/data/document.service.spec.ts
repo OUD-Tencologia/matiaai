@@ -36,3 +36,21 @@ describe('DocumentService.ask — idempotência (spec 003)', () => {
     http.verify();
   });
 });
+
+describe('DocumentService.upload — idempotência (spec 003)', () => {
+  it('multipart sem Content-Type manual, com a chave no cabeçalho, desembrulhando { data }', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const service = TestBed.inject(DocumentService);
+    const http = TestBed.inject(HttpTestingController);
+    let resposta: unknown;
+    service.upload(new File(['%PDF-1.7'], 'a.pdf', { type: 'application/pdf' }), 'u'.repeat(32), 'c1').subscribe((r) => (resposta = r));
+    const req = http.expectOne((r) => r.url.endsWith('/api/documents/upload?conversation_id=c1'));
+    expect(req.request.body instanceof FormData).toBeTrue();
+    expect(req.request.headers.has('Content-Type')).toBeFalse();
+    expect(req.request.headers.get('Idempotency-Key')).toBe('u'.repeat(32));
+    expect(req.request.context.get(SKIP_GLOBAL_ERROR)).toBeTrue();
+    req.flush({ success: true, data: { document_id: 'd1' } });
+    expect(resposta).toEqual(jasmine.objectContaining({ document_id: 'd1' }));
+    http.verify();
+  });
+});

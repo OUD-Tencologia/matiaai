@@ -1,7 +1,7 @@
 @if (attachments().length > 0) {
   <div class="chat-attachments" aria-label="Documentos anexados">
-    @for (doc of attachments(); track doc.filename) {
-      <app-attachment-chip [doc]="doc" (remove)="removeAttachment.emit($event)" />
+    @for (doc of attachments(); track doc.localId) {
+      <app-attachment-chip [doc]="doc" (remove)="removeAttachment.emit($event)" (retry)="retryAttachment.emit($event)" />
     }
   </div>
 }
@@ -67,6 +67,6 @@
 
 <p class="chat-input-hint">
   Enter envia · Shift+Enter quebra a linha · <kbd>/</kbd> insere um texto pronto ·
-  Suporte a texto e PDF · Máx. 50 MB por arquivo ·
+  PDF, TXT, PNG ou JPEG · até 15 MB por arquivo ·
   <span class="drag-hint"><i class="pi pi-upload" aria-hidden="true"></i> Arraste um arquivo para enviar</span>
 </p>

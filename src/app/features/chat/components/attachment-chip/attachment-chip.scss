@@ -41,3 +41,9 @@
 }
 
 .visually-hidden { @include visually-hidden; }
+
+// Motivo da falha do envio (spec 003)
+.attachment-error {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}

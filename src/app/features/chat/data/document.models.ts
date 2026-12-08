@@ -1,24 +1,15 @@
 import type { RagCost, RagOperationRef } from './chat.models';
 
-// 1. Resposta do upload de documento
+// 1. Resposta do upload de documento (spec 003, contracts A.4: sem o ID do RAG)
 export interface UploadDocumentResponse {
-  document_id: string;       // ID interno do banco
-  rag_document_id: string;   // UUID do RAG
+  document_id: string;       // ID LOCAL do documento
   filename: string;
   status: string;
-  chunks_created: number;
+  chunks_created: number | null;
   conversation_id: string;   // Conversa vinculada (nova ou existente)
-  usage: {
-    embedding: {
-      total_tokens: number;
-    };
-  };
-  cost: {
-    total: {
-      brl: number;
-      usd: number;
-    };
-  };
+  operation: RagOperationRef;
+  usage: Record<string, unknown> | null;
+  cost: RagCost | null;
 }
 
 // 2. Fonte de um trecho do documento (document_id = ID LOCAL do documento)
@@ -56,8 +47,18 @@ export interface AskDocumentDTO {
 
 // 5. Documento exibido na tela (anexo na conversa)
 export interface DocumentAttachment {
+  /** identificador local do anexo na tela (o mesmo arquivo pode ser enviado duas vezes) */
+  localId: string;
+  /** ID LOCAL do documento no backend (vazio até concluir) */
   document_id: string;
-  rag_document_id: string;
   filename: string;
   status: 'enviando' | 'processando' | 'completo' | 'erro';
+  /** chave do upload: reutilizada no "Tentar novamente" (spec 003) */
+  idempotencyKey?: string;
+  /** arquivo guardado para o "Tentar novamente" */
+  file?: File;
+  /** motivo da falha */
+  erro?: string;
+  /** a falha permite tentar de novo com a mesma chave */
+  podeTentarDeNovo?: boolean;
 }

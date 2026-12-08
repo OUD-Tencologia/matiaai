@@ -19,22 +19,23 @@ export class DocumentService {
   private http = inject(HttpClient);
 
   /**
-   * Faz upload de um documento para o RAG
-   * O arquivo é enviado como multipart/form-data
-   * @param file Arquivo selecionado pelo usuário
-   * @param conversationId Opcional: vincula a uma conversa existente
+   * Envia um documento para análise (multipart; o navegador define o Content-Type com o boundary).
+   * `idempotencyKey` identifica este upload: "Tentar novamente" usa a mesma chave e o backend não
+   * duplica o documento (spec 003). A tela trata os erros.
    */
-  upload(file: File, conversationId?: string): Observable<UploadDocumentResponse> {
+  upload(file: File, idempotencyKey: string, conversationId?: string): Observable<UploadDocumentResponse> {
     const formData = new FormData();
     formData.append('file', file, file.name);
 
-    // conversation_id vai na querystring
     let url = `${this.BASE_URL}/documents/upload`;
-    if (conversationId) {
-      url += `?conversation_id=${conversationId}`;
-    }
+    if (conversationId) url += `?conversation_id=${encodeURIComponent(conversationId)}`;
 
-    return this.http.post<UploadDocumentResponse>(url, formData);
+    return this.http
+      .post<{ data: UploadDocumentResponse }>(url, formData, {
+        headers: { [IDEMPOTENCY_HEADER]: idempotencyKey },
+        context: new HttpContext().set(SKIP_GLOBAL_ERROR, true),
+      })
+      .pipe(map((r) => r.data));
   }
 
   /**

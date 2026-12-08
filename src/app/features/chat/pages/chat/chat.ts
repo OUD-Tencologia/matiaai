@@ -12,6 +12,7 @@ import { AuthService } from '@core/auth/auth.service';
 import { ChatMessage, ChatResponse, ConsultaItem, PendingSend } from '../../data/chat.models';
 import { newIdempotencyKey } from '@core/http/idempotency-key';
 import { classificarFalha } from '../../data/rag-failure';
+import { motivoRecusaArquivo } from '../../data/upload-rules';
 import { avisoDaOperacao } from '../../data/restore-failures';
 import { DocumentAttachment } from '../../data/document.models';
 import { Button } from '@shared/ui/button/button';
@@ -79,8 +80,6 @@ function codigoDoErro(err: unknown): string | undefined {
   return (err as { error?: { error?: { code?: string } } })?.error?.error?.code;
 }
 
-const TIPOS_PERMITIDOS = ['application/pdf', 'text/plain', 'image/png', 'image/jpeg'];
-const TAMANHO_MAXIMO = 50 * 1024 * 1024; // 50 MB
 
 /**
  * Chat — orquestrador (spec 002, T075): guarda o estado da conversa e fala com os serviços.
@@ -414,56 +413,55 @@ export class Chat implements OnInit {
   }
 
   // ── DOCUMENTOS ─────────────────────────────────────
+  /** Novo anexo: confere tamanho e tipo antes de enviar e gera a chave DESTE upload (spec 003). */
   processarArquivo(file: File) {
-    if (!TIPOS_PERMITIDOS.includes(file.type)) {
-      this.notify.error('Apenas arquivos PDF, TXT, PNG e JPG são suportados.', 'Formato inválido');
+    const recusa = motivoRecusaArquivo(file);
+    if (recusa) {
+      this.notify.error(recusa, 'Arquivo não enviado');
       return;
     }
-    if (file.size > TAMANHO_MAXIMO) {
-      this.notify.error('O arquivo deve ter no máximo 50MB.', 'Arquivo muito grande');
-      return;
-    }
+    const anexo: DocumentAttachment = {
+      localId: newIdempotencyKey(),
+      document_id: '',
+      filename: file.name,
+      status: 'enviando',
+      idempotencyKey: newIdempotencyKey(),
+      file,
+    };
+    this.documentosAnexados.update((docs) => [...docs, anexo]);
+    this.enviarAnexo(anexo);
+  }
 
-    this.documentosAnexados.update((docs) => [
-      ...docs,
-      { document_id: '', rag_document_id: '', filename: file.name, status: 'enviando' },
-    ]);
+  /** Envia (ou reenvia, com a MESMA chave) um anexo. Sem repetição automática. */
+  enviarAnexo(anexo: DocumentAttachment) {
+    if (!anexo.file || !anexo.idempotencyKey || this.uploadEmAndamento()) return;
+    const atualizar = (mudanca: Partial<DocumentAttachment>) =>
+      this.documentosAnexados.update((docs) => docs.map((d) => (d.localId === anexo.localId ? { ...d, ...mudanca } : d)));
+
+    atualizar({ status: 'enviando', erro: undefined, podeTentarDeNovo: false });
     this.uploadEmAndamento.set(true);
 
-    this.documentService.upload(file, this.currentConversationId() || undefined).subscribe({
-      next: (res) => {
-        const data = (res as any).data || res;
-        this.documentosAnexados.update((docs) =>
-          docs.map((d) =>
-            d.filename === file.name && d.status === 'enviando'
-              ? {
-                  document_id: data.document_id,
-                  rag_document_id: data.rag_document_id,
-                  filename: data.filename,
-                  status: 'completo' as const,
-                }
-              : d,
-          ),
-        );
-        if (!this.currentConversationId()) this.currentConversationId.set(data.conversation_id);
+    this.documentService.upload(anexo.file, anexo.idempotencyKey, this.currentConversationId() || undefined).subscribe({
+      next: (data) => {
+        atualizar({ document_id: data.document_id, filename: data.filename || anexo.filename, status: 'completo', file: undefined });
+        if (!this.currentConversationId()) this.registrarConversa(data.conversation_id);
         this.uploadEmAndamento.set(false);
         this.chatIniciado.set(true);
-        this.notify.success(`"${file.name}" foi indexado com sucesso!`, 'Documento enviado');
+        this.notify.success(`"${anexo.filename}" foi indexado com sucesso!`, 'Documento enviado');
       },
       error: (err: unknown) => {
-        this.documentosAnexados.update((docs) =>
-          docs.map((d) =>
-            d.filename === file.name && d.status === 'enviando' ? { ...d, status: 'erro' as const } : d,
-          ),
-        );
+        const falha = classificarFalha(err);
+        const erro = falha.state === 'verificar'
+          ? 'Não foi possível confirmar o envio. Tente de novo: o mesmo arquivo é conferido, sem duplicar.'
+          : falha.message;
+        atualizar({ status: 'erro', erro, podeTentarDeNovo: falha.state !== 'falhou' });
         this.uploadEmAndamento.set(false);
-        this.notify.httpError(err, `Não foi possível enviar "${file.name}". Tente novamente.`, 'Erro no upload');
       },
     });
   }
 
   removerDocumento(doc: DocumentAttachment) {
-    this.documentosAnexados.update((docs) => docs.filter((d) => d.document_id !== doc.document_id));
+    this.documentosAnexados.update((docs) => docs.filter((d) => d.localId !== doc.localId));
   }
 
   // ── RESPOSTAS PADRÃO ───────────────────────────────

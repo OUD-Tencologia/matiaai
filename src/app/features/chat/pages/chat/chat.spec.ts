@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Subject, of, throwError } from 'rxjs';
 import { ChatService } from '../../data/chat.service';
+import { DocumentService } from '../../data/document.service';
 import { ChatResponse, PendingSend } from '../../data/chat.models';
 import { Chat } from './chat';
 
@@ -12,6 +13,7 @@ import { Chat } from './chat';
 describe('Chat — chave de idempotência por envio', () => {
   let chat: Chat;
   let ask: jasmine.Spy;
+  let upload: jasmine.Spy;
 
   const resposta = (answer: string): ChatResponse => ({
     answer,
@@ -26,9 +28,10 @@ describe('Chat — chave de idempotência por envio', () => {
 
   beforeEach(() => {
     ask = jasmine.createSpy('ask');
+    upload = jasmine.createSpy('upload');
     TestBed.configureTestingModule({
       imports: [Chat],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService, ConfirmationService, { provide: ChatService, useValue: { ask } }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService, ConfirmationService, { provide: ChatService, useValue: { ask } }, { provide: DocumentService, useValue: { upload, ask: jasmine.createSpy('askDoc') } }],
     });
     chat = TestBed.createComponent(Chat).componentInstance;
   });
@@ -100,5 +103,41 @@ describe('Chat — chave de idempotência por envio', () => {
     ask.and.returnValue(of(resposta('ok')));
     chat.reenviar(chat.mensagens().at(-1)!);
     expect((ask.calls.argsFor(1)[0] as { conversationId?: string }).conversationId).toBeUndefined();
+  });
+
+  describe('anexos (US4)', () => {
+    const arquivo = (size = 10, type = 'application/pdf', name = 'peca.pdf') => {
+      const f = new File(['%PDF-1.7'], name, { type });
+      Object.defineProperty(f, 'size', { value: size });
+      return f;
+    };
+
+    it('acima de 15.000.000 bytes ou tipo não suportado: não envia', () => {
+      chat.processarArquivo(arquivo(15_000_001));
+      chat.processarArquivo(arquivo(10, 'application/zip', 'a.zip'));
+      expect(upload).not.toHaveBeenCalled();
+      expect(chat.documentosAnexados().length).toBe(0);
+    });
+
+    it('falha temporária: "tentar de novo" reenvia o MESMO arquivo com a MESMA chave', () => {
+      upload.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503, error: { error: { code: 'RAG_UNAVAILABLE', message: 'Indisponível.' } } })));
+      chat.processarArquivo(arquivo());
+      const anexo = chat.documentosAnexados()[0]!;
+      expect(anexo.status).toBe('erro');
+      expect(anexo.podeTentarDeNovo).toBeTrue();
+
+      upload.and.returnValue(of({ document_id: 'd1', filename: 'peca.pdf', conversation_id: 'conv-doc', status: 'completo', chunks_created: 1, operation: { id: 'op', status: 'completed', replayed: false }, usage: null, cost: null }));
+      chat.enviarAnexo(anexo);
+      expect(upload.calls.argsFor(1)[0]).toBe(upload.calls.argsFor(0)[0]);
+      expect(upload.calls.argsFor(1)[1]).toBe(upload.calls.argsFor(0)[1]);
+      expect(chat.documentosAnexados()[0]!.status).toBe('completo');
+      expect(chat.currentConversationId()).toBe('conv-doc');
+    });
+
+    it('recusa definitiva (415) não oferece reenvio', () => {
+      upload.and.returnValue(throwError(() => new HttpErrorResponse({ status: 415, error: { error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Tipo diferente do conteúdo.' } } })));
+      chat.processarArquivo(arquivo());
+      expect(chat.documentosAnexados()[0]).toEqual(jasmine.objectContaining({ status: 'erro', erro: 'Tipo diferente do conteúdo.', podeTentarDeNovo: false }));
+    });
   });
 });
