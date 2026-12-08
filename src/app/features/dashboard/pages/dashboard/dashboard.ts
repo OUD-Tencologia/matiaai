@@ -1,205 +1,272 @@
-import { Component, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Chart, registerables } from 'chart.js';
-import { Button } from '@shared/ui/button/button';
-import { PageHeader } from '@shared/ui/page-header/page-header';
-import { Card } from '@shared/ui/card/card';
-import { Badge, BadgeSeverity } from '@shared/ui/badge/badge';
-import { DataTable, DataTableColumn } from '@shared/ui/data-table/data-table';
-import { CellDirective } from '@shared/ui/data-table/cell.directive';
+import { SelectModule } from 'primeng/select';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from '@core/auth/auth.service';
 import { matiaTokens as t } from '@core/theme/matia-tokens';
 import { withAlpha } from '@core/theme/color';
+import { Badge, BadgeSeverity } from '@shared/ui/badge/badge';
+import { Button } from '@shared/ui/button/button';
+import { Card } from '@shared/ui/card/card';
+import { CellDirective } from '@shared/ui/data-table/cell.directive';
+import { DataTable, DataTableColumn } from '@shared/ui/data-table/data-table';
+import { EmptyState } from '@shared/ui/empty-state/empty-state';
+import { PageHeader } from '@shared/ui/page-header/page-header';
+import { Skeleton } from '@shared/ui/skeleton/skeleton';
+import { DashboardService } from '../../data/dashboard.service';
+import {
+  DashboardBucket,
+  DashboardCompanyOption,
+  DashboardData,
+  DashboardPeriod,
+  DashboardRecentItem,
+} from '../../data/dashboard.models';
 
 Chart.register(...registerables);
 
-interface SummaryCard {
+type Tone = 'blue' | 'gold' | 'green' | 'purple';
+type TrendClass = 'trend-up' | 'trend-down' | 'trend-neutral';
+
+export interface SummaryCard {
   icon: string;
-  tone: 'blue' | 'gold' | 'green' | 'purple';
+  tone: Tone;
   label: string;
   value: string;
-  suffix: string;
+  detail: string | null;
   trend: string;
-  trendClass: string;
+  trendClass: TrendClass;
 }
 
-interface AreaLegend {
-  label: string;
-  cor: string;
-  pct: number;
-}
-
-interface Historico {
-  id: number;
+interface RecentRow {
+  id: string;
   usuario: string;
-  area: string;
+  tipo: string;
   severity: BadgeSeverity;
   tokens: string;
+  custo: string;
+  pendente: boolean;
   data: string;
 }
 
+const NUM = new Intl.NumberFormat('pt-BR');
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const PCT = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+
+const TIPOS: Record<string, { label: string; severity: BadgeSeverity }> = {
+  ask: { label: 'Pergunta', severity: 'info' },
+  document_ask: { label: 'Pergunta ao documento', severity: 'accent' },
+  upload: { label: 'Envio de documento', severity: 'success' },
+};
+
+const ROTULO_PERIODO: Record<DashboardPeriod, string> = {
+  '7d': 'Últimos 7 dias',
+  '30d': 'Últimos 30 dias',
+  '90d': 'Últimos 90 dias (por semana)',
+  '1y': 'Último ano (por mês)',
+};
+
 @Component({
   selector: 'app-dashboard',
-  imports: [Button, PageHeader, Card, Badge, DataTable, CellDirective],
+  imports: [Button, PageHeader, Card, Badge, DataTable, CellDirective, EmptyState, Skeleton, SelectModule, FormsModule],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
-export class Dashboard implements OnInit, AfterViewInit, OnDestroy {
-  private readonly charts: Chart[] = [];
+export class Dashboard implements OnInit, OnDestroy {
+  private readonly service = inject(DashboardService);
+  private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  private chart: Chart | null = null;
 
-  readonly colunasHistorico: DataTableColumn[] = [
-    { field: 'usuario', header: 'Usuário' },
-    { field: 'area', header: 'Área' },
-    { field: 'tokens', header: 'Tokens', align: 'right' },
-    { field: 'data', header: 'Data' },
-  ];
-
-
-  periodoAtivo = '30d';
-
-  periodos = [
+  readonly periodos: { label: string; value: DashboardPeriod }[] = [
     { label: '7d', value: '7d' },
     { label: '30d', value: '30d' },
     { label: '90d', value: '90d' },
-    { label: '1a', value: '1a' },
+    { label: '1a', value: '1y' },
   ];
 
-  summaryCards: SummaryCard[] = [
-    { icon: 'pi pi-file', tone: 'blue', label: 'Total de Consultas', value: '1.847', suffix: '', trend: '↑ 12% vs mês anterior', trendClass: 'trend-up' },
-    { icon: 'pi pi-bolt', tone: 'gold', label: 'Tokens Consumidos', value: '4.2', suffix: 'M', trend: '↑ 8% vs mês anterior', trendClass: 'trend-up' },
-    { icon: 'pi pi-wallet', tone: 'green', label: 'Custo Financeiro', value: 'R$ 318', suffix: ',40', trend: '↑ 5% vs mês anterior', trendClass: 'trend-down' },
-    { icon: 'pi pi-users', tone: 'purple', label: 'Usuários Ativos', value: '43', suffix: '', trend: '→ Estável', trendClass: 'trend-neutral' },
+  readonly colunasHistorico: DataTableColumn[] = [
+    { field: 'usuario', header: 'Usuário' },
+    { field: 'tipo', header: 'Tipo' },
+    { field: 'tokens', header: 'Tokens', align: 'right' },
+    { field: 'custo', header: 'Custo', align: 'right' },
+    { field: 'data', header: 'Data' },
   ];
 
-  areaLegend: AreaLegend[] = [
-    { label: 'Tributário',    cor: t.color.gold[700], pct: 34 },
-    { label: 'Trabalhista',   cor: t.color.success[500], pct: 26 },
-    { label: 'Civil',         cor: t.color.accent[500], pct: 20 },
-    { label: 'Administrativo',cor: t.color.info[500], pct: 14 },
-    { label: 'Penal',         cor: t.color.danger[400], pct: 6  },
-  ];
+  readonly periodo = signal<DashboardPeriod>('30d');
+  readonly empresaId = signal<string | null>(null);
+  readonly empresas = signal<DashboardCompanyOption[]>([]);
+  readonly carregando = signal(true);
+  readonly erro = signal(false);
+  readonly dados = signal<DashboardData | null>(null);
 
-  historico: Historico[] = [
-    { id: 1, usuario: 'Francisco N.', area: 'Tributário',    severity: 'warn', tokens: '2.340', data: 'Hoje, 14h22'    },
-    { id: 2, usuario: 'Ana Paula R.', area: 'Trabalhista',   severity: 'success', tokens: '1.890', data: 'Hoje, 11h05'    },
-    { id: 3, usuario: 'Carlos M.',    area: 'Civil',         severity: 'accent', tokens: '3.120', data: 'Ontem, 16h48'   },
-    { id: 4, usuario: 'Beatriz S.',   area: 'Administrativo',severity: 'info', tokens: '980',   data: 'Ontem, 09h30'   },
-    { id: 5, usuario: 'Roberto L.',   area: 'Penal',         severity: 'danger', tokens: '4.210', data: '22/06, 15h12'   },
-  ];
+  readonly superAdmin = computed(() => this.auth.currentUser()?.role === 'SUPER-ADMIN');
+  readonly semEmpresa = computed(() => this.dados()?.scope.reason === 'NO_COMPANY');
+  readonly vazio = computed(() => {
+    const d = this.dados();
+    return !!d && !this.semEmpresa() && d.summary.queries === 0 && d.previous.queries === 0;
+  });
+  readonly subtituloSerie = computed(() => ROTULO_PERIODO[this.periodo()]);
 
-  ngOnInit() {
+  readonly cards = computed<SummaryCard[]>(() => {
+    const d = this.dados();
+    if (!d) return [];
+    const { summary: s, previous: p } = d;
+    return [
+      { icon: 'pi pi-file', tone: 'blue', label: 'Consultas', value: NUM.format(s.queries), detail: null, ...tendencia(s.queries, p.queries) },
+      { icon: 'pi pi-bolt', tone: 'gold', label: 'Tokens', value: NUM.format(s.tokens), detail: null, ...tendencia(s.tokens, p.tokens) },
+      {
+        icon: 'pi pi-wallet',
+        tone: 'green',
+        label: 'Custo conhecido',
+        value: BRL.format(s.cost_brl),
+        detail: s.pending_cost_queries > 0 ? `+ ${NUM.format(s.pending_cost_queries)} com custo pendente` : null,
+        ...tendencia(s.cost_brl, p.cost_brl),
+      },
+      { icon: 'pi pi-users', tone: 'purple', label: 'Usuários ativos', value: NUM.format(s.active_users), detail: null, ...tendencia(s.active_users, p.active_users) },
+    ];
+  });
+
+  readonly historico = computed<RecentRow[]>(() => (this.dados()?.recent ?? []).map(linhaRecente));
+
+  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('serieCanvas');
+
+  constructor() {
+    // Redesenha o gráfico quando chegam dados novos e o canvas está na tela
+    effect(() => {
+      const el = this.canvas()?.nativeElement;
+      const d = this.dados();
+      if (el && d) this.desenhar(el, d);
+    });
+  }
+
+  ngOnInit(): void {
     Chart.defaults.color = t.color.text.muted;
-    Chart.defaults.font = { family: 'Barlow', size: 11 } as any;
-  }
-
-  ngAfterViewInit() {
-    this.initConsultasChart();
-    this.initAreaChart();
-    this.initTokensChart();
-  }
-
-  ngOnDestroy() {
-    this.charts.forEach((c) => c.destroy());
-  }
-
-  private initConsultasChart() {
-    const labels: string[] = [];
-    for (let i = 29; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      labels.push(d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
+    if (this.superAdmin()) {
+      this.service
+        .companies()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (lista) => this.empresas.set(lista), error: () => this.empresas.set([]) });
     }
-    const data = labels.map(() => Math.floor(Math.random() * 80) + 20);
-
-    this.charts.push(new Chart('consultasChart', {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [{
-          label: 'Consultas',
-          data,
-          borderColor: t.color.gold[700],
-          backgroundColor: withAlpha(t.color.gold[700], 0.08),
-          borderWidth: 2,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          pointHoverBackgroundColor: t.color.gold[700],
-          tension: 0.4,
-          fill: true
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { grid: { color: withAlpha(t.color.gold[700], 0.08) }, ticks: { maxTicksLimit: 8 } },
-          y: { grid: { color: withAlpha(t.color.gold[700], 0.08) }, beginAtZero: true }
-        }
-      }
-    }));
+    this.carregar();
   }
 
-  private initAreaChart() {
-    this.charts.push(new Chart('areaChart', {
-      type: 'doughnut',
-      data: {
-        labels: this.areaLegend.map(a => a.label),
-        datasets: [{
-          data: this.areaLegend.map(a => a.pct),
-          backgroundColor: this.areaLegend.map((a) => withAlpha(a.cor, 0.85)),
-          borderColor: t.color.bg.surface,
-          borderWidth: 2,
-          hoverOffset: 6
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '72%',
-        plugins: {
-          legend: { display: false },
-          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` } }
-        }
-      }
-    }));
+  ngOnDestroy(): void {
+    this.chart?.destroy();
   }
 
-  private initTokensChart() {
-    const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'];
-    this.charts.push(new Chart('tokensChart', {
+  selecionarPeriodo(p: DashboardPeriod): void {
+    if (p === this.periodo()) return;
+    this.periodo.set(p);
+    this.carregar();
+  }
+
+  selecionarEmpresa(id: string | null): void {
+    this.empresaId.set(id ?? null);
+    this.carregar();
+  }
+
+  carregar(): void {
+    this.carregando.set(true);
+    this.erro.set(false);
+    this.service
+      .get(this.periodo(), this.superAdmin() ? this.empresaId() : null)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (d) => {
+          this.dados.set(d);
+          this.carregando.set(false);
+        },
+        error: () => {
+          this.dados.set(null);
+          this.erro.set(true);
+          this.carregando.set(false);
+        },
+      });
+  }
+
+  private desenhar(el: HTMLCanvasElement, d: DashboardData): void {
+    this.chart?.destroy();
+    const ouro = t.color.gold[700];
+    const verde = t.color.success[500];
+    const grade = withAlpha(ouro, 0.08);
+    this.chart = new Chart(el, {
       type: 'bar',
       data: {
-        labels: meses,
+        labels: d.series.map((s) => rotuloIntervalo(s.start, d.period.bucket)),
         datasets: [
           {
-            label: 'Tokens (K)',
-            data: [320, 410, 380, 490, 560, 420],
-            backgroundColor: withAlpha(t.color.gold[700], 0.6),
-            borderColor: withAlpha(t.color.gold[700], 0.9),
+            type: 'bar',
+            label: 'Consultas',
+            data: d.series.map((s) => s.queries),
+            backgroundColor: withAlpha(ouro, 0.6),
+            borderColor: withAlpha(ouro, 0.9),
             borderWidth: 1,
             borderRadius: 4,
-            yAxisID: 'y'
+            yAxisID: 'y',
           },
           {
+            type: 'line',
             label: 'Custo (R$)',
-            data: [48, 62, 57, 74, 84, 63],
-            backgroundColor: withAlpha(t.color.success[500], 0.4),
-            borderColor: withAlpha(t.color.success[500], 0.8),
-            borderWidth: 1,
-            borderRadius: 4,
-            yAxisID: 'y1'
-          }
-        ]
+            data: d.series.map((s) => s.cost_brl),
+            borderColor: verde,
+            backgroundColor: withAlpha(verde, 0.15),
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.3,
+            yAxisID: 'y1',
+          },
+        ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: false,
         plugins: { legend: { display: true, labels: { boxWidth: 10, padding: 16 } } },
         scales: {
-          x:  { grid: { color: withAlpha(t.color.gold[700], 0.08) } },
-          y:  { grid: { color: withAlpha(t.color.gold[700], 0.08) }, beginAtZero: true, position: 'left' },
-          y1: { grid: { display: false }, beginAtZero: true, position: 'right' }
-        }
-      }
-    }));
+          x: { grid: { color: grade }, ticks: { maxTicksLimit: 10 } },
+          y: { grid: { color: grade }, beginAtZero: true, position: 'left', ticks: { precision: 0 } },
+          y1: { grid: { display: false }, beginAtZero: true, position: 'right' },
+        },
+      },
+    });
   }
+}
+
+/** Variação contra o período anterior. Mais consultas/tokens/custo não é "bom" nem "ruim": só a direção. */
+export function tendencia(atual: number, anterior: number): { trend: string; trendClass: TrendClass } {
+  if (anterior === 0) {
+    return atual === 0
+      ? { trend: '→ Sem uso nos dois períodos', trendClass: 'trend-neutral' }
+      : { trend: '↑ Sem uso no período anterior', trendClass: 'trend-up' };
+  }
+  const variacao = ((atual - anterior) / anterior) * 100;
+  if (Math.abs(variacao) < 0.5) return { trend: '→ Estável vs período anterior', trendClass: 'trend-neutral' };
+  const seta = variacao > 0 ? '↑' : '↓';
+  return {
+    trend: `${seta} ${PCT.format(Math.abs(variacao))}% vs período anterior`,
+    trendClass: variacao > 0 ? 'trend-up' : 'trend-down',
+  };
+}
+
+function linhaRecente(r: DashboardRecentItem): RecentRow {
+  const tipo = TIPOS[r.kind] ?? { label: r.kind, severity: 'neutral' as BadgeSeverity };
+  return {
+    id: r.operation_id,
+    usuario: r.user.nome ?? 'Usuário removido',
+    tipo: tipo.label,
+    severity: tipo.severity,
+    tokens: NUM.format(r.tokens),
+    custo: r.cost_brl === null ? 'Pendente' : BRL.format(r.cost_brl),
+    pendente: r.cost_brl === null,
+    data: new Date(r.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+  };
+}
+
+function rotuloIntervalo(inicio: string, bucket: DashboardBucket): string {
+  const d = new Date(inicio);
+  if (bucket === 'month') return d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+  const dia = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return bucket === 'week' ? `sem. ${dia}` : dia;
 }

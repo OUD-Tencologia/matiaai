@@ -1,72 +1,82 @@
 <div class="dashboard-page">
 
-  <app-page-header title="Dashboard" subtitle="Visão geral do sistema MATIA — métricas e auditoria">
-    <div page-actions class="period-selector" role="group" aria-label="Período">
-      @for (p of periodos; track p.value) {
-        <app-button variant="text" size="sm" [pressed]="periodoAtivo === p.value" (clicked)="periodoAtivo = p.value">{{ p.label }}</app-button>
+  <app-page-header title="Dashboard" subtitle="Uso do MATIA: consultas, tokens e custo">
+    <div page-actions class="header-actions">
+      @if (superAdmin()) {
+        <p-select inputId="dash-empresa" class="company-filter" [options]="empresas()" optionLabel="name" optionValue="id"
+          [ngModel]="empresaId()" (ngModelChange)="selecionarEmpresa($event)" [showClear]="true"
+          placeholder="Todas as empresas" ariaLabel="Filtrar por empresa" appendTo="body" />
       }
+      <div class="period-selector" role="group" aria-label="Período">
+        @for (p of periodos; track p.value) {
+          <app-button variant="text" size="sm" [pressed]="periodo() === p.value" (clicked)="selecionarPeriodo(p.value)">{{ p.label }}</app-button>
+        }
+      </div>
     </div>
   </app-page-header>
 
-  <!-- CARDS DE RESUMO -->
-  <div class="summary-grid">
-    @for (card of summaryCards; track card.label) {
+  @if (carregando() && !dados()) {
+    <div class="summary-grid" aria-busy="true">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <app-card><app-skeleton [lines]="3" /></app-card>
+      }
+    </div>
+  } @else if (erro()) {
+    <app-card>
+      <app-empty-state icon="pi pi-exclamation-triangle" title="Não foi possível carregar o painel"
+        message="Verifique a conexão e tente de novo.">
+        <app-button empty-action variant="secondary" size="sm" icon="pi pi-refresh" (clicked)="carregar()">Tentar de novo</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else if (semEmpresa()) {
+    <app-card>
+      <app-empty-state icon="pi pi-building" title="Seu usuário não está vinculado a uma empresa"
+        message="O painel mostra o uso da empresa. Peça ao administrador do MATIA para vincular seu usuário." />
+    </app-card>
+  } @else if (dados()) {
+    <div class="summary-grid" [attr.aria-busy]="carregando()">
+      @for (card of cards(); track card.label) {
+        <app-card>
+          <span class="card-icon" [class]="'card-icon--' + card.tone"><i [class]="card.icon" aria-hidden="true"></i></span>
+          <div class="card-label">{{ card.label }}</div>
+          <div class="card-value">{{ card.value }}</div>
+          @if (card.detail) {
+            <div class="card-detail">{{ card.detail }}</div>
+          }
+          <div class="card-trend" [class]="card.trendClass">{{ card.trend }}</div>
+        </app-card>
+      }
+    </div>
+
+    @if (vazio()) {
       <app-card>
-        <span class="card-icon" [class]="'card-icon--' + card.tone"><i [class]="card.icon" aria-hidden="true"></i></span>
-        <div class="card-label">{{ card.label }}</div>
-        <div class="card-value">{{ card.value }}<span>{{ card.suffix }}</span></div>
-        <div class="card-trend" [class]="card.trendClass">{{ card.trend }}</div>
+        <app-empty-state icon="pi pi-chart-bar" title="Nenhuma consulta no período"
+          message="Os números aparecem aqui assim que houver consultas concluídas." />
       </app-card>
+    } @else {
+      <div class="main-grid">
+        <app-card title="Consultas e custo" [subtitle]="subtituloSerie()">
+          <div class="chart-wrap">
+            <canvas #serieCanvas role="img" [attr.aria-label]="'Consultas e custo — ' + subtituloSerie()"></canvas>
+          </div>
+        </app-card>
+
+        <app-card class="history-card" title="Histórico recente" subtitle="As 10 consultas mais recentes do período" padding="none">
+          <app-data-table [rows]="historico()" [columns]="colunasHistorico" caption="Histórico recente" trackBy="id"
+            emptyIcon="pi pi-history" emptyTitle="Nenhuma consulta no período">
+            <ng-template appCell="tipo" let-item>
+              <app-badge size="sm" [severity]="item.severity">{{ item.tipo }}</app-badge>
+            </ng-template>
+            <ng-template appCell="custo" let-item>
+              <span [class.td-muted]="item.pendente">{{ item.custo }}</span>
+            </ng-template>
+            <ng-template appCell="data" let-item>
+              <span class="td-muted">{{ item.data }}</span>
+            </ng-template>
+          </app-data-table>
+        </app-card>
+      </div>
     }
-  </div>
-
-  <!-- GRID PRINCIPAL -->
-  <div class="main-grid">
-    <app-card title="Consultas por dia" subtitle="Últimos 30 dias">
-      <div class="chart-wrap">
-        <canvas id="consultasChart" role="img" aria-label="Gráfico de consultas por dia nos últimos 30 dias"></canvas>
-      </div>
-    </app-card>
-
-    <app-card title="Por área jurídica" subtitle="Distribuição de consultas">
-      <div class="chart-wrap donut-wrap">
-        <canvas id="areaChart" role="img" aria-label="Distribuição de consultas por área jurídica"></canvas>
-      </div>
-      <ul class="area-legend">
-        @for (item of areaLegend; track item.label) {
-          <li>
-            <div class="legend-item">
-              <span class="legend-left"><span class="legend-dot" [style.background]="item.cor"></span>{{ item.label }}</span>
-              <span class="legend-pct">{{ item.pct }}%</span>
-            </div>
-            <div class="legend-bar-wrap">
-              <div class="legend-bar" [style.width]="item.pct + '%'" [style.background]="item.cor"></div>
-            </div>
-          </li>
-        }
-      </ul>
-    </app-card>
-  </div>
-
-  <!-- GRID INFERIOR -->
-  <div class="bottom-grid">
-    <app-card title="Tokens e custo" subtitle="Consumo mensal">
-      <div class="chart-wrap">
-        <canvas id="tokensChart" role="img" aria-label="Consumo mensal de tokens e custo"></canvas>
-      </div>
-    </app-card>
-
-    <app-card class="history-card" title="Histórico de interações" subtitle="Últimas consultas realizadas" padding="none">
-      <app-data-table [rows]="historico" [columns]="colunasHistorico" caption="Histórico de interações"
-        emptyIcon="pi pi-history" emptyTitle="Nenhuma interação registrada">
-        <ng-template appCell="area" let-item>
-          <app-badge size="sm" [severity]="item.severity">{{ item.area }}</app-badge>
-        </ng-template>
-        <ng-template appCell="data" let-item>
-          <span class="td-muted">{{ item.data }}</span>
-        </ng-template>
-      </app-data-table>
-    </app-card>
-  </div>
+  }
 
 </div>

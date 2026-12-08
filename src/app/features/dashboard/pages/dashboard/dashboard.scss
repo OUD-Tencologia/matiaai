@@ -1,11 +1,18 @@
 @use 'styles/tokens' as *;
 
 // Dashboard — cabeçalho, cards, tabela e badges vêm de shared/ui.
-// Aqui fica apenas o layout específico da tela e a legenda dos gráficos.
+// Aqui fica apenas o layout específico da tela.
 
 .dashboard-page {
   font-family: mt-font(body);
   color: mt-color(text-default);
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(3);
+  align-items: center;
 }
 
 .period-selector {
@@ -80,84 +87,37 @@
   }
 }
 
+.card-detail {
+  margin-bottom: mt-space(2);
+  font-size: mt-text(xs);
+  color: mt-color(feedback-warn);
+}
+
 .card-trend {
   font-size: mt-text(xs);
   font-weight: mt-weight(medium);
 
-  &.trend-up { color: mt-color(feedback-success); }
-  &.trend-down { color: mt-color(feedback-danger); }
+  // Mais uso não é bom nem ruim: a cor só indica a direção
+  &.trend-up { color: mt-color(feedback-info); }
+  &.trend-down { color: mt-color(text-muted); }
   &.trend-neutral { color: mt-color(text-muted); }
 }
 
 // ── GRÁFICOS ───────────────────────────────────────────
 .main-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: mt-space(4);
   margin-bottom: mt-space(4);
 }
 
-.bottom-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: mt-space(4);
-}
 
 .chart-wrap {
   position: relative;
   width: 100%;
-  height: 220px;
-
-  &.donut-wrap { height: 160px; }
+  height: 260px;
 }
 
-// ── LEGENDA ────────────────────────────────────────────
-.area-legend {
-  display: flex;
-  flex-direction: column;
-  gap: mt-space(2);
-  padding: 0;
-  margin: mt-space(4) 0 0;
-  list-style: none;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: mt-text(xs);
-}
-
-.legend-left {
-  display: flex;
-  gap: mt-space(2);
-  align-items: center;
-}
-
-.legend-dot {
-  flex-shrink: 0;
-  width: mt-space(2);
-  height: mt-space(2);
-  border-radius: mt-radius(full);
-}
-
-.legend-pct {
-  font-weight: mt-weight(medium);
-  color: mt-color(text-muted);
-}
-
-.legend-bar-wrap {
-  width: 100%;
-  height: 3px;
-  margin-top: mt-space(1);
-  background: mt-color(bg-subtle);
-  border-radius: mt-radius(sm);
-}
-
-.legend-bar {
-  height: 100%;
-  border-radius: mt-radius(sm);
-}
 
 // ── HISTÓRICO ──────────────────────────────────────────
 .history-card app-data-table {
@@ -176,8 +136,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .main-grid,
-  .bottom-grid {
+  .main-grid {
     grid-template-columns: 1fr;
   }
 }
