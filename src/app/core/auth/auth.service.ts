@@ -152,13 +152,25 @@ export class AuthService {
    * 3. Alterar Senha (Privado - Usuário Logado)
    * Exige a senha atual para confirmar a troca pela nova.
    */
-  changePassword(data: ChangePasswordRequest): Observable<ApiResponse> {
-    return this.http.post<ApiResponse>(`${this.API_URL}/change-password`, data);
+  changePassword(data: ChangePasswordRequest): Observable<ApiResponse & { token?: string }> {
+    return this.http
+      .post<ApiResponse & { token?: string }>(`${this.API_URL}/change-password`, data, { withCredentials: true })
+      .pipe(tap((res) => this.guardarTokenDaTrocaDeSenha(res)));
   }
 
   // Adicione este método no seu AuthService
-  changeFirstAccessPassword(data: ChangePasswordRequest): Observable<ApiResponse> {
-    return this.http.post<ApiResponse>(`${this.API_URL}/first-access`, data);
+  changeFirstAccessPassword(data: ChangePasswordRequest): Observable<ApiResponse & { token?: string }> {
+    return this.http
+      .post<ApiResponse & { token?: string }>(`${this.API_URL}/first-access`, data, { withCredentials: true })
+      .pipe(tap((res) => this.guardarTokenDaTrocaDeSenha(res)));
+  }
+
+  /**
+   * Spec 005 (research R9): trocar a senha encerra as outras sessões. O backend devolve um token de acesso
+   * novo (e grava o cookie da sessão nova); guardá-lo mantém este navegador conectado.
+   */
+  private guardarTokenDaTrocaDeSenha(res: { token?: string } | null | undefined): void {
+    if (res?.token) localStorage.setItem('matia_token', res.token);
   }
 
   /**
