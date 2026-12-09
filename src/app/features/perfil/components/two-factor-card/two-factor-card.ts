@@ -11,6 +11,14 @@ import { Card } from '@shared/ui/card/card';
 import { Modal } from '@shared/ui/modal/modal';
 import { Spinner } from '@shared/ui/spinner/spinner';
 
+/**
+ * Spec 005 (research R4): o QR vem da API como `data:image/png;base64,…` (gerado pelo backend). Qualquer outro
+ * valor é descartado antes do bypass do sanitizador.
+ */
+export function qrCodeSeguro(valor: string | null | undefined): string | null {
+  return typeof valor === 'string' && valor.startsWith('data:image/png;base64,') ? valor : null;
+}
+
 /** Cartão de 2FA do perfil, com os modais de ativação (QR Code) e desativação. */
 @Component({
   selector: 'app-two-factor-card',
@@ -43,7 +51,7 @@ export class TwoFactorCard {
     this.authService.get2FASetup().subscribe({
       next: (res: Setup2FAResponse) => {
         // O backend pode mandar `qrcode` ou `qrCodeDataUrl`.
-        const rawData = res.qrcode || (res as any).qrCodeDataUrl;
+        const rawData = qrCodeSeguro(res.qrcode || (res as any).qrCodeDataUrl);
         if (rawData) this.qrCodeImage.set(this.sanitizer.bypassSecurityTrustUrl(rawData));
       },
       error: (err) => {
