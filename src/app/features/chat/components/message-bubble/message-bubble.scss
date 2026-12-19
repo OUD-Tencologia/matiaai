@@ -260,3 +260,54 @@
 .source-card--doc {
   cursor: default;
 }
+
+// Spec 007: citações de áudio da resposta
+.msg-audio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: mt-space(2);
+  align-items: center;
+}
+
+.msg-audio__title {
+  display: flex;
+  gap: mt-space(1);
+  align-items: center;
+  font-size: mt-text(xs);
+  font-weight: mt-weight(semibold);
+  color: mt-primary(800);
+}
+
+.msg-audio__cite {
+  display: inline-flex;
+  gap: mt-space(1);
+  align-items: center;
+  padding: mt-space(1) mt-space(2);
+  color: mt-color(text-link);
+  font: inherit;
+  font-size: mt-text(xs);
+  background: mt-color(bg-subtle);
+  border: 1px solid mt-color(border-default);
+  border-radius: mt-radius(full);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: mt-shadow(focus);
+  }
+
+  &.is-corrected {
+    border-color: color-mix(in srgb, mt-color(feedback-warn) 40%, transparent);
+  }
+}
+
+.msg-audio__ts {
+  font-family: mt-font(mono);
+}
+
+.msg-audio__flag {
+  padding: 0 mt-space(1);
+  color: mt-color(feedback-warn);
+  background: mt-color(feedback-warn-bg);
+  border-radius: mt-radius(sm);
+}

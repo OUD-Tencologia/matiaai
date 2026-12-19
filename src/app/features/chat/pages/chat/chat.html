@@ -32,7 +32,8 @@
     <app-message-list [messages]="mensagens()" [waiting]="enviando()" [waitingText]="mensagemEspera()"
       [userName]="usuario()?.nome ?? 'Você'" [userAvatar]="usuario()?.avatar_url"
       [olderCount]="mensagensAntigas()" [loadingOlder]="carregandoAnteriores()" (loadOlder)="carregarMensagensAnteriores()"
-      [generatingId]="gerandoWordPara()" (generateWord)="gerarWord($event)" (retry)="reenviar($event)" />
+      [generatingId]="gerandoWordPara()" (generateWord)="gerarWord($event)" (retry)="reenviar($event)"
+      (openAudioCitation)="abrirCitacao($event)" />
   }
 
   @if (atalhosSemPeca() && snippets.shortcuts().length) {
@@ -47,7 +48,11 @@
     [uploading]="uploadEmAndamento()" [voiceStatus]="voice.status()" [voiceInterim]="voice.interim()"
     [voiceLevels]="voice.levels()" [voiceElapsed]="voice.elapsed()" (voiceConfirm)="voice.stop()" (voiceCancel)="voice.cancel()"
     [dragActive]="isDragOver()" (send)="enviarPergunta()" (toggleVoice)="toggleVoz()" (fileSelected)="processarArquivo($event)"
-    (removeAttachment)="removerDocumento($event)" (retryAttachment)="enviarAnexo($event)" />
+    (removeAttachment)="removerDocumento($event)" (retryAttachment)="enviarAnexo($event)"
+    [audios]="audios()" (openAudio)="abrirAudio($event)" (dismissAudio)="descartarAudio($event)" />
+
+  <app-audio-panel [request]="painelAudio()" (closed)="painelAudio.set(null)" (changed)="atualizarAudio($event)" (deleted)="audioExcluido($event)" />
+  <app-audio-terms-dialog />
 
   @if (currentConversationId(); as conversa) {
     <app-docx-generate-dialog [(visible)]="janelaWordAberta" [conversationId]="conversa" [suggestion]="sugestaoWord()"

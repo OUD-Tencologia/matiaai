@@ -1,0 +1,18 @@
+<app-modal title="Termo de uso de gravações" size="md" [visible]="aberto()" (visibleChange)="onVisible($event)">
+  <div class="terms">
+    <p class="terms__intro">Antes de enviar o primeiro áudio como prova, leia e confirme:</p>
+    <ul class="terms__list">
+      @for (p of paragrafos; track $index) {
+        <li>{{ p }}</li>
+      }
+    </ul>
+    <p class="terms__version">Versão do termo: {{ terms.pedido()?.version }}</p>
+    @if (erro()) {
+      <p class="terms__error" role="alert">{{ erro() }}</p>
+    }
+  </div>
+  <div modal-footer class="terms__actions">
+    <app-button variant="secondary" [disabled]="salvando()" (clicked)="recusar()">Recusar</app-button>
+    <app-button icon="pi pi-check" [loading]="salvando()" (clicked)="aceitar()">Li e aceito</app-button>
+  </div>
+</app-modal>

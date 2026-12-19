@@ -1,0 +1,19 @@
+@use 'styles/tokens' as *;
+
+.docx-check {
+  display: flex;
+  gap: mt-space(2);
+  align-items: center;
+  margin-top: mt-space(3);
+}
+
+.degr-error {
+  margin: mt-space(3) 0 0;
+  color: mt-color(feedback-danger);
+}
+
+.degr-actions {
+  display: flex;
+  gap: mt-space(2);
+  justify-content: flex-end;
+}

@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { AudioStatusPoller } from '@core/audio/audio-status-poller.service';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 import { RouterOutlet } from '@angular/router';
@@ -18,6 +19,11 @@ export class MainLayout {
   isChat = false;
 
  constructor(private router: Router) {
+    // Spec 007: acompanha transcrições e análises de áudio enquanto a pessoa está logada
+    const poller = inject(AudioStatusPoller);
+    poller.start();
+    inject(DestroyRef).onDestroy(() => poller.stop());
+
     this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))
       .subscribe((event: NavigationEnd) => {

@@ -1,13 +1,16 @@
-@if (attachments().length > 0) {
-  <div class="chat-attachments" aria-label="Documentos anexados">
+@if (attachments().length > 0 || audios().length > 0) {
+  <div class="chat-attachments" aria-label="Documentos e áudios anexados">
     @for (doc of attachments(); track doc.localId) {
       <app-attachment-chip [doc]="doc" (remove)="removeAttachment.emit($event)" (retry)="retryAttachment.emit($event)" />
+    }
+    @for (a of audios(); track a.localId) {
+      <app-audio-chip [item]="a" (open)="openAudio.emit($event)" (dismiss)="dismissAudio.emit($event)" />
     }
   </div>
 }
 
 <div class="chat-input-wrap" [class.drag-active]="dragActive()" [class.is-listening]="listening()">
-  <input #fileInput type="file" hidden accept=".pdf,.txt,.png,.jpg,.jpeg" (change)="onFileChange($event)" />
+  <input #fileInput type="file" hidden multiple [accept]="accept" (change)="onFileChange($event)" />
 
   @if (pickerVisible()) {
     <app-snippet-picker class="chat-picker" listId="chat-snippet-list" [items]="pickerItems()" [active]="pickerActive()"
@@ -46,7 +49,7 @@
       ariaLabel="Inserir texto pronto (ou digite /)" (clicked)="abrirSeletor()" />
 
     <app-button variant="icon" icon="pi pi-paperclip" [disabled]="uploading()"
-      [ariaLabel]="uploading() ? 'Enviando documento...' : 'Anexar documento'" (clicked)="openFilePicker()" />
+      [ariaLabel]="uploading() ? 'Enviando documento...' : 'Anexar documento ou áudio'" (clicked)="openFilePicker()" />
 
     <app-button icon="pi pi-send" ariaLabel="Enviar" [disabled]="!canSend()" (clicked)="submit()" />
   </div>
@@ -67,6 +70,6 @@
 
 <p class="chat-input-hint">
   Enter envia · Shift+Enter quebra a linha · <kbd>/</kbd> insere um texto pronto ·
-  PDF, TXT, PNG ou JPEG · até 15 MB por arquivo ·
+  PDF, TXT, PNG ou JPEG até 15 MB · áudio (ogg, mp3, m4a, wav, webm) até 200 MB e 2 h ·
   <span class="drag-hint"><i class="pi pi-upload" aria-hidden="true"></i> Arraste um arquivo para enviar</span>
 </p>

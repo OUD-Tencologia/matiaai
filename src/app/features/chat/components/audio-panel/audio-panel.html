@@ -1,0 +1,106 @@
+<p-drawer [visible]="visivel()" (visibleChange)="$event ? null : fechar()" position="right" styleClass="audio-panel-drawer"
+  [modal]="true" [blockScroll]="true" ariaCloseLabel="Fechar o painel do áudio">
+  <ng-template #header>
+    <div class="panel__head">
+      <i class="pi pi-volume-up" aria-hidden="true"></i>
+      <h2 class="panel__title" [title]="audio()?.original_name ?? ''">{{ audio()?.original_name ?? 'Áudio' }}</h2>
+      @if (audio(); as a) {
+        <app-badge size="sm" [severity]="severidade()">{{ a.status_label }}</app-badge>
+      }
+    </div>
+  </ng-template>
+
+  @if (carregando()) {
+    <div class="panel__loading"><app-spinner size="lg" label="Carregando o áudio" /></div>
+  } @else if (erro()) {
+    <p class="panel__error" role="alert">{{ erro() }}</p>
+  } @else if (audio(); as a) {
+    <div class="panel">
+      @if (url()) {
+        <audio #player class="panel__player" controls preload="metadata" [src]="url()" (error)="aoFalharPlayer()">
+          Seu navegador não toca este formato. Use "Baixar original".
+        </audio>
+      }
+
+      @if (pendente()) {
+        <p class="panel__status" role="status">
+          <app-spinner size="sm" label="Processando" />
+          {{ a.status === 'na_fila' ? 'Na fila para transcrição.' : 'Transcrevendo' + (progresso() ? ' (' + progresso() + ')' : '') + '…' }}
+          Você pode fechar este painel; avisamos quando terminar.
+        </p>
+      }
+
+      @if (a.status === 'falhou') {
+        <div class="panel__failure" role="alert">
+          <span>{{ a.failure_message || 'Não foi possível transcrever este áudio.' }}</span>
+          <app-button size="sm" variant="secondary" icon="pi pi-refresh" [loading]="ocupado() === 'retry'" (clicked)="tentarDeNovo()">Tentar de novo</app-button>
+        </div>
+      }
+
+      @if (a.status === 'sem_fala') {
+        <p class="panel__note">Não identificamos fala neste áudio. Se houver conversa, tente reprocessar.</p>
+      }
+
+      @if (temTranscricao() && a.diarization === false) {
+        <p class="panel__note"><i class="pi pi-info-circle" aria-hidden="true"></i> Os falantes não foram separados nesta transcrição. Ajuste os falantes na revisão.</p>
+      }
+
+      @if (temTranscricao() && transcricao(); as t) {
+        <section class="panel__section" aria-labelledby="panel-transcricao">
+          <h3 id="panel-transcricao">Transcrição {{ revisado() ? '(revisada)' : '(revise antes de usar)' }}</h3>
+          <app-transcript-editor [audio]="a" [transcript]="t" (seek)="tocar($event)" (saved)="revisaoSalva($event)" (reload)="recarregarTranscricao()" />
+        </section>
+      }
+
+      <section class="panel__section panel__actions" aria-label="Ações">
+        @if (podeReprocessar() && a.status !== 'falhou') {
+          <app-button variant="secondary" size="sm" icon="pi pi-replay" [loading]="ocupado() === 'retry'" (clicked)="tentarDeNovo()">Reprocessar transcrição</app-button>
+        }
+        <app-button variant="secondary" size="sm" icon="pi pi-file-word" [disabled]="!revisado()"
+          [tooltip]="revisado() ? undefined : 'Conclua a revisão da transcrição para exportar a degravação.'" (clicked)="degravacaoAberta.set(true)">
+          Exportar degravação
+        </app-button>
+        @if (!revisado()) {
+          <span class="panel__hint">A degravação e a análise ficam disponíveis depois da revisão concluída.</span>
+        }
+      </section>
+
+      @if (revisado()) {
+        <section class="panel__section" aria-labelledby="panel-analise">
+          <h3 id="panel-analise">Análise jurídica</h3>
+          <app-audio-analysis [audio]="a" (seek)="tocar($event)" />
+        </section>
+      }
+
+      <section class="panel__section panel__integrity" aria-labelledby="panel-integridade">
+        <h3 id="panel-integridade">Integridade</h3>
+        <dl>
+          <dt>Hash SHA-256</dt>
+          <dd class="panel__hash">
+            <code>{{ a.sha256 }}</code>
+            <app-button variant="icon" size="sm" [icon]="copiado() ? 'pi pi-check' : 'pi pi-copy'" [ariaLabel]="copiado() ? 'Hash copiado' : 'Copiar o hash'" (clicked)="copiarHash()" />
+          </dd>
+          <dt>Tamanho</dt>
+          <dd>{{ tamanho(a.size_bytes) }}</dd>
+          <dt>Duração</dt>
+          <dd>{{ duracao(a.duration_ms) }}</dd>
+          <dt>Enviado em</dt>
+          <dd>{{ a.created_at | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+          <dt>Enviado por</dt>
+          <dd>{{ a.uploaded_by.name || '—' }}</dd>
+          @if (a.review_completed_at) {
+            <dt>Revisão concluída</dt>
+            <dd>{{ a.review_completed_at | date: 'dd/MM/yyyy HH:mm' }}{{ a.reviewed_by?.name ? ' por ' + a.reviewed_by?.name : '' }}</dd>
+          }
+        </dl>
+        <p class="panel__hint">O arquivo original fica guardado sem alteração. O hash permite conferir que é o mesmo arquivo.</p>
+        <div class="panel__integrity-actions">
+          <app-button variant="secondary" size="sm" icon="pi pi-download" [loading]="ocupado() === 'baixar'" (clicked)="baixarOriginal()">Baixar original</app-button>
+          <app-button variant="danger" size="sm" icon="pi pi-trash" [loading]="ocupado() === 'excluir'" (clicked)="excluir()">Excluir áudio</app-button>
+        </div>
+      </section>
+    </div>
+
+    <app-degravacao-dialog [(visible)]="degravacaoAberta" [audioId]="a.id" [audioName]="a.original_name" />
+  }
+</p-drawer>

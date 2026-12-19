@@ -1,3 +1,4 @@
+import { parseTimestamp } from '@core/models';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { SlicePipe } from '@angular/common';
 import { TooltipModule } from 'primeng/tooltip';
@@ -33,6 +34,9 @@ export class MessageBubble {
 
   /** "Verificar novamente"/"Tentar novamente" num aviso de falha: reenvia o mesmo envio (mesma chave). */
   readonly retry = output<ChatMessage>();
+  /** Spec 007: clique numa citação de áudio (abre o painel e toca do ponto) */
+  readonly openAudioCitation = output<{ audioId: string; atMs: number | null }>();
+  protected readonly msDe = parseTimestamp;
 
   /** Segundos que faltam para poder tentar de novo (Retry-After). Só conta; nunca reenvia sozinho. */
   protected readonly restante = signal(0);

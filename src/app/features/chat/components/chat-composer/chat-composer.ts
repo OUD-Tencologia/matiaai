@@ -20,6 +20,9 @@ import { AttachmentChip } from '../attachment-chip/attachment-chip';
 import { VoiceStatus } from '../../data/voice-input.service';
 import { SnippetItem, SnippetLookupService } from '../../data/snippet-lookup.service';
 import { SnippetPicker } from '../snippet-picker/snippet-picker';
+import { AudioChip } from '../audio-chip/audio-chip';
+import { AudioChipItem } from '../../data/audio-chip.models';
+import { AUDIO_ACCEPT } from '@core/models';
 
 /** "/termo" logo antes do cursor: "/" no início ou depois de espaço, até 40 caracteres, sem quebra de linha. */
 const GATILHO = /(^|\s)\/([^\s/][^/\n]{0,39}|)$/;
@@ -37,7 +40,7 @@ export function findSlashTrigger(texto: string, cursor: number): { start: number
  */
 @Component({
   selector: 'app-chat-composer',
-  imports: [FormsModule, TextareaModule, Button, Spinner, AttachmentChip, SnippetPicker],
+  imports: [FormsModule, TextareaModule, Button, Spinner, AttachmentChip, SnippetPicker, AudioChip],
   templateUrl: './chat-composer.html',
   styleUrl: './chat-composer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,6 +76,12 @@ export class ChatComposer {
   readonly fileSelected = output<File>();
   readonly removeAttachment = output<DocumentAttachment>();
   readonly retryAttachment = output<DocumentAttachment>();
+  /** Spec 007: áudios de prova da conversa (chips) */
+  readonly audios = input<AudioChipItem[]>([]);
+  readonly openAudio = output<AudioChipItem>();
+  readonly dismissAudio = output<AudioChipItem>();
+  /** Documentos e áudios (o tipo de cada arquivo decide o fluxo na página) */
+  protected readonly accept = `.pdf,.txt,.png,.jpg,.jpeg,${AUDIO_ACCEPT}`;
 
   /** Seletor de textos prontos: aberto, termo digitado após "/", início da barra e opção ativa. */
   protected readonly pickerOpen = signal(false);
@@ -233,8 +242,8 @@ export class ChatComposer {
 
   protected onFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []);
     input.value = '';
-    if (file) this.fileSelected.emit(file);
+    for (const file of files) this.fileSelected.emit(file);
   }
 }

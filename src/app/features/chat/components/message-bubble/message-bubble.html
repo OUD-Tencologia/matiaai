@@ -60,6 +60,23 @@
     </div>
   }
 
+  @if (message().role === 'assistant' && message().audio_citations?.length) {
+    <div class="msg-audio" aria-label="Trechos de áudio citados">
+      <span class="msg-audio__title"><i class="pi pi-volume-up" aria-hidden="true"></i> Áudio citado:</span>
+      @for (c of message().audio_citations; track $index) {
+        <button type="button" class="msg-audio__cite" [class.is-corrected]="c.corrected"
+          [attr.aria-label]="'Ouvir ' + c.original_name + ' aos ' + c.label + (c.corrected ? ' (texto corrigido pela transcrição)' : '')"
+          [title]="c.corrected ? 'O texto citado foi ajustado para o que está na transcrição revisada.' : c.text"
+          (click)="openAudioCitation.emit({ audioId: c.audio_id, atMs: msDe(c.label) })">
+          <span class="msg-audio__ts">{{ c.label }}</span> {{ c.original_name }}
+          @if (c.corrected) {
+            <span class="msg-audio__flag">corrigida</span>
+          }
+        </button>
+      }
+    </div>
+  }
+
   @if (message().role === 'assistant' && message().sources?.length) {
     <div class="msg-sources">
       <span class="sources-title"><i class="pi pi-book" aria-hidden="true"></i> Fontes fundamentadoras:</span>

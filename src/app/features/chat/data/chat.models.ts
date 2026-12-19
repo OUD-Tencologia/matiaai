@@ -1,3 +1,4 @@
+import type { AudioCitation } from '@core/models/audio-evidence';
 import type { GeneratedDocument, LegalDocType } from '@core/models';
 import type { RagFailure } from './rag-failure';
 
@@ -98,6 +99,8 @@ export interface ChatMessage {
   failure?: RagFailure;
   /** Envio a repetir com a mesma chave ("Verificar novamente"/"Tentar novamente"); ausente se a falha é definitiva */
   pendingSend?: PendingSend;
+  /** Spec 007: trechos de áudio citados na resposta (minutagem verificada) */
+  audio_citations?: AudioCitation[];
 }
 
 // 4. O que o Angular envia para o Backend

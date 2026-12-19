@@ -1,0 +1,25 @@
+<app-modal [(visible)]="visible" title="Exportar degravação" size="md">
+  <app-form-field label="Título do documento" required inputId="degr-titulo" [hint]="titulo().length + '/' + tituloMax + ' caracteres.'">
+    <input pInputText id="degr-titulo" type="text" [maxlength]="tituloMax" [ngModel]="titulo()" (ngModelChange)="titulo.set($event)"
+      (keydown.enter)="gerar()" />
+  </app-form-field>
+
+  <app-form-field label="Modelo" inputId="degr-modelo" hint="O cabeçalho e o rodapé do modelo envolvem a degravação.">
+    <p-select inputId="degr-modelo" [options]="opcoes()" optionLabel="label" optionValue="value" [ngModel]="template()"
+      (ngModelChange)="template.set($event)" appendTo="body" />
+  </app-form-field>
+
+  <div class="docx-check">
+    <p-checkbox inputId="degr-assinatura" [binary]="true" [ngModel]="assinatura()" (ngModelChange)="assinatura.set($event)" />
+    <label for="degr-assinatura">Incluir minha assinatura (se cadastrada)</label>
+  </div>
+
+  @if (erro()) {
+    <p class="degr-error" role="alert">{{ erro() }}</p>
+  }
+
+  <div modal-footer class="degr-actions">
+    <app-button variant="secondary" [disabled]="gerando()" (clicked)="visible.set(false)">Cancelar</app-button>
+    <app-button icon="pi pi-file-word" [loading]="gerando()" [disabled]="!podeGerar()" (clicked)="gerar()">Gerar e baixar</app-button>
+  </div>
+</app-modal>

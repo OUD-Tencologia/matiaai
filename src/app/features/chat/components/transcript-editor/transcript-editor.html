@@ -1,0 +1,100 @@
+@if (draft(); as d) {
+  <div class="editor">
+    <div class="editor__bar">
+      <app-button variant="text" size="sm" [icon]="verAutomatica() ? 'pi pi-pencil' : 'pi pi-history'" [loading]="carregandoAutomatica()"
+        [pressed]="verAutomatica()" (clicked)="alternarAutomatica()">
+        {{ verAutomatica() ? 'Voltar à revisão' : 'Ver versão automática' }}
+      </app-button>
+      @if (dirty()) {
+        <span class="editor__dirty">Alterações não salvas</span>
+      }
+    </div>
+
+    @if (conflito()) {
+      <div class="editor__conflict" role="alert">
+        <span>A transcrição foi alterada em outra janela. Recarregue para ver a versão atual (suas alterações daqui serão descartadas).</span>
+        <app-button variant="secondary" size="sm" icon="pi pi-refresh" (clicked)="reload.emit()">Recarregar</app-button>
+      </div>
+    }
+
+    @if (verAutomatica()) {
+      @if (automatica(); as auto) {
+        <p class="editor__hint">Versão automática, somente leitura. Ela não muda com a revisão.</p>
+        <ol class="editor__readonly">
+          @for (s of auto.segments; track s.position) {
+            <li>
+              <button type="button" class="editor__ts" [attr.aria-label]="'Tocar a partir de ' + s.label" (click)="seek.emit(s.start_ms)">{{ s.label }}</button>
+              <strong>{{ nomeAutomatico(s.speaker_key) }}:</strong>
+              @if (s.inaudible) { <em>[inaudível]</em> } {{ s.text }}
+            </li>
+          }
+        </ol>
+      }
+    } @else {
+      @if (d.speakers.length) {
+        <fieldset class="editor__speakers">
+          <legend>Falantes</legend>
+          @for (s of d.speakers; track s.key) {
+            <label class="editor__speaker">
+              <span>{{ s.auto_label }}</span>
+              <input type="text" [maxlength]="maxNome" [placeholder]="s.auto_label" [ngModel]="s.display_name ?? ''"
+                (ngModelChange)="renomear(s.key, $event)" [disabled]="!editavel()" [attr.aria-label]="'Nome de ' + s.auto_label" />
+            </label>
+          }
+        </fieldset>
+      }
+
+      <ol class="editor__segments">
+        @for (seg of d.segments; track $index; let i = $index; let ultimo = $last) {
+          <li class="editor__segment" [class.is-inaudible]="seg.inaudible">
+            <div class="editor__meta">
+              <button type="button" class="editor__ts" [attr.aria-label]="'Tocar a partir de ' + d.label(i)" (click)="seek.emit(seg.start_ms)">
+                <i class="pi pi-play" aria-hidden="true"></i>
+              </button>
+              <input class="editor__start" type="text" [value]="d.label(i)" (change)="inicio(i, $any($event.target).value)"
+                [disabled]="!editavel()" [attr.aria-label]="'Início do trecho ' + (i + 1)" />
+              <select class="editor__who" [ngModel]="seg.speaker_key" (ngModelChange)="falante(i, $event)" [disabled]="!editavel()"
+                [attr.aria-label]="'Falante do trecho ' + (i + 1)">
+                @for (s of d.speakers; track s.key) {
+                  <option [value]="s.key">{{ d.speakerName(s.key) }}</option>
+                }
+              </select>
+              <label class="editor__inaudible">
+                <input type="checkbox" [checked]="seg.inaudible" (change)="inaudivel(i)" [disabled]="!editavel()" /> Inaudível
+              </label>
+            </div>
+            <textarea #campo class="editor__text" rows="2" [ngModel]="seg.text" (ngModelChange)="texto(i, $event)" [disabled]="!editavel()"
+              [attr.aria-label]="'Texto do trecho ' + (i + 1)"></textarea>
+            @if (editavel()) {
+              <div class="editor__ops">
+                <app-button variant="text" size="sm" icon="pi pi-arrows-h" (clicked)="dividir(i, campo)">Dividir no cursor</app-button>
+                @if (!ultimo) {
+                  <app-button variant="text" size="sm" icon="pi pi-link" (clicked)="juntar(i)">Juntar com o próximo</app-button>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ol>
+
+      @if (erro()) {
+        <p class="editor__error" role="alert">{{ erro() }}</p>
+      }
+
+      @if (editavel()) {
+        <div class="editor__actions">
+          @if (salvando()) {
+            <app-spinner size="sm" label="Salvando a revisão" />
+          }
+          <app-button variant="secondary" icon="pi pi-save" [disabled]="!!salvando() || !dirty()" (clicked)="salvar(false)">Salvar</app-button>
+          @if (!revisado()) {
+            <app-button icon="pi pi-check" [disabled]="!!salvando()" (clicked)="salvar(true)">Revisão concluída</app-button>
+          }
+        </div>
+        @if (revisado()) {
+          <p class="editor__hint">Revisão concluída. Salvar de novo atualiza a transcrição usada no chat e nas análises.</p>
+        }
+      }
+    }
+  </div>
+}

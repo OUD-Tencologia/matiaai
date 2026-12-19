@@ -1,0 +1,87 @@
+@use 'styles/tokens' as *;
+@use 'styles/mixins' as *;
+
+:host {
+  display: inline-flex;
+  flex-direction: column;
+  gap: mt-space(1);
+  max-width: 100%;
+}
+
+.audio-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  font-size: mt-text(xs);
+  font-weight: mt-weight(medium);
+  border: 1px solid transparent;
+  border-radius: mt-radius(full);
+}
+
+.audio-chip__main {
+  display: inline-flex;
+  gap: mt-space(2);
+  align-items: center;
+  min-width: 0;
+  padding: mt-space(1) mt-space(3);
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  border-radius: mt-radius(full);
+
+  &:is(button) {
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.audio-chip__name {
+  @include truncate;
+  max-width: 14rem;
+}
+
+.audio-chip__status {
+  font-weight: mt-weight(regular);
+  white-space: nowrap;
+}
+
+.audio-chip--andamento {
+  color: mt-primary(800);
+  background: mt-primary(50);
+  border-color: mt-primary(200);
+}
+
+.audio-chip--revisar {
+  color: mt-color(feedback-warn);
+  background: mt-color(feedback-warn-bg);
+  border-color: color-mix(in srgb, mt-color(feedback-warn) 30%, transparent);
+}
+
+.audio-chip--revisado {
+  color: mt-color(feedback-success);
+  background: mt-color(feedback-success-bg);
+  border-color: color-mix(in srgb, mt-color(feedback-success) 30%, transparent);
+}
+
+.audio-chip--neutro {
+  color: mt-color(feedback-neutral);
+  background: mt-color(feedback-neutral-bg);
+  border-color: mt-color(border-default);
+}
+
+.audio-chip--erro {
+  color: mt-color(feedback-danger);
+  background: mt-color(feedback-danger-bg);
+  border-color: color-mix(in srgb, mt-color(feedback-danger) 30%, transparent);
+}
+
+.audio-chip__note {
+  margin: 0;
+  padding-left: mt-space(3);
+  font-size: mt-text(2xs);
+  color: mt-color(text-muted);
+}

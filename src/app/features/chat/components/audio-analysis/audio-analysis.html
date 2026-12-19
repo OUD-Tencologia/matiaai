@@ -1,0 +1,92 @@
+<section class="analysis" aria-label="Análise jurídica do áudio">
+  <form class="analysis__ask" (ngSubmit)="pedir()">
+    <label class="analysis__label" for="analysis-objective">Objetivo (opcional)</label>
+    <textarea id="analysis-objective" name="objective" rows="2" [maxlength]="maxObjetivo" [ngModel]="objetivo()" (ngModelChange)="objetivo.set($event)"
+      placeholder="Ex.: provar que o pagamento foi feito em março"></textarea>
+    <div class="analysis__ask-actions">
+      <app-button type="submit" icon="pi pi-sparkles" [loading]="pedindo()">Analisar este áudio</app-button>
+    </div>
+  </form>
+
+  @if (erro()) {
+    <p class="analysis__error" role="alert">{{ erro() }}</p>
+  }
+
+  @if (analises().length) {
+    <ul class="analysis__list">
+      @for (a of analises(); track a.id) {
+        <li class="analysis__item" [class.is-open]="aberta()?.id === a.id">
+          <button type="button" class="analysis__open" [disabled]="a.status === 'gerando'" (click)="abrir(a)">
+            <span class="analysis__when">{{ a.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <span class="analysis__objective">{{ a.objective || 'Análise geral' }}</span>
+          </button>
+          @if (a.status === 'gerando' || carregando() === a.id) {
+            <app-spinner size="sm" label="Carregando a análise" />
+          }
+          <app-badge size="sm" [severity]="severidade(a)">{{ rotulo(a) }}</app-badge>
+          <app-button variant="icon" size="sm" icon="pi pi-trash" ariaLabel="Excluir a análise" (clicked)="excluir(a)" />
+        </li>
+      }
+    </ul>
+  }
+
+  @if (aberta(); as an) {
+    <article class="analysis__result">
+      <header class="analysis__result-head">
+        <h4>{{ an.objective || 'Análise geral' }}</h4>
+        <app-button variant="icon" size="sm" icon="pi pi-times" ariaLabel="Fechar a análise" (clicked)="fechar()" />
+      </header>
+      @if (an.status === 'falhou') {
+        <p class="analysis__error">{{ an.failure_message || 'A análise falhou. Peça de novo.' }}</p>
+      } @else if (an.result; as r) {
+        <p class="analysis__disclaimer" role="note"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ r.disclaimer }}</p>
+
+        <h5>Resumo</h5>
+        <p>{{ r.summary }}</p>
+
+        @if (r.facts.length) {
+          <h5>Fatos relevantes</h5>
+          <ul class="analysis__facts">
+            @for (f of r.facts; track $index) {
+              <li>
+                @if (f.timestamp_ms !== null) {
+                  <button type="button" class="analysis__ts" [attr.aria-label]="'Tocar a partir de ' + f.timestamp_label" (click)="seek.emit(f.timestamp_ms)">
+                    {{ f.timestamp_label }}
+                  </button>
+                  <app-badge size="sm" [severity]="f.confirmed ? 'success' : 'warn'">{{ f.confirmed ? 'confirmada' : 'minutagem não confirmada' }}</app-badge>
+                }
+                <span>{{ f.text }}</span>
+              </li>
+            }
+          </ul>
+        }
+
+        <h5>Fundamentação legal</h5>
+        @if (r.legal_basis_insufficient) {
+          <p class="analysis__warn">A base jurídica consultada não trouxe fundamentação suficiente para este caso.</p>
+        }
+        @if (r.legal_basis) {
+          <p class="analysis__pre">{{ r.legal_basis }}</p>
+        }
+
+        @if (r.attention_points.length) {
+          <h5>Pontos de atenção</h5>
+          <ul>
+            @for (p of r.attention_points; track $index) {
+              <li>{{ p }}</li>
+            }
+          </ul>
+        }
+
+        @if (r.next_steps.length) {
+          <h5>Próximos passos sugeridos</h5>
+          <ul>
+            @for (p of r.next_steps; track $index) {
+              <li>{{ p }}</li>
+            }
+          </ul>
+        }
+      }
+    </article>
+  }
+</section>

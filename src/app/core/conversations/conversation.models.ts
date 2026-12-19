@@ -1,4 +1,5 @@
 import type { GeneratedDocument, LegalDocType } from '@core/models/generated-document.models';
+import type { AudioCitation, AudioEvidenceListItem } from '@core/models/audio-evidence';
 
 // 1. Conversa resumida (listagem)
 export interface Conversation {
@@ -30,6 +31,9 @@ export interface ConversationMessage {
     /** pergunta: operação que a enviou ao RAG e o pedido original (spec 003) */
     operation_id?: string;
     request?: { conversation_id: string | null; response_style?: string | null; document_type?: string | null };
+    /** Spec 007: citações de áudio verificadas na resposta do chat documental */
+    audio_citations?: AudioCitation[];
+    audio_citation_warnings?: string[];
   } | null;
   /** Resposta da IA: validação e risco (null nas antigas) — spec 003 */
   confidence?: number | null;
@@ -85,6 +89,8 @@ export interface ConversationListData {
 export interface ConversationMessagesData {
   conversation: Conversation;
   messages: ConversationMessage[];
+  /** Spec 007: áudios de prova enviados nesta conversa (chips) */
+  audio_evidences?: AudioEvidenceListItem[];
   total: number;
   page: number;
   limit: number;

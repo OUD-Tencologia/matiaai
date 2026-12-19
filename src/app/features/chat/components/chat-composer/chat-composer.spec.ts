@@ -153,4 +153,46 @@ describe('ChatComposer', () => {
     expect(el.querySelector('.rec-transcribing')?.textContent).toContain('Transcrevendo');
     expect((el.querySelector('app-button[icon="pi pi-times"] button') as HTMLButtonElement).disabled).toBeTrue();
   });
+
+  describe('áudio de prova (spec 007, T036)', () => {
+    it('o anexo aceita áudio e vários arquivos, emitindo um fileSelected por arquivo', () => {
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type="file"]');
+      expect(input.multiple).toBeTrue();
+      expect(input.accept).toContain('.ogg');
+      expect(input.accept).toContain('.m4a');
+      expect(input.accept).toContain('.pdf');
+      const emitidos: File[] = [];
+      component.fileSelected.subscribe((f) => emitidos.push(f));
+      const dt = new DataTransfer();
+      dt.items.add(new File(['a'], 'um.ogg', { type: 'audio/ogg' }));
+      dt.items.add(new File(['b'], 'dois.mp3', { type: 'audio/mpeg' }));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change'));
+      expect(emitidos.map((f) => f.name)).toEqual(['um.ogg', 'dois.mp3']);
+    });
+
+    it('mostra os chips de áudio com o progresso e emite openAudio ao clicar', () => {
+      const abrir = jasmine.createSpy('openAudio');
+      component.openAudio.subscribe(abrir);
+      fixture.componentRef.setInput('audios', [
+        {
+          localId: 'x1',
+          filename: 'ligacao.ogg',
+          uploadPct: null,
+          audio: {
+            id: 'x1', original_name: 'ligacao.ogg', status: 'transcrevendo', status_label: 'Transcrevendo…',
+            conversation_id: 'c1', progress: { window: 2, windows: 5 }, failure_message: null, pending_analyses: 0,
+          },
+        },
+        { localId: 'x2', filename: 'reuniao.m4a', uploadPct: 40, audio: null },
+      ]);
+      fixture.detectChanges();
+      const chips: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('app-audio-chip'));
+      expect(chips.length).toBe(2);
+      expect(chips[0].textContent).toContain('Transcrevendo… 2/5');
+      expect(chips[1].textContent).toContain('Enviando… 40%');
+      chips[0].querySelector('button')!.click();
+      expect(abrir).toHaveBeenCalledTimes(1);
+    });
+  });
 });

@@ -30,6 +30,7 @@ export class MessageList {
   readonly generateWord = output<ChatMessage>();
   /** "Tentar novamente" num aviso de falha (spec 003) */
   readonly retry = output<ChatMessage>();
+  readonly openAudioCitation = output<{ audioId: string; atMs: number | null }>();
 
   /** Mensagem destacada (link "Abrir conversa" de Meus Documentos). */
   readonly highlightedId = signal<string | null>(null);

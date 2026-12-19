@@ -1,5 +1,19 @@
 <div class="docs-page">
-  <app-page-header title="Meus Documentos" subtitle="Os documentos Word que você gerou no chat. Baixe de novo, renomeie ou volte à conversa de origem." />
+  <app-page-header title="Meus Documentos" subtitle="Os documentos Word que você gerou no chat e os áudios enviados como prova." />
+
+  <div class="tabs" role="tablist" aria-label="Tipo de conteúdo">
+    <button type="button" role="tab" id="tab-docs" class="tabs__tab" [class.is-active]="aba() === 'documentos'" [attr.aria-selected]="aba() === 'documentos'"
+      aria-controls="painel-docs" (click)="trocarAba('documentos')"><i class="pi pi-file-word" aria-hidden="true"></i> Documentos gerados</button>
+    <button type="button" role="tab" id="tab-audios" class="tabs__tab" [class.is-active]="aba() === 'audios'" [attr.aria-selected]="aba() === 'audios'"
+      aria-controls="painel-audios" (click)="trocarAba('audios')"><i class="pi pi-volume-up" aria-hidden="true"></i> Áudios</button>
+  </div>
+
+  @if (aba() === 'audios') {
+    <div id="painel-audios" role="tabpanel" aria-labelledby="tab-audios">
+      <app-audio-library />
+    </div>
+  } @else {
+  <div id="painel-docs" role="tabpanel" aria-labelledby="tab-docs" class="docs-panel">
 
   <div class="filters" role="search" aria-label="Filtrar documentos">
     <span class="search">
@@ -76,6 +90,8 @@
         <app-button variant="secondary" size="sm" icon="pi pi-angle-right" [disabled]="pagina() >= totalPaginas() || loading()" (clicked)="irParaPagina(pagina() + 1)">Próxima</app-button>
       }
     </nav>
+  }
+  </div>
   }
 </div>
 

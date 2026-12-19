@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from '@env/environment';
 import { Observable, map, tap } from 'rxjs';
-import { GeneratedDocument, LegalDocType, TemporaryUrl } from '@core/models';
+import { GeneratedDocType, GeneratedDocument, TemporaryUrl } from '@core/models';
 import { saveFromUrl } from '@shared/utils/save-from-url';
 
 /** Item de "Meus Documentos": o documento e o título da conversa de origem. */
@@ -13,7 +13,7 @@ export interface LibraryDocument extends GeneratedDocument {
 
 export interface LibraryFilters {
   q?: string;
-  legal_doc_type?: LegalDocType | null;
+  legal_doc_type?: GeneratedDocType | null;
   /** AAAA-MM-DD (inclusive) */
   from?: string | null;
   /** AAAA-MM-DD (inclusive) */

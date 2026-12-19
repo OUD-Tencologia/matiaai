@@ -1,0 +1,56 @@
+<div class="filters" role="search" aria-label="Filtrar áudios">
+  <span class="search">
+    <i class="pi pi-search" aria-hidden="true"></i>
+    <input pInputText type="search" placeholder="Buscar pelo nome" aria-label="Buscar áudio pelo nome" [ngModel]="busca()" (ngModelChange)="onBusca($event)" />
+  </span>
+  <p-select [options]="opcoesStatus" optionLabel="label" optionValue="value" placeholder="Todos os status" [showClear]="true"
+    ariaLabel="Filtrar por status" [ngModel]="status()" (ngModelChange)="onStatus($event)" appendTo="body" />
+  @if (temFiltro()) {
+    <app-button variant="text" size="sm" icon="pi pi-filter-slash" (clicked)="limparFiltros()">Limpar filtros</app-button>
+  }
+</div>
+
+<app-data-table [rows]="itens()" [columns]="colunas" [loading]="loading()" [paginator]="false" caption="Áudios de prova"
+  emptyIcon="pi pi-volume-up"
+  [emptyTitle]="temFiltro() ? 'Nenhum áudio encontrado' : 'Nenhum áudio ainda'"
+  [emptyMessage]="temFiltro() ? 'Tente outra busca ou limpe os filtros.' : 'No chat, anexe um áudio (clipe) para guardá-lo como prova e transcrever.'">
+
+  <ng-template appCell="original_name" let-a>
+    <div class="audio-cell">
+      <i class="pi pi-volume-up audio-cell__icon" aria-hidden="true"></i>
+      <div class="audio-cell__text">
+        <div class="audio-cell__name">{{ a.original_name }}</div>
+        @if (a.conversation_title) {
+          <div class="audio-cell__meta">Conversa: {{ a.conversation_title }}</div>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template appCell="duration_ms" let-a>{{ duracao(a.duration_ms) }}</ng-template>
+
+  <ng-template appCell="created_at" let-a>{{ a.created_at | date: 'dd/MM/yyyy HH:mm' }}</ng-template>
+
+  <ng-template appCell="status" let-a>
+    <app-badge size="sm" [severity]="severidade(a.status)" [tooltip]="a.failure_message || undefined">{{ a.status_label }}</app-badge>
+    @if (a.pending_analyses > 0) {
+      <span class="audio-cell__meta"> · análise em andamento</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="acoes" let-a>
+    <div class="actions-cell">
+      <app-button variant="icon" size="sm" icon="pi pi-comments" [ariaLabel]="'Abrir ' + a.original_name + ' na conversa'" (clicked)="abrir(a)" />
+      <app-button variant="icon" size="sm" icon="pi pi-download" [ariaLabel]="'Baixar o original de ' + a.original_name" [loading]="ocupado() === a.id" (clicked)="baixar(a)" />
+      <app-button variant="icon" size="sm" icon="pi pi-trash" [ariaLabel]="'Excluir ' + a.original_name" [disabled]="ocupado() === a.id" (clicked)="excluir(a)" />
+    </div>
+  </ng-template>
+</app-data-table>
+
+@if (total() > 0 && totalPaginas() > 1) {
+  <nav class="pager" aria-label="Páginas de áudios">
+    <app-button variant="secondary" size="sm" icon="pi pi-angle-left" [disabled]="pagina() <= 1 || loading()" (clicked)="irParaPagina(pagina() - 1)">Anterior</app-button>
+    <span class="pager__page">Página {{ pagina() }} de {{ totalPaginas() }}</span>
+    <app-button variant="secondary" size="sm" icon="pi pi-angle-right" [disabled]="pagina() >= totalPaginas() || loading()" (clicked)="irParaPagina(pagina() + 1)">Próxima</app-button>
+  </nav>
+}

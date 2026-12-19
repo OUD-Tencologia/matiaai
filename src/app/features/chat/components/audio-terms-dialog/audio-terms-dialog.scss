@@ -1,0 +1,39 @@
+@use 'styles/tokens' as *;
+
+.terms {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(3);
+  font-size: mt-text(sm);
+  line-height: mt-leading(relaxed);
+}
+
+.terms__intro {
+  margin: 0;
+  font-weight: mt-weight(medium);
+}
+
+.terms__list {
+  display: flex;
+  flex-direction: column;
+  gap: mt-space(2);
+  margin: 0;
+  padding-left: mt-space(5);
+}
+
+.terms__version {
+  margin: 0;
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
+}
+
+.terms__error {
+  margin: 0;
+  color: mt-color(feedback-danger);
+}
+
+.terms__actions {
+  display: flex;
+  gap: mt-space(2);
+  justify-content: flex-end;
+}

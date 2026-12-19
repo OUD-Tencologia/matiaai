@@ -1,4 +1,5 @@
 import type { RagCost, RagOperationRef } from './chat.models';
+import type { AudioCitation } from '@core/models/audio-evidence';
 
 // 1. Resposta do upload de documento (spec 003, contracts A.4: sem o ID do RAG)
 export interface UploadDocumentResponse {
@@ -33,6 +34,9 @@ export interface AskDocumentResponse {
   validation_status: string | null;
   risk_level: string | null;
   pdf_url?: string | null;
+  /** Spec 007: só quando a conversa tem áudio revisado */
+  audio_citations?: AudioCitation[];
+  audio_citation_warnings?: string[];
   operation: RagOperationRef;
   usage: Record<string, unknown> | null;
   cost: RagCost | null;

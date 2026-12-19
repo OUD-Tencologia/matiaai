@@ -28,6 +28,12 @@ import { SnippetItem, SnippetLookupService } from '../../data/snippet-lookup.ser
 import { ShortcutChips } from '../../components/shortcut-chips/shortcut-chips';
 import { DocumentSuggestion, GenerateDocumentResult } from '@core/models';
 import { HttpErrorResponse } from '@angular/common/http';
+import { AudioStatusPoller, AudioUpdate } from '@core/audio/audio-status-poller.service';
+import { AudioEvidenceListItem, isAudioFile } from '@core/models';
+import { AudioEvidenceService, motivoRecusaAudio } from '../../data/audio-evidence.service';
+import { AudioChipItem } from '../../data/audio-chip.models';
+import { AudioPanel, AudioPanelRequest } from '../../components/audio-panel/audio-panel';
+import { AudioTermsDialog } from '../../components/audio-terms-dialog/audio-terms-dialog';
 
 const SAUDACOES = ['oi', 'olá', 'ola', 'bom dia', 'boa tarde', 'boa noite', 'hey', 'hello', 'hi', 'tudo bem', 'tudo bom'];
 
@@ -66,6 +72,26 @@ function paraMensagemDoChat(m: ConversationMessage): ChatMessage {
     documents: m.documents ?? [],
     validation_status: m.validation_status ?? null,
     risk_level: m.risk_level ?? null,
+    audio_citations: m.metadata?.audio_citations ?? undefined,
+  };
+}
+
+/** Item da lista de áudios (histórico) → chip. */
+function chipDoAudio(a: AudioEvidenceListItem): AudioChipItem {
+  return {
+    localId: a.id,
+    filename: a.original_name,
+    uploadPct: null,
+    audio: {
+      id: a.id,
+      original_name: a.original_name,
+      status: a.status,
+      status_label: a.status_label,
+      conversation_id: a.conversation_id,
+      progress: a.progress,
+      failure_message: a.failure_message,
+      pending_analyses: a.pending_analyses,
+    },
   };
 }
 
@@ -89,7 +115,7 @@ function codigoDoErro(err: unknown): string | undefined {
  */
 @Component({
   selector: 'app-chat',
-  imports: [Button, Spinner, ConversationList, MessageList, ChatComposer, ChatEmptyState, DocxGenerateDialog, ShortcutChips],
+  imports: [AudioPanel, AudioTermsDialog, Button, Spinner, ConversationList, MessageList, ChatComposer, ChatEmptyState, DocxGenerateDialog, ShortcutChips],
   templateUrl: './chat.html',
   styleUrl: './chat.scss',
 })
@@ -173,12 +199,22 @@ export class Chat implements OnInit {
   readonly documentosAnexados = signal<DocumentAttachment[]>([]);
   readonly uploadEmAndamento = signal(false);
   readonly isDragOver = signal(false);
-  readonly temDocumentosCompletos = computed(() =>
-    this.documentosAnexados().some((d) => d.status === 'completo'),
+  /** Spec 007: áudios de prova da conversa (chips) e o painel aberto */
+  readonly audios = signal<AudioChipItem[]>([]);
+  readonly painelAudio = signal<AudioPanelRequest | null>(null);
+  private readonly audioFlow = inject(AudioEvidenceService);
+  private readonly poller = inject(AudioStatusPoller);
+  /** Envios de áudio um de cada vez (o primeiro de um chat novo cria a conversa) */
+  private filaAudio: Promise<void> = Promise.resolve();
+
+  /** Modo documental: um documento indexado ou a transcrição revisada de um áudio (spec 007, T055). */
+  readonly temDocumentosCompletos = computed(
+    () => this.documentosAnexados().some((d) => d.status === 'completo') || this.audios().some((a) => a.audio?.status === 'revisado'),
   );
 
   ngOnInit() {
     this.carregarDados();
+    this.poller.updates.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((u) => this.atualizarAudio(u));
     // Recarrega a cada visita: itens criados em Textos Prontos aparecem no "/" e nos atalhos
     this.snippets.refresh();
 
@@ -199,8 +235,11 @@ export class Chat implements OnInit {
       const id = params.get('c') ?? params.get('conversation');
       const mensagem = params.get('message');
       const historico = params.get('historico');
+      const audio = params.get('audio');
       if (id && mensagem) this.abrirConversaPorId(id, mensagem);
       else if (id && id !== this.currentConversationId()) this.abrirConversaPorId(id);
+      // Spec 007: "Meus Documentos" → Áudios abre a conversa com o painel do áudio
+      if (audio) this.painelAudio.set({ id: audio });
       if (historico !== null) {
         this.busca.set(historico);
         this.soFavoritas.set(false);
@@ -284,6 +323,7 @@ export class Chat implements OnInit {
         this.chatIniciado.set(true);
         this.currentConversationId.set(id);
         this.documentosAnexados.set([]);
+        this.audios.set((dados?.audio_evidences ?? []).map(chipDoAudio));
         const salvas = dados?.messages || [];
         this.mensagens.set(paraBolhas(salvas, id));
         this.paginaMensagens = 1;
@@ -391,6 +431,8 @@ export class Chat implements OnInit {
     this.pergunta.set('');
     this.currentConversationId.set(null);
     this.documentosAnexados.set([]);
+    this.audios.set([]);
+    this.painelAudio.set(null);
   }
 
   // ── DRAG AND DROP ──────────────────────────────────
@@ -410,13 +452,20 @@ export class Chat implements OnInit {
     event.preventDefault();
     event.stopPropagation();
     this.isDragOver.set(false);
-    const file = event.dataTransfer?.files?.[0];
-    if (file) this.processarArquivo(file);
+    for (const file of Array.from(event.dataTransfer?.files ?? [])) this.processarArquivo(file);
   }
 
   // ── DOCUMENTOS ─────────────────────────────────────
   /** Novo anexo: confere tamanho e tipo antes de enviar e gera a chave DESTE upload (spec 003). */
   processarArquivo(file: File) {
+    if (isAudioFile(file)) {
+      this.enviarAudio(file);
+      return;
+    }
+    if (this.uploadEmAndamento()) {
+      this.notify.warn(`Aguarde o envio em andamento para anexar "${file.name}".`, 'Arquivo não enviado');
+      return;
+    }
     const recusa = motivoRecusaArquivo(file);
     if (recusa) {
       this.notify.error(recusa, 'Arquivo não enviado');
@@ -464,6 +513,66 @@ export class Chat implements OnInit {
 
   removerDocumento(doc: DocumentAttachment) {
     this.documentosAnexados.update((docs) => docs.filter((d) => d.localId !== doc.localId));
+  }
+
+  // ── ÁUDIO DE PROVA (spec 007) ──────────────────────
+  /** Envia um áudio: chip com o progresso, termo/duplicata tratados pelo serviço, depois o poller acompanha. */
+  enviarAudio(file: File) {
+    const recusa = motivoRecusaAudio(file);
+    if (recusa) {
+      this.notify.error(recusa, 'Áudio não enviado');
+      return;
+    }
+    const localId = newIdempotencyKey();
+    this.audios.update((l) => [...l, { localId, filename: file.name, audio: null, uploadPct: 0 }]);
+    const mudar = (m: Partial<AudioChipItem>) => this.audios.update((l) => l.map((a) => (a.localId === localId ? { ...a, ...m } : a)));
+    const tirar = () => this.audios.update((l) => l.filter((a) => a.localId !== localId));
+
+    this.filaAudio = this.filaAudio.then(async () => {
+      const r = await this.audioFlow.enviar(file, this.currentConversationId(), (pct) => mudar({ uploadPct: pct }));
+      if (r.kind === 'enviado') {
+        const a = r.audio;
+        tirar();
+        // Já pode estar na lista (outra aba ou o poller): substitui
+        this.audios.update((l) => [
+          ...l.filter((x) => x.localId !== a.id),
+          { ...chipDoAudio({ ...a, conversation_title: null, pending_analyses: 0 }), identicalTo: a.identical_to },
+        ]);
+        if (!this.currentConversationId()) this.registrarConversa(a.conversation_id);
+        this.chatIniciado.set(true);
+        this.poller.acompanhar(a);
+        this.notify.success(`"${a.original_name}" foi enviado. A transcrição roda em segundo plano.`, 'Áudio enviado');
+      } else if (r.kind === 'abrir_existente') {
+        tirar();
+        this.painelAudio.set({ id: r.audioId });
+      } else if (r.kind === 'cancelado') {
+        tirar();
+      } else {
+        mudar({ uploadPct: null, erro: r.message });
+      }
+    });
+  }
+
+  abrirAudio(item: AudioChipItem) {
+    if (item.audio) this.painelAudio.set({ id: item.audio.id });
+  }
+
+  /** Clique numa citação de áudio de uma resposta: abre o painel e toca do ponto. */
+  abrirCitacao(c: { audioId: string; atMs: number | null }) {
+    this.painelAudio.set({ id: c.audioId, atMs: c.atMs });
+  }
+
+  descartarAudio(item: AudioChipItem) {
+    this.audios.update((l) => l.filter((a) => a.localId !== item.localId));
+  }
+
+  audioExcluido(id: string) {
+    this.audios.update((l) => l.filter((a) => a.audio?.id !== id));
+  }
+
+  /** Estado novo vindo do poller ou do painel: atualiza o chip, se o áudio for desta conversa. */
+  atualizarAudio(u: AudioUpdate) {
+    this.audios.update((l) => l.map((a) => (a.audio?.id === u.id ? { ...a, audio: u } : a)));
   }
 
   // ── RESPOSTAS PADRÃO ───────────────────────────────
@@ -569,6 +678,7 @@ export class Chat implements OnInit {
               interaction_id: data.interaction_id,
               validation_status: data.validation_status,
               risk_level: data.risk_level,
+              audio_citations: data.audio_citations,
               createdAt: new Date(),
             });
           },

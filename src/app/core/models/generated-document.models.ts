@@ -24,8 +24,19 @@ export const LEGAL_DOC_TYPE_LABELS: Record<LegalDocType, string> = {
   outro: 'Documento',
 };
 
-export function legalDocTypeLabel(tipo: LegalDocType | null | undefined): string {
-  return LEGAL_DOC_TYPE_LABELS[tipo ?? 'outro'] ?? LEGAL_DOC_TYPE_LABELS.outro;
+/**
+ * Tipos de documento gerado: as peças e a degravação de áudio (spec 007). A degravação não é peça,
+ * por isso fica fora de `LegalDocType` (atalhos e textos prontos não a aceitam).
+ */
+export type GeneratedDocType = LegalDocType | 'degravacao';
+
+export const GENERATED_DOC_TYPE_LABELS: Record<GeneratedDocType, string> = {
+  ...LEGAL_DOC_TYPE_LABELS,
+  degravacao: 'Degravação',
+};
+
+export function legalDocTypeLabel(tipo: GeneratedDocType | null | undefined): string {
+  return GENERATED_DOC_TYPE_LABELS[tipo ?? 'outro'] ?? LEGAL_DOC_TYPE_LABELS.outro;
 }
 
 /** Limites do backend (data-model.md `generated_documents`). */
@@ -35,7 +46,7 @@ export interface GeneratedDocument {
   id: string;
   title: string;
   filename: string;
-  legal_doc_type: LegalDocType | null;
+  legal_doc_type: GeneratedDocType | null;
   /** null = Modelo MATIA (ou template excluído depois) */
   template_id: string | null;
   template_name_snapshot: string;

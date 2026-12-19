@@ -7,7 +7,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { Subject, debounceTime } from 'rxjs';
 import { ConfirmService } from '@core/confirm/confirm.service';
-import { GeneratedDocument, LEGAL_DOC_TYPE_LABELS, LegalDocType, legalDocTypeLabel } from '@core/models';
+import { GENERATED_DOC_TYPE_LABELS, GeneratedDocType, GeneratedDocument, legalDocTypeLabel } from '@core/models';
 import { NotificationService } from '@core/notification/notification.service';
 import { Badge } from '@shared/ui/badge/badge';
 import { Button } from '@shared/ui/button/button';
@@ -15,6 +15,8 @@ import { CellDirective } from '@shared/ui/data-table/cell.directive';
 import { DataTable, DataTableColumn } from '@shared/ui/data-table/data-table';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { RenameDocumentModal } from '../../components/rename-document-modal/rename-document-modal';
+import { AudioLibrary } from '../../components/audio-library/audio-library';
+import { ActivatedRoute } from '@angular/router';
 import { DocumentsLibraryService, LibraryDocument, libraryErrorMessage } from '../../data/documents-library.service';
 
 const POR_PAGINA = 20;
@@ -22,7 +24,7 @@ const POR_PAGINA = 20;
 /** "Meus Documentos": histórico dos Word gerados, com busca, filtros, baixar, renomear, excluir e abrir a conversa. */
 @Component({
   selector: 'app-documentos',
-  imports: [DatePipe, FormsModule, InputTextModule, SelectModule, Badge, Button, CellDirective, DataTable, PageHeader, RenameDocumentModal],
+  imports: [DatePipe, FormsModule, InputTextModule, SelectModule, Badge, Button, CellDirective, DataTable, PageHeader, RenameDocumentModal, AudioLibrary],
   templateUrl: './documentos.html',
   styleUrl: './documentos.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +36,9 @@ export class Documentos implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Spec 007: aba "Documentos gerados" | "Áudios" (?aba=audios) */
+  readonly aba = signal<'documentos' | 'audios'>(inject(ActivatedRoute).snapshot.queryParamMap.get('aba') === 'audios' ? 'audios' : 'documentos');
+
   readonly itens = signal<LibraryDocument[]>([]);
   readonly loading = signal(true);
   readonly total = signal(0);
@@ -41,7 +46,7 @@ export class Documentos implements OnInit {
   readonly totalPaginas = signal(1);
 
   readonly busca = signal('');
-  readonly tipo = signal<LegalDocType | null>(null);
+  readonly tipo = signal<GeneratedDocType | null>(null);
   readonly de = signal('');
   readonly ate = signal('');
   /** Documento com download/exclusão em andamento */
@@ -60,9 +65,9 @@ export class Documentos implements OnInit {
     { field: 'acoes', header: 'Ações', width: '190px', align: 'right' },
   ];
 
-  protected readonly opcoesTipo = (Object.keys(LEGAL_DOC_TYPE_LABELS) as LegalDocType[]).map((value) => ({
+  protected readonly opcoesTipo = (Object.keys(GENERATED_DOC_TYPE_LABELS) as GeneratedDocType[]).map((value) => ({
     value,
-    label: value === 'outro' ? 'Outro' : LEGAL_DOC_TYPE_LABELS[value],
+    label: value === 'outro' ? 'Outro' : GENERATED_DOC_TYPE_LABELS[value],
   }));
 
   protected readonly temFiltro = computed(() => !!(this.busca().trim() || this.tipo() || this.de() || this.ate()));
@@ -112,8 +117,8 @@ export class Documentos implements OnInit {
     this.buscaDigitada.next();
   }
 
-  onFiltro(campo: 'tipo' | 'de' | 'ate', valor: string | LegalDocType | null): void {
-    if (campo === 'tipo') this.tipo.set((valor as LegalDocType) || null);
+  onFiltro(campo: 'tipo' | 'de' | 'ate', valor: string | GeneratedDocType | null): void {
+    if (campo === 'tipo') this.tipo.set((valor as GeneratedDocType) || null);
     if (campo === 'de') this.de.set((valor as string) || '');
     if (campo === 'ate') this.ate.set((valor as string) || '');
     this.carregar(1);
@@ -169,6 +174,11 @@ export class Documentos implements OnInit {
         if ((err as { status?: number })?.status === 404) this.carregar();
       },
     });
+  }
+
+  trocarAba(aba: 'documentos' | 'audios'): void {
+    this.aba.set(aba);
+    this.router.navigate([], { queryParams: { aba: aba === 'audios' ? 'audios' : null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   irParaPagina(p: number): void {
