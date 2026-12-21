@@ -5,11 +5,11 @@ import { AudioEvidenceApi, DegravacaoResult } from '@core/audio/audio-evidence-a
 import { serverMessage } from '@core/http/server-message';
 import { GENERATED_DOCUMENT_TITLE_MAX } from '@core/models';
 import { NotificationService } from '@core/notification/notification.service';
-import { DocumentTemplateService } from '@features/templates/data/document-template.service';
 import { Button } from '@shared/ui/button/button';
 import { FormField } from '@shared/ui/form-field/form-field';
 import { Modal } from '@shared/ui/modal/modal';
 import { saveFromUrl } from '@shared/utils/save-from-url';
+import { GeneratedDocumentService } from '../../data/generated-document.service';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -33,7 +33,7 @@ export function tituloDegravacao(nome: string): string {
 })
 export class DegravacaoDialog {
   private readonly api = inject(AudioEvidenceApi);
-  private readonly templatesApi = inject(DocumentTemplateService);
+  private readonly templatesApi = inject(GeneratedDocumentService);
   private readonly notify = inject(NotificationService);
   private readonly document = inject(DOCUMENT);
 
@@ -65,7 +65,7 @@ export class DegravacaoDialog {
 
   private async carregarModelos(): Promise<void> {
     try {
-      const lista = await firstValueFrom(this.templatesApi.list());
+      const lista = await firstValueFrom(this.templatesApi.templates());
       this.opcoes.set([{ label: 'Modelo MATIA', value: MODELO_MATIA }, ...lista.map((t) => ({ label: t.name, value: t.id }))]);
       this.template.set(lista.find((t) => t.is_default)?.id ?? MODELO_MATIA);
     } catch {

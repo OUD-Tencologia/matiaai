@@ -24,23 +24,11 @@
   align-items: center;
   min-width: 0;
   padding: mt-space(1) mt-space(3);
-  color: inherit;
-  font: inherit;
-  background: none;
-  border: 0;
-  border-radius: mt-radius(full);
-
-  &:is(button) {
-    cursor: pointer;
-  }
-
-  &:focus-visible {
-    @include focus-ring;
-  }
 }
 
 .audio-chip__name {
   @include truncate;
+
   max-width: 14rem;
 }
 
@@ -82,6 +70,6 @@
 .audio-chip__note {
   margin: 0;
   padding-left: mt-space(3);
-  font-size: mt-text(2xs);
+  font-size: mt-text('2xs');
   color: mt-color(text-muted);
 }

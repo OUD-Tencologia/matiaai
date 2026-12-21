@@ -23,7 +23,7 @@
         <ol class="editor__readonly">
           @for (s of auto.segments; track s.position) {
             <li>
-              <button type="button" class="editor__ts" [attr.aria-label]="'Tocar a partir de ' + s.label" (click)="seek.emit(s.start_ms)">{{ s.label }}</button>
+              <app-button variant="text" size="sm" class="editor__ts" [ariaLabel]="'Tocar a partir de ' + s.label" (clicked)="seek.emit(s.start_ms)">{{ s.label }}</app-button>
               <strong>{{ nomeAutomatico(s.speaker_key) }}:</strong>
               @if (s.inaudible) { <em>[inaudível]</em> } {{ s.text }}
             </li>
@@ -48,9 +48,7 @@
         @for (seg of d.segments; track $index; let i = $index; let ultimo = $last) {
           <li class="editor__segment" [class.is-inaudible]="seg.inaudible">
             <div class="editor__meta">
-              <button type="button" class="editor__ts" [attr.aria-label]="'Tocar a partir de ' + d.label(i)" (click)="seek.emit(seg.start_ms)">
-                <i class="pi pi-play" aria-hidden="true"></i>
-              </button>
+              <app-button variant="icon" size="sm" icon="pi pi-play" [ariaLabel]="'Tocar a partir de ' + d.label(i)" (clicked)="seek.emit(seg.start_ms)" />
               <input class="editor__start" type="text" [value]="d.label(i)" (change)="inicio(i, $any($event.target).value)"
                 [disabled]="!editavel()" [attr.aria-label]="'Início do trecho ' + (i + 1)" />
               <select class="editor__who" [ngModel]="seg.speaker_key" (ngModelChange)="falante(i, $event)" [disabled]="!editavel()"

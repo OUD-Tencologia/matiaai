@@ -1,6 +1,6 @@
 <div class="audio-chip" [class]="'audio-chip--' + variante()">
   @if (item().audio) {
-    <button type="button" class="audio-chip__main" [attr.aria-label]="'Abrir o áudio ' + item().filename + ': ' + texto()" (click)="open.emit(item())">
+    <span class="audio-chip__main">
       @if (ocupado()) {
         <app-spinner size="sm" [label]="texto()" />
       } @else {
@@ -8,7 +8,8 @@
       }
       <span class="audio-chip__name" [title]="item().filename">{{ item().filename }}</span>
       <span class="audio-chip__status" aria-live="polite">{{ texto() }}</span>
-    </button>
+    </span>
+    <app-button variant="icon" size="sm" icon="pi pi-external-link" [ariaLabel]="'Abrir o áudio ' + item().filename + ': ' + texto()" (clicked)="open.emit(item())" />
   } @else {
     <span class="audio-chip__main">
       @if (ocupado()) {

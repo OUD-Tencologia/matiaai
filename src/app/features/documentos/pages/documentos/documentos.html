@@ -1,19 +1,17 @@
 <div class="docs-page">
   <app-page-header title="Meus Documentos" subtitle="Os documentos Word que você gerou no chat e os áudios enviados como prova." />
 
-  <div class="tabs" role="tablist" aria-label="Tipo de conteúdo">
-    <button type="button" role="tab" id="tab-docs" class="tabs__tab" [class.is-active]="aba() === 'documentos'" [attr.aria-selected]="aba() === 'documentos'"
-      aria-controls="painel-docs" (click)="trocarAba('documentos')"><i class="pi pi-file-word" aria-hidden="true"></i> Documentos gerados</button>
-    <button type="button" role="tab" id="tab-audios" class="tabs__tab" [class.is-active]="aba() === 'audios'" [attr.aria-selected]="aba() === 'audios'"
-      aria-controls="painel-audios" (click)="trocarAba('audios')"><i class="pi pi-volume-up" aria-hidden="true"></i> Áudios</button>
+  <div class="tabs" role="group" aria-label="Tipo de conteúdo">
+    <app-button variant="text" icon="pi pi-file-word" [pressed]="aba() === 'documentos'" (clicked)="trocarAba('documentos')">Documentos gerados</app-button>
+    <app-button variant="text" icon="pi pi-volume-up" [pressed]="aba() === 'audios'" (clicked)="trocarAba('audios')">Áudios</app-button>
   </div>
 
   @if (aba() === 'audios') {
-    <div id="painel-audios" role="tabpanel" aria-labelledby="tab-audios">
+    <div id="painel-audios">
       <app-audio-library />
     </div>
   } @else {
-  <div id="painel-docs" role="tabpanel" aria-labelledby="tab-docs" class="docs-panel">
+  <div id="painel-docs" class="docs-panel">
 
   <div class="filters" role="search" aria-label="Filtrar documentos">
     <span class="search">

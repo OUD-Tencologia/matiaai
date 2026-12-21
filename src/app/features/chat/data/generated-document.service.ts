@@ -17,6 +17,13 @@ interface Envelope<T> {
   data: T;
 }
 
+/** O que o chat precisa de um template do usuário para escolher o layout. */
+export interface TemplateOption {
+  id: string;
+  name: string;
+  is_default: boolean;
+}
+
 /** Documentos Word gerados a partir do chat (spec 001, contracts/api.md §4). */
 @Injectable({ providedIn: 'root' })
 export class GeneratedDocumentService {
@@ -29,6 +36,13 @@ export class GeneratedDocumentService {
     let params = new HttpParams().set('conversation_id', conversationId);
     if (messageId) params = params.set('message_id', messageId);
     return this.http.get<Envelope<DocumentSuggestion>>(`${this.base}/suggestion`, { params }).pipe(map((r) => r.data));
+  }
+
+  /** Templates do usuário (GET /api/document-templates), para janelas que não usam a suggestion. */
+  templates(): Observable<TemplateOption[]> {
+    return this.http
+      .get<Envelope<TemplateOption[]>>(`${environment.apiUrl}/api/document-templates`)
+      .pipe(map((r) => r.data ?? []));
   }
 
   generate(payload: GenerateDocumentPayload): Observable<GenerateDocumentResult> {

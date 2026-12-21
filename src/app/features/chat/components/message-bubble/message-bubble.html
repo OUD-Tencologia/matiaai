@@ -64,15 +64,15 @@
     <div class="msg-audio" aria-label="Trechos de áudio citados">
       <span class="msg-audio__title"><i class="pi pi-volume-up" aria-hidden="true"></i> Áudio citado:</span>
       @for (c of message().audio_citations; track $index) {
-        <button type="button" class="msg-audio__cite" [class.is-corrected]="c.corrected"
-          [attr.aria-label]="'Ouvir ' + c.original_name + ' aos ' + c.label + (c.corrected ? ' (texto corrigido pela transcrição)' : '')"
-          [title]="c.corrected ? 'O texto citado foi ajustado para o que está na transcrição revisada.' : c.text"
-          (click)="openAudioCitation.emit({ audioId: c.audio_id, atMs: msDe(c.label) })">
+        <app-button variant="text" size="sm" icon="pi pi-play" class="msg-audio__cite"
+          [ariaLabel]="'Ouvir ' + c.original_name + ' aos ' + c.label + (c.corrected ? ' (texto corrigido pela transcrição)' : '')"
+          [tooltip]="c.corrected ? 'O texto citado foi ajustado para o que está na transcrição revisada.' : c.text"
+          (clicked)="openAudioCitation.emit({ audioId: c.audio_id, atMs: msDe(c.label) })">
           <span class="msg-audio__ts">{{ c.label }}</span> {{ c.original_name }}
           @if (c.corrected) {
             <span class="msg-audio__flag">corrigida</span>
           }
-        </button>
+        </app-button>
       }
     </div>
   }

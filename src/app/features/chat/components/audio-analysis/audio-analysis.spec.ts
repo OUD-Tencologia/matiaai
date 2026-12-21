@@ -65,7 +65,7 @@ describe('AudioAnalysisPanel (spec 007, T063)', () => {
     expect(el().querySelector('.analysis__disclaimer')!.textContent).toContain('A IA não decide');
     expect(el().textContent).toContain('confirmada');
     expect(el().textContent).toContain('minutagem não confirmada');
-    (el().querySelector('.analysis__ts') as HTMLButtonElement).click();
+    (el().querySelector('.analysis__ts button') as HTMLButtonElement).click();
     expect(tocar).toHaveBeenCalledWith(130_000);
   });
 

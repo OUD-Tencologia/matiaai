@@ -70,28 +70,6 @@
   }
 }
 
-.analysis__open {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-
-  &:disabled {
-    cursor: default;
-  }
-
-  &:focus-visible {
-    @include focus-ring;
-  }
-}
-
 .analysis__when {
   font-size: mt-text(xs);
   color: mt-color(text-muted);
@@ -150,21 +128,11 @@
   align-items: baseline;
 }
 
-.analysis__ts {
-  padding: 0 mt-space(1);
-  color: mt-color(text-link);
-  font-family: mt-font(mono);
-  font-size: mt-text(xs);
-  background: mt-color(bg-surface);
-  border: 1px solid mt-color(border-default);
-  border-radius: mt-radius(sm);
-  cursor: pointer;
-
-  &:focus-visible {
-    @include focus-ring;
-  }
-}
-
 .analysis__pre {
   white-space: pre-line;
+}
+
+.analysis__open {
+  flex: 1;
+  min-width: 0;
 }

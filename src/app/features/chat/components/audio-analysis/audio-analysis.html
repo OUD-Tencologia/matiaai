@@ -16,10 +16,10 @@
     <ul class="analysis__list">
       @for (a of analises(); track a.id) {
         <li class="analysis__item" [class.is-open]="aberta()?.id === a.id">
-          <button type="button" class="analysis__open" [disabled]="a.status === 'gerando'" (click)="abrir(a)">
+          <app-button variant="text" size="sm" class="analysis__open" [disabled]="a.status === 'gerando'" (clicked)="abrir(a)">
             <span class="analysis__when">{{ a.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
             <span class="analysis__objective">{{ a.objective || 'Análise geral' }}</span>
-          </button>
+          </app-button>
           @if (a.status === 'gerando' || carregando() === a.id) {
             <app-spinner size="sm" label="Carregando a análise" />
           }
@@ -50,9 +50,9 @@
             @for (f of r.facts; track $index) {
               <li>
                 @if (f.timestamp_ms !== null) {
-                  <button type="button" class="analysis__ts" [attr.aria-label]="'Tocar a partir de ' + f.timestamp_label" (click)="seek.emit(f.timestamp_ms)">
+                  <app-button variant="text" size="sm" class="analysis__ts" [ariaLabel]="'Tocar a partir de ' + f.timestamp_label" (clicked)="seek.emit(f.timestamp_ms)">
                     {{ f.timestamp_label }}
-                  </button>
+                  </app-button>
                   <app-badge size="sm" [severity]="f.confirmed ? 'success' : 'warn'">{{ f.confirmed ? 'confirmada' : 'minutagem não confirmada' }}</app-badge>
                 }
                 <span>{{ f.text }}</span>

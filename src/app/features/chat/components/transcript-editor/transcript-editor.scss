@@ -97,25 +97,6 @@
   }
 }
 
-.editor__ts {
-  display: inline-flex;
-  gap: mt-space(1);
-  align-items: center;
-  padding: mt-space(1) mt-space(2);
-  color: mt-color(text-link);
-  font: inherit;
-  font-family: mt-font(mono);
-  font-size: mt-text(xs);
-  background: mt-color(bg-surface);
-  border: 1px solid mt-color(border-default);
-  border-radius: mt-radius(sm);
-  cursor: pointer;
-
-  &:focus-visible {
-    @include focus-ring;
-  }
-}
-
 .editor__start {
   width: 6.5rem;
   font-family: mt-font(mono);

@@ -120,30 +120,6 @@
   border-bottom: 1px solid mt-color(border-default);
 }
 
-.tabs__tab {
-  display: inline-flex;
-  gap: mt-space(2);
-  align-items: center;
-  padding: mt-space(2) mt-space(4);
-  color: mt-color(text-muted);
-  font: inherit;
-  font-weight: mt-weight(medium);
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-
-  &.is-active {
-    color: mt-primary(800);
-    border-bottom-color: mt-primary(600);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: mt-shadow(focus);
-  }
-}
-
 .docs-panel {
   display: flex;
   flex-direction: column;
