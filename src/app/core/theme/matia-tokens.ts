@@ -171,7 +171,7 @@ export const matiaTokens = {
   },
   font: {
     display: "'Cormorant Garamond', Georgia, serif",
-    body: "'Barlow', 'Segoe UI', Arial, sans-serif",
+    body: "'Atkinson Hyperlegible Next', 'Segoe UI', Arial, sans-serif",
     mono: "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace",
   },
   textSize: {
