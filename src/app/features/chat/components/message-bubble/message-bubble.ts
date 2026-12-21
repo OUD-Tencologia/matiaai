@@ -10,6 +10,38 @@ import { DocumentCard } from '../document-card/document-card';
 import { ChatMessage } from '../../data/chat.models';
 
 /** Uma mensagem do chat: texto (markdown na resposta da IA), documento gerado e fontes. */
+export interface BaseJuridica {
+  rotulo: 'forte' | 'parcial' | 'insuficiente';
+  severity: BadgeSeverity;
+  dica: string;
+}
+
+const FORTE: BaseJuridica = {
+  rotulo: 'forte',
+  severity: 'success',
+  dica: 'A resposta se apoia em normas encontradas na base, com boa correspondência à pergunta.',
+};
+const PARCIAL: BaseJuridica = {
+  rotulo: 'parcial',
+  severity: 'warn',
+  dica: 'Parte das fontes corresponde à pergunta. Confira os artigos citados antes de usar.',
+};
+const INSUFICIENTE: BaseJuridica = {
+  rotulo: 'insuficiente',
+  severity: 'danger',
+  dica: 'Não foram encontradas normas suficientes na base. Informe a lei, o artigo ou o tema com mais detalhes.',
+};
+
+/** Valores do RAG (validation_status e risk_level) para o nível do selo. */
+const NIVEL_POR_VALOR: Record<string, BaseJuridica> = {
+  aprovada: FORTE, baixo: FORTE, low: FORTE,
+  pendente: PARCIAL, medio: PARCIAL, medium: PARCIAL,
+  rejeitada: INSUFICIENTE, alto: INSUFICIENTE, high: INSUFICIENTE,
+};
+
+const normalizar = (v: string | null | undefined): string =>
+  (v ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 @Component({
   selector: 'app-message-bubble',
   imports: [SlicePipe, TooltipModule, MarkdownPipe, Avatar, Button, Badge, DocumentCard],
@@ -69,13 +101,13 @@ export class MessageBubble {
     });
   }
 
-  /** Cor do nível de risco (valores do RAG: baixo/médio/alto; outro valor = neutro). */
-  protected readonly severidadeRisco = computed<BadgeSeverity>(() => {
-    const r = (this.message().risk_level ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if (r === 'baixo' || r === 'low') return 'success';
-    if (r === 'medio' || r === 'medium') return 'warn';
-    if (r === 'alto' || r === 'high') return 'danger';
-    return 'neutral';
+  /**
+   * Selo "Base jurídica" a partir da validação do RAG (aprovada/pendente/rejeitada) ou, sem ela,
+   * do nível de risco (baixo/médio/alto). Valor desconhecido = sem selo.
+   */
+  protected readonly baseJuridica = computed<BaseJuridica | null>(() => {
+    const m = this.message();
+    return NIVEL_POR_VALOR[normalizar(m.validation_status)] ?? NIVEL_POR_VALOR[normalizar(m.risk_level)] ?? null;
   });
 
   /** "p. 2" ou "p. 2–3" de uma fonte documental. */

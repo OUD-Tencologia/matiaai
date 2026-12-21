@@ -254,6 +254,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: mt-space(2);
+  align-items: center;
+}
+
+.msg-quality__hint {
+  font-size: mt-text(xs);
+  color: mt-color(text-muted);
 }
 
 // Fonte documental: sem link, cursor normal

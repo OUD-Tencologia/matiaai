@@ -11,13 +11,11 @@
     }
   </div>
 
-  @if (message().role === 'assistant' && (message().validation_status || message().risk_level)) {
-    <div class="msg-quality" aria-label="Avaliação da resposta">
-      @if (message().validation_status; as v) {
-        <app-badge size="sm" severity="info">Validação: {{ v }}</app-badge>
-      }
-      @if (message().risk_level; as r) {
-        <app-badge size="sm" [severity]="severidadeRisco()">Risco: {{ r }}</app-badge>
+  @if (message().role === 'assistant' && baseJuridica(); as b) {
+    <div class="msg-quality">
+      <app-badge size="sm" [severity]="b.severity" [tooltip]="b.dica">Base jurídica: {{ b.rotulo }}</app-badge>
+      @if (b.rotulo === 'insuficiente') {
+        <span class="msg-quality__hint">{{ b.dica }}</span>
       }
     </div>
   }

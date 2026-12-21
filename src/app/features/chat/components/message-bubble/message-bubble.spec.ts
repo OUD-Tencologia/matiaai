@@ -59,11 +59,29 @@ describe('MessageBubble — fontes, validação e risco (spec 003, US6)', () => 
     return fixture.nativeElement as HTMLElement;
   };
 
-  it('mostra validação e risco quando existem', () => {
-    const el = montar({ role: 'assistant', content: 'Resposta.', validation_status: 'validado', risk_level: 'alto' });
-    expect(el.textContent).toContain('Validação: validado');
-    expect(el.textContent).toContain('Risco: alto');
-    expect(el.querySelector('.app-badge--danger')).not.toBeNull();
+  it('validação do RAG vira um selo só de base jurídica', () => {
+    const casos: [string, string, string][] = [
+      ['aprovada', 'Base jurídica: forte', '.app-badge--success'],
+      ['pendente', 'Base jurídica: parcial', '.app-badge--warn'],
+      ['rejeitada', 'Base jurídica: insuficiente', '.app-badge--danger'],
+    ];
+    for (const [status, texto, classe] of casos) {
+      const el = montar({ role: 'assistant', content: 'Resposta.', validation_status: status, risk_level: 'alto' });
+      expect(el.textContent).toContain(texto);
+      expect(el.querySelector(classe)).withContext(status).not.toBeNull();
+      expect(el.textContent).not.toContain('Risco');
+      expect(el.querySelectorAll('.msg-quality app-badge').length).toBe(1);
+    }
+  });
+
+  it('insuficiente mostra a dica; sem validação usa o risco; valor desconhecido não mostra selo', () => {
+    let el = montar({ role: 'assistant', content: 'R.', validation_status: 'rejeitada' });
+    expect(el.querySelector('.msg-quality__hint')?.textContent).toContain('Informe a lei');
+    el = montar({ role: 'assistant', content: 'R.', risk_level: 'médio' });
+    expect(el.textContent).toContain('Base jurídica: parcial');
+    expect(el.querySelector('.msg-quality__hint')).toBeNull();
+    el = montar({ role: 'assistant', content: 'R.', validation_status: 'outra-coisa' });
+    expect(el.querySelector('.msg-quality')).toBeNull();
   });
 
   it('mensagem antiga sem esses campos: nada aparece', () => {
